@@ -28,6 +28,7 @@ public partial class MainWindow : Window
         PreviewKeyUp += MainWindow_PreviewKeyUp;
         MainMenu.LostFocus += MainMenu_LostFocus;
         MainMenu.PreviewKeyDown += MainMenu_PreviewKeyDown;
+        Closing += MainWindow_Closing;
         Closed += (s, e) =>
         {
             AccessibilityAnnouncer.AnnouncementRequested -= OnAnnouncementRequested;
@@ -38,6 +39,21 @@ public partial class MainWindow : Window
         {
             Dispatcher.InvokeAsync(FocusSelectedTab, DispatcherPriority.Input);
         };
+    }
+
+    private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && vm.DownloadVM.IsBusy)
+        {
+            var loc = LocalizationService.Instance;
+            var confirm = Services.DialogService.Instance.ShowConfirmation(
+                loc["MainMsgConfirmExitDownloading"],
+                loc["MainTitleConfirmExit"]);
+            if (!confirm)
+            {
+                e.Cancel = true;
+            }
+        }
     }
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)

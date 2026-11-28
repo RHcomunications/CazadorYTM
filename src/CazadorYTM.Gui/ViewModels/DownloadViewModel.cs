@@ -576,16 +576,25 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
 
         var useFormat = format ?? SelectedFormat;
         var useBitrate = bitrate ?? SelectedBitrate;
+        var batchConcurrent = Math.Clamp(SelectedConcurrent, 1, 5);
+        var batchBrowser = SelectedBrowser;
+        var batchSponsorBlock = IsSponsorBlock;
+        var batchNormalize = IsNormalize;
+        var batchEmbedLyrics = IsEmbedLyrics;
+        var batchEnumerate = IsEnumerate;
+        var batchSearchSource = SelectedSearchSource;
+        var batchProxy = ResolveProxy();
+        var batchCookiesPath = ResolveCookiesPath();
+        var batchTrimSilence = _config.Get("trim_silence", false);
+        var batchLyricsFallback = _config.Get("lyrics_api_fallback", true);
+
         var batchTargetFolder = !string.IsNullOrWhiteSpace(playlistTitle)
             ? Path.Combine(DestinationFolder, Helpers.SanitizeFolderName(playlistTitle))
             : DestinationFolder;
 
-        Directory.CreateDirectory(batchTargetFolder);
-
         var total = entries.Count;
         var completed = 0;
         var successCount = 0;
-        var startedCount = 0;
 
         CurrentPhase = DownloadTaskPhase.Downloading;
         StatusText = $"Iniciando descarga de {total} canciones en '{Path.GetFileName(batchTargetFolder)}'...";
@@ -593,11 +602,11 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         ProgressDetail = $"0 de {total} completadas";
         LogService.Instance.Info($"Carpeta de destino para la lista: {batchTargetFolder}");
 
-        var slotPool = new System.Collections.Concurrent.ConcurrentQueue<int>(Enumerable.Range(0, SelectedConcurrent));
+        var slotPool = new System.Collections.Concurrent.ConcurrentQueue<int>(Enumerable.Range(0, batchConcurrent));
         Application.Current?.Dispatcher.Invoke(() =>
         {
             ActiveSlots.Clear();
-            for (int i = 0; i < SelectedConcurrent; i++)
+            for (int i = 0; i < batchConcurrent; i++)
             {
                 ActiveSlots.Add(new ActiveDownloadSlot
                 {
@@ -611,23 +620,25 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
 
         try
         {
-            using var throttler = new SemaphoreSlim(SelectedConcurrent);
-            var tasks = entries.Select(async entry =>
+            Directory.CreateDirectory(batchTargetFolder);
+
+            using var throttler = new SemaphoreSlim(batchConcurrent);
+            var tasks = entries.Select((entry, idx) => Task.Run(async () =>
             {
                 await throttler.WaitAsync(cts.Token);
                 var hasSlot = slotPool.TryDequeue(out var slotIdx);
                 var slot = hasSlot && slotIdx < ActiveSlots.Count ? ActiveSlots[slotIdx] : null;
+                var itemIndex = idx + 1;
+                var itemTitle = entry.Title ?? "Canción";
+                long lastProgressTick = 0;
 
                 try
                 {
                     if (cts.Token.IsCancellationRequested) return;
 
-                    var itemIndex = Interlocked.Increment(ref startedCount);
-                    var itemTitle = entry.Title ?? "Canción";
-
                     if (slot != null)
                     {
-                        Application.Current?.Dispatcher.Invoke(() =>
+                        _ = Application.Current?.Dispatcher.InvokeAsync(() =>
                         {
                             slot.Title = itemTitle;
                             slot.Progress = 0;
@@ -637,53 +648,64 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                         });
                     }
 
-                    Application.Current?.Dispatcher.Invoke(() =>
+                    _ = Application.Current?.Dispatcher.InvokeAsync(() =>
                     {
                         StatusText = $"[{itemIndex} de {total}] Descargando: {itemTitle}";
                     });
 
                     var query = entry.Url ?? entry.Title ?? "";
-                    var proxy = ResolveProxy();
-                    var trimSilence = _config.Get("trim_silence", false);
-                    var lyricsFallback = _config.Get("lyrics_api_fallback", true);
-
-                    var res = await Task.Run(() => DownloadEngine.DownloadItem(
-                        query,
-                        useFormat,
-                        useBitrate,
-                        outFolder: batchTargetFolder,
-                        isSearch: !Helpers.IsUrl(query),
-                        sponsorblock: IsSponsorBlock,
-                        cookiesBrowser: SelectedBrowser,
-                        proxy: proxy,
-                        normalize: IsNormalize,
-                        embedLyrics: IsEmbedLyrics,
-                        cancelEvent: cts.Token,
-                        trimSilence: trimSilence,
-                        lyricsApiFallback: lyricsFallback,
-                        loggerCallback: msg => LogService.Instance.Info(msg),
-                        cookiesPath: ResolveCookiesPath(),
-                        isEnumerate: IsEnumerate,
-                        itemIndex: itemIndex,
-                        searchSource: SelectedSearchSource,
-                        progressCallback: dict =>
-                        {
-                            if (slot != null)
+                    DownloadResult res;
+                    try
+                    {
+                        res = DownloadEngine.DownloadItem(
+                            query,
+                            useFormat,
+                            useBitrate,
+                            outFolder: batchTargetFolder,
+                            isSearch: !Helpers.IsUrl(query),
+                            sponsorblock: batchSponsorBlock,
+                            cookiesBrowser: batchBrowser,
+                            proxy: batchProxy,
+                            normalize: batchNormalize,
+                            embedLyrics: batchEmbedLyrics,
+                            cancelEvent: cts.Token,
+                            trimSilence: batchTrimSilence,
+                            lyricsApiFallback: batchLyricsFallback,
+                            loggerCallback: msg => LogService.Instance.Info(msg),
+                            cookiesPath: batchCookiesPath,
+                            isEnumerate: batchEnumerate,
+                            itemIndex: itemIndex,
+                            searchSource: batchSearchSource,
+                            progressCallback: dict =>
                             {
+                                if (slot == null) return;
+                                var now = Environment.TickCount64;
+                                if (now - Interlocked.Read(ref lastProgressTick) < 200) return;
+                                Interlocked.Exchange(ref lastProgressTick, now);
+
                                 double pct = 0;
                                 var hasPct = dict.TryGetValue("percent", out var pctStr) &&
-                        double.TryParse(pctStr, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out pct);
+                                    double.TryParse(pctStr, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out pct);
                                 var hasSpd = dict.TryGetValue("speed", out var spd);
                                 var hasEta = dict.TryGetValue("eta", out var eta);
 
-                                Application.Current?.Dispatcher.InvokeAsync(() =>
+                                _ = Application.Current?.Dispatcher.InvokeAsync(() =>
                                 {
                                     if (hasPct) slot.Progress = pct;
                                     if (hasSpd && spd != null) slot.Speed = spd;
                                     if (hasEta && eta != null) slot.Eta = eta;
                                 }, System.Windows.Threading.DispatcherPriority.Normal);
-                            }
-                        }));
+                            });
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch (Exception itemEx)
+                    {
+                        LogService.Instance.Error($"Error en ítem '{itemTitle}': {itemEx.Message}");
+                        res = new DownloadResult { Success = false, ErrorMessage = itemEx.Message };
+                    }
 
                     var done = Interlocked.Increment(ref completed);
                     if (res.Success)
@@ -701,18 +723,21 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                     }
 
                     var overallPct = Math.Round((double)done / total * 100, 1);
-                    Application.Current?.Dispatcher.Invoke(() =>
+                    var itemOutcome = res.Success
+                        ? "Descargada con éxito"
+                        : $"Error ({res.ErrorMessage ?? "Fallo en descarga"})";
+                    _ = Application.Current?.Dispatcher.InvokeAsync(() =>
                     {
                         ProgressPercentage = overallPct;
                         ProgressDetail = $"Completadas: {done} de {total} ({overallPct}%)";
-                        StatusText = $"[{done} de {total}] {(res.Success ? "Descargada con éxito" : "Error")}: {itemTitle}";
+                        StatusText = $"[{done} de {total}] {itemOutcome}: {itemTitle}";
                     });
                 }
                 finally
                 {
                     if (slot != null)
                     {
-                        Application.Current?.Dispatcher.Invoke(() =>
+                        _ = Application.Current?.Dispatcher.InvokeAsync(() =>
                         {
                             slot.IsActive = false;
                             slot.Title = LocalizationService.Instance.Get("BatchSlotWaiting", "En espera...");
@@ -729,7 +754,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
 
                     throttler.Release();
                 }
-            });
+            }, cts.Token));
 
             await Task.WhenAll(tasks);
 

@@ -53,7 +53,8 @@ public sealed class RadarActionService
             return VideoIdRegex.IsMatch(shortId) ? shortId : null;
         }
 
-        if (!uri.Host.EndsWith("youtube.com", StringComparison.OrdinalIgnoreCase))
+        if (!uri.Host.Equals("youtube.com", StringComparison.OrdinalIgnoreCase) &&
+            !uri.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }

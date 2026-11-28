@@ -568,5 +568,9 @@
   "ScCycleSleepTimer": "Ciclar el temporizador de apagado (Sleep Timer)",
   "ScPlaybackSpeed": "Reducir, aumentar o restablecer la velocidad de reproducción",
   "PrefStatusCheckUnavailable": "No se pudo comprobar actualizaciones (sin conexión o límite de API de GitHub).",
-  "MsgComponentsCheckUnavailable": "No se pudo conectar con GitHub para comprobar si hay actualizaciones de los componentes (sin red o límite de consultas alcanzado). Inténtalo de nuevo más tarde."
+  "MsgComponentsCheckUnavailable": "No se pudo conectar con GitHub para comprobar si hay actualizaciones de los componentes (sin red o límite de consultas alcanzado). Inténtalo de nuevo más tarde.",
+  "MainTitleConfirmExit": "Descarga en curso",
+  "MainMsgConfirmExitDownloading": "Hay una descarga activa en este momento. ¿Seguro que deseas cerrar Cazador YTM y cancelar el proceso?",
+  "TitleDownloadInProgress": "Descarga en curso",
+  "MsgDownloadQueuedInInput": "Ya hay una descarga activa. El enlace se colocó en la caja de entrada: {0}"
 }

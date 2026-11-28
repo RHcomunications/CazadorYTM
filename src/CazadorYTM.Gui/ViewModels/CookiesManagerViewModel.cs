@@ -222,23 +222,32 @@ public partial class CookiesManagerViewModel : ObservableObject
         ManualStatus = loc["CookiesValidating"];
         var targetPath = Helpers.GetDefaultCookiesPath();
 
-        var result = await CookieService.SaveCookiesFromTextAsync(
-            ManualCookiesText,
-            targetPath,
-            SaveAsJson);
-
-        ManualStatus = result.Message;
-
-        if (result.Success)
+        try
         {
-            _config.Set("cookies_path", targetPath);
-            _config.Save();
-            RefreshStatus();
-            NotificationService.Instance.Notify(loc["CookiesWindowTitle"], loc["CookiesSavedSuccess"], NotificationType.Success);
+            var result = await CookieService.SaveCookiesFromTextAsync(
+                ManualCookiesText,
+                targetPath,
+                SaveAsJson);
+
+            ManualStatus = result.Message;
+
+            if (result.Success)
+            {
+                ManualCookiesText = string.Empty;
+                _config.Set("cookies_path", targetPath);
+                _config.Save();
+                RefreshStatus();
+                NotificationService.Instance.Notify(loc["CookiesWindowTitle"], loc["CookiesSavedSuccess"], NotificationType.Success);
+            }
+            else
+            {
+                NotificationService.Instance.NotifyError(loc["CookiesWindowTitle"], result.Message);
+            }
         }
-        else
+        catch (Exception ex)
         {
-            NotificationService.Instance.NotifyError(loc["CookiesWindowTitle"], result.Message);
+            ManualStatus = ex.Message;
+            NotificationService.Instance.NotifyError(loc["CookiesWindowTitle"], ex.Message);
         }
     }
 

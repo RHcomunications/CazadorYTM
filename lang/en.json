@@ -568,5 +568,9 @@
   "ScCycleSleepTimer": "Cycle sleep timer",
   "ScPlaybackSpeed": "Decrease, increase, or reset playback speed",
   "PrefStatusCheckUnavailable": "Could not check for updates (offline or GitHub API rate limit reached).",
-  "MsgComponentsCheckUnavailable": "Could not reach GitHub to check for component updates (network unavailable or API rate limit reached). Please try again later."
+  "MsgComponentsCheckUnavailable": "Could not reach GitHub to check for component updates (network unavailable or API rate limit reached). Please try again later.",
+  "MainTitleConfirmExit": "Download in progress",
+  "MainMsgConfirmExitDownloading": "A download is currently active. Are you sure you want to close Cazador YTM and cancel it?",
+  "TitleDownloadInProgress": "Download in progress",
+  "MsgDownloadQueuedInInput": "A download is already running. The link was placed in the input box: {0}"
 }

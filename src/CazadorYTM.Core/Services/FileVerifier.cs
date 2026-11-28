@@ -188,7 +188,7 @@ public static class FileVerifier
             {
                 var sampleRate = sr.ValueKind == JsonValueKind.Number
                     ? sr.GetInt32()
-                    : int.Parse(ReadString(sr) ?? "0");
+                    : int.Parse(ReadString(sr) ?? "0", System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture);
                 r.Info["Frecuencia"] = $"{sampleRate} Hz";
                 if (!ValidSampleRates.Contains(sampleRate))
                     r.Advertencias.Add($"Frecuencia de muestreo inusual: {sampleRate} Hz");
@@ -232,7 +232,7 @@ public static class FileVerifier
         {
             try
             {
-                var durSecs = double.Parse(durStr);
+                var durSecs = double.Parse(durStr, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
                 var mins = (int)(durSecs / 60);
                 var secs = (int)(durSecs % 60);
                 r.Info["Duración"] = $"{mins}:{secs:D2} ({durSecs:F1}s)";
@@ -261,7 +261,7 @@ public static class FileVerifier
         {
             try
             {
-                var brKbps = int.Parse(bitrateStr) / 1000;
+                var brKbps = int.Parse(bitrateStr, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture) / 1000;
                 r.Info["Bitrate"] = $"{brKbps} kbps";
                 if (brKbps < 64)
                     r.Advertencias.Add($"Bitrate excesivamente bajo ({brKbps} kbps)");
@@ -269,7 +269,11 @@ public static class FileVerifier
             catch { }
         }
 
-        if (IsPresent(formatInfo) && formatInfo.TryGetProperty("tags", out var tagsProp) && tagsProp.ValueKind == JsonValueKind.Object)
+        JsonElement tagsProp = default;
+        var hasTags = (IsPresent(formatInfo) && formatInfo.TryGetProperty("tags", out tagsProp) && tagsProp.ValueKind == JsonValueKind.Object) ||
+                      (IsPresent(audioStream) && audioStream.TryGetProperty("tags", out tagsProp) && tagsProp.ValueKind == JsonValueKind.Object);
+
+        if (hasTags)
         {
             var tagsLower = new Dictionary<string, string>();
             foreach (var prop in tagsProp.EnumerateObject())
@@ -307,7 +311,8 @@ public static class FileVerifier
         Action<string>? loggerCallback = null,
         Action<int, string>? progressCallback = null,
         bool deepVerify = false,
-        int maxWorkers = MaxVerifyWorkers)
+        int maxWorkers = MaxVerifyWorkers,
+        System.Threading.CancellationToken cancellationToken = default)
     {
         if (!Directory.Exists(carpeta))
         {
@@ -331,21 +336,23 @@ public static class FileVerifier
             MatchCasing = MatchCasing.CaseInsensitive
         };
 
-        var archivosAudio = Directory.EnumerateFiles(carpeta, "*.*", enumOptions)
-            .Where(f => AudioExtensions.Contains(Path.GetExtension(f).ToLower()))
-            .Take(MaxFilesToVerify + 1)
+        var todosAudio = Directory.EnumerateFiles(carpeta, "*.*", enumOptions)
+            .Where(f => AudioExtensions.Contains(Path.GetExtension(f).ToLowerInvariant()))
+            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        if (archivosAudio.Count == 0)
+        if (todosAudio.Count == 0)
         {
             loggerCallback?.Invoke("[AVISO] No se encontraron archivos de audio soportados en la carpeta.");
             return new List<ResultadoArchivo>();
         }
 
-        if (archivosAudio.Count > MaxFilesToVerify)
+        var archivosAudio = todosAudio;
+        if (todosAudio.Count > MaxFilesToVerify)
         {
-            archivosAudio.RemoveAt(archivosAudio.Count - 1);
-            loggerCallback?.Invoke($"[AVISO] Se verificarán solo los primeros {MaxFilesToVerify} archivos para limitar el uso de memoria.");
+            var omitidos = todosAudio.Count - MaxFilesToVerify;
+            archivosAudio = todosAudio.Take(MaxFilesToVerify).ToList();
+            loggerCallback?.Invoke($"[AVISO] Se verificarán los primeros {MaxFilesToVerify} archivos ({omitidos} omitidos por límite de memoria).");
         }
 
         var total = archivosAudio.Count;
@@ -355,33 +362,43 @@ public static class FileVerifier
         var lockObj = new object();
         var completed = 0;
 
-        var options = new ParallelOptions { MaxDegreeOfParallelism = maxWorkers };
-        Parallel.ForEach(archivosAudio, options, fpath =>
+        var options = new ParallelOptions
         {
-            try
+            MaxDegreeOfParallelism = maxWorkers,
+            CancellationToken = cancellationToken
+        };
+
+        try
+        {
+            Parallel.ForEach(archivosAudio, options, fpath =>
             {
-                var res = VerificarArchivo(ffprobeExe, fpath, deepVerify);
+                cancellationToken.ThrowIfCancellationRequested();
+                ResultadoArchivo res;
+                try
+                {
+                    res = VerificarArchivo(ffprobeExe, fpath, deepVerify);
+                }
+                catch (Exception e)
+                {
+                    res = new ResultadoArchivo(fpath);
+                    res.Errores.Add($"Excepción durante verificación: {e.Message}");
+                }
+
+                int done;
                 lock (lockObj)
                 {
                     resultados.Add(res);
-                    completed++;
-                    var pct = (int)((completed * 100.0) / total);
-                    progressCallback?.Invoke(pct, $"{completed}/{total}");
+                    done = ++completed;
                 }
-            }
-            catch (Exception e)
-            {
-                lock (lockObj)
-                {
-                    var rErr = new ResultadoArchivo(fpath);
-                    rErr.Errores.Add($"Excepción durante verificación: {e.Message}");
-                    resultados.Add(rErr);
-                    completed++;
-                    var pct = (int)((completed * 100.0) / total);
-                    progressCallback?.Invoke(pct, $"{completed}/{total}");
-                }
-            }
-        });
+
+                var pct = (int)((done * 100.0) / total);
+                progressCallback?.Invoke(pct, $"{done}/{total}");
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            loggerCallback?.Invoke("[AVISO] Verificación cancelada por el usuario.");
+        }
 
         resultados.Sort((a, b) => string.Compare(a.Nombre, b.Nombre, StringComparison.Ordinal));
 

@@ -7,6 +7,9 @@ using CazadorYTM.Core.Models;
 
 public static class MetadataHelpers
 {
+    private static bool ContainsWord(string text, string pattern) =>
+        Regex.IsMatch(text, $@"\b(?:{pattern})\b", RegexOptions.IgnoreCase);
+
     public static int Score(DownloadEntry entry)
     {
         var title = entry.Title ?? "";
@@ -16,15 +19,15 @@ public static class MetadataHelpers
         if (uploader.Contains(" - Topic", StringComparison.OrdinalIgnoreCase)) score += 50;
         if (title.Contains(" - Topic", StringComparison.OrdinalIgnoreCase)) score += 40;
         if (title.Contains("(Audio)", StringComparison.OrdinalIgnoreCase) || title.Contains("[Audio]", StringComparison.OrdinalIgnoreCase) || title.EndsWith(" - Audio", StringComparison.OrdinalIgnoreCase)) score += 35;
-        if (title.Contains("Official Audio", StringComparison.OrdinalIgnoreCase) || title.Contains("Audio Oficial", StringComparison.OrdinalIgnoreCase)) score += 30;
-        if (uploader.Contains("VEVO", StringComparison.OrdinalIgnoreCase) || uploader.Contains("Official", StringComparison.OrdinalIgnoreCase)) score += 20;
+        if (ContainsWord(title, "Official Audio|Audio Oficial")) score += 30;
+        if (ContainsWord(uploader, "VEVO|Official")) score += 20;
 
-        if (title.Contains("Official Music Video", StringComparison.OrdinalIgnoreCase) || title.Contains("Video Oficial", StringComparison.OrdinalIgnoreCase) || title.Contains("Video Clip", StringComparison.OrdinalIgnoreCase)) score -= 10;
-        if (title.Contains("Live", StringComparison.OrdinalIgnoreCase) || title.Contains("En Vivo", StringComparison.OrdinalIgnoreCase) || title.Contains("Concert", StringComparison.OrdinalIgnoreCase)) score -= 20;
-        if (title.Contains("Cover", StringComparison.OrdinalIgnoreCase) || title.Contains("Tribute", StringComparison.OrdinalIgnoreCase)) score -= 30;
-        if (title.Contains("Remix", StringComparison.OrdinalIgnoreCase) || title.Contains("Mix", StringComparison.OrdinalIgnoreCase) || title.Contains("Mashup", StringComparison.OrdinalIgnoreCase)) score -= 15;
-        if (title.Contains("Karaoke", StringComparison.OrdinalIgnoreCase) || title.Contains("Instrumental", StringComparison.OrdinalIgnoreCase)) score -= 25;
-        if (title.Contains("Teaser", StringComparison.OrdinalIgnoreCase) || title.Contains("Trailer", StringComparison.OrdinalIgnoreCase) || title.Contains("Preview", StringComparison.OrdinalIgnoreCase) || title.Contains("Behind The Scenes", StringComparison.OrdinalIgnoreCase)) score -= 50;
+        if (ContainsWord(title, "Official Music Video|Video Oficial|Video Clip")) score -= 10;
+        if (ContainsWord(title, "Live|En Vivo|Concert")) score -= 20;
+        if (ContainsWord(title, "Cover|Tribute")) score -= 30;
+        if (ContainsWord(title, "Remix|Mix|Mashup")) score -= 15;
+        if (ContainsWord(title, "Karaoke|Instrumental")) score -= 25;
+        if (ContainsWord(title, "Teaser|Trailer|Preview|Behind The Scenes")) score -= 50;
 
         return score;
     }
@@ -32,7 +35,9 @@ public static class MetadataHelpers
     public static (string title, string artist) ExtractTitleArtist(string filename)
     {
         var stem = Path.GetFileNameWithoutExtension(filename);
-        stem = Regex.Replace(stem, @"^\d+[\s\.\-_]+", "");
+        // Solo quitar prefijos de pista (1-2 dígitos seguidos de '.', '-' o ')' y espacio)
+        // para no mutilar títulos numéricos como "7 Rings", "99 Problems" o "1979 - Smashing Pumpkins".
+        stem = Regex.Replace(stem, @"^\d{1,2}\s*[\.\-\)]\s+", "");
 
         foreach (var pattern in Constants.TitleCleaningPatterns)
         {
@@ -42,7 +47,8 @@ public static class MetadataHelpers
         var parts = stem.Split(new[] { " - ", " _ ", " – " }, StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length >= 2)
         {
-            return (parts[1].Trim(), parts[0].Trim());
+            var title = string.Join(" - ", parts[1..]).Trim();
+            return (title, parts[0].Trim());
         }
 
         return (stem.Trim(), "");

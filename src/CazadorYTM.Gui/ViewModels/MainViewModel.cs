@@ -76,6 +76,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
             {
                 _ = DownloadVM.SubmitInputCommand.ExecuteAsync(null);
             }
+            else
+            {
+                var loc = LocalizationService.Instance;
+                NotificationService.Instance.Notify(
+                    loc["TitleDownloadInProgress"],
+                    string.Format(loc["MsgDownloadQueuedInInput"], target),
+                    NotificationType.Info);
+            }
         };
 
         RadarVM.PlayTrackRequested += (streamUrl, title, artist) =>

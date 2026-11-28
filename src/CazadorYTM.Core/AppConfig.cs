@@ -261,7 +261,7 @@ public class AppConfig
         var dest = (_state.Data.TryGetValue("destination_folder", out var dObj1) ? dObj1 as string : null) ??
                    (_state.Data.TryGetValue("carpeta_destino", out var dObj2) ? dObj2 as string : null) ?? "";
         dest = dest.Trim();
-        if (string.IsNullOrEmpty(dest) || !Directory.Exists(dest))
+        if (string.IsNullOrEmpty(dest))
             dest = GetDefaultDownloadsFolder();
 
         _state.Data["destination_folder"] = dest;

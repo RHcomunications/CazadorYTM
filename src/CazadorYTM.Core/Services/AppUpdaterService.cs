@@ -379,6 +379,7 @@ public static class AppUpdaterService
         batContent.AppendLine("    timeout /t 2 /nobreak > nul");
         batContent.AppendLine($"    xcopy \"{safeSourceDir}\\*\" \"{safeTargetDir}\\\" /E /Y /Q /R /H");
         batContent.AppendLine(")");
+        batContent.AppendLine("if errorlevel 1 goto UPDATE_FAILED");
         batContent.AppendLine($"cd /d \"{safeTargetDir}\"");
         batContent.AppendLine("if exist \"CazadorYTM.Gui.exe\" (");
         batContent.AppendLine("    start \"\" \"CazadorYTM.Gui.exe\"");
@@ -388,7 +389,9 @@ public static class AppUpdaterService
             batContent.AppendLine("cd /d \"%TEMP%\"");
             batContent.AppendLine($"start \"\" /b cmd /c \"timeout /t 3 /nobreak >nul & rd /s /q \\\"{safeTempRoot}\\\"\"");
         }
-        batContent.AppendLine("exit");
+        batContent.AppendLine("exit /b 0");
+        batContent.AppendLine(":UPDATE_FAILED");
+        batContent.AppendLine("exit /b 1");
         return batContent.ToString();
     }
 
@@ -400,8 +403,12 @@ public static class AppUpdaterService
             var root = tempPath ?? Path.Combine(Path.GetTempPath(), "CazadorYTM_Update");
             if (Directory.Exists(root))
             {
-                Directory.Delete(root, true);
-                cleaned = true;
+                var age = DateTime.UtcNow - Directory.GetLastWriteTimeUtc(root);
+                if (tempPath != null || age > TimeSpan.FromMinutes(2))
+                {
+                    Directory.Delete(root, true);
+                    cleaned = true;
+                }
             }
         }
         catch { }

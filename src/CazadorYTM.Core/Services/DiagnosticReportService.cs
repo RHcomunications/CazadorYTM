@@ -22,6 +22,15 @@ public static partial class DiagnosticReportService
     [GeneratedRegex(@"(?i)\bBearer\s+[^\s;,""]+", RegexOptions.None)]
     private static partial Regex BearerTokenRegex();
 
+    [GeneratedRegex(@"^[^\s#]+\t(?:TRUE|FALSE)\t[^\t]+\t(?:TRUE|FALSE)\t\d+\t[^\t]+\t.+$", RegexOptions.IgnoreCase)]
+    private static partial Regex NetscapeCookieLineRegex();
+
+    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|SID|HSID|SSID|LOGIN_INFO|APISID)\s+[^\s;,""]+", RegexOptions.None)]
+    private static partial Regex WhitespaceTokenRegex();
+
+    [GeneratedRegex(@"(?i)([?&])(sig|signature|key|po_token|pot|token|auth|api_key|access_token)=[^&\s""]+", RegexOptions.None)]
+    private static partial Regex SensitiveQueryParamRegex();
+
     public static string BuildReport(
         AppConfig config,
         string baseDir,
@@ -95,9 +104,16 @@ public static partial class DiagnosticReportService
             return string.Empty;
         }
 
+        if (NetscapeCookieLineRegex().IsMatch(text.Trim()))
+        {
+            return "<netscape-cookie-line-redacted>";
+        }
+
         var result = ProxyCredentialsRegex().Replace(text, "$1://<redacted>@");
         result = SensitiveTokenRegex().Replace(result, "$1=<redacted>");
+        result = WhitespaceTokenRegex().Replace(result, "$1 <redacted>");
         result = BearerTokenRegex().Replace(result, "Bearer <redacted>");
+        result = SensitiveQueryParamRegex().Replace(result, "$1$2=<redacted>");
 
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (!string.IsNullOrWhiteSpace(userProfile))

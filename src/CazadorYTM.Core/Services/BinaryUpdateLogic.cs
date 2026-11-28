@@ -93,9 +93,10 @@ public static class BinaryUpdateLogic
             if (doc.RootElement.TryGetProperty("published_at", out var pubProp))
             {
                 var pubStr = pubProp.GetString();
-                if (!string.IsNullOrEmpty(pubStr) && DateTime.TryParse(pubStr, out var pubDate))
+                if (!string.IsNullOrEmpty(pubStr) &&
+                    DateTimeOffset.TryParse(pubStr, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var pubDate))
                 {
-                    return pubDate.ToString("yyyy.MM.dd");
+                    return pubDate.UtcDateTime.ToString("yyyy.MM.dd", System.Globalization.CultureInfo.InvariantCulture);
                 }
             }
         }
