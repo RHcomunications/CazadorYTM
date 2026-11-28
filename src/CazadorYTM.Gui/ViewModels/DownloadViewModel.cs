@@ -341,7 +341,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
             if (searchResult.Entries.Count == 0)
             {
                 DialogService.Instance.ShowMessage(LocalizationService.Instance["DownloadMsgNoResults"], LocalizationService.Instance["TitleNoResults"], MessageBoxImage.Information);
-                StatusText = "Sin resultados";
+                StatusText = LocalizationService.Instance["DownloadStatusNoResults"];
                 return;
             }
 
@@ -373,7 +373,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                 var playlistTitle = string.IsNullOrWhiteSpace(searchResult.Title) ? "Lista_Descargas" : searchResult.Title;
                 var selected = DialogService.Instance.ShowTrackSelectionDialog(
                     playlistTitle,
-                    "Lista de reproducción detectada",
+                    LocalizationService.Instance["DownloadPlaylistDetected"],
                     searchResult.Entries);
 
                 if (selected != null && selected.Any())
@@ -388,8 +388,8 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
             else if (searchResult.Entries.Count > 1)
             {
                 var selected = DialogService.Instance.ShowTrackSelectionDialog(
-                    $"Resultados para: {InputText.Trim()}",
-                    "Resultados de búsqueda",
+                    string.Format(LocalizationService.Instance["DownloadSearchResultsFor"], InputText.Trim()),
+                    LocalizationService.Instance["DownloadSearchResults"],
                     searchResult.Entries);
 
                 if (selected != null && selected.Any())
@@ -417,7 +417,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         {
             LogService.Instance.Error($"Error en análisis: {ex.Message}");
             DialogService.Instance.ShowMessage(string.Format(LocalizationService.Instance["DownloadMsgAnalyzeFailed"], ex.Message), LocalizationService.Instance["TitleError"], MessageBoxImage.Error);
-            StatusText = "Error en análisis";
+            StatusText = LocalizationService.Instance["DownloadStatusAnalyzeError"];
         }
         finally
         {
@@ -452,10 +452,11 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         var useFormat = format ?? SelectedFormat;
         var useBitrate = bitrate ?? SelectedBitrate;
         var query = entry.Url ?? entry.Title ?? InputText;
-        StatusText = $"Descargando: {entry.Title ?? query}...";
+        var loc = LocalizationService.Instance;
+        StatusText = string.Format(loc["DownloadStatusDownloading"], entry.Title ?? query);
         ProgressPercentage = 0;
         CurrentPhase = DownloadTaskPhase.Downloading;
-        ProgressDetail = "Iniciando descarga...";
+        ProgressDetail = loc["DownloadDetailStarting"];
 
         try
         {
@@ -523,15 +524,17 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
             if (result.Success)
             {
                 CurrentPhase = DownloadTaskPhase.Completed;
-                StatusText = LocalizationService.Instance["DownloadStatusSuccess"];
+                StatusText = loc["DownloadStatusSuccess"];
                 ProgressPercentage = 100;
-                ProgressDetail = "Completado al 100%";
+                ProgressDetail = loc["DownloadDetailCompleted100"];
                 LogService.Instance.Info($"Descarga completada: {result.FilePath}");
 
                 _historyManager.AddEntry(new DownloadEntry
                 {
                     Title = entry.Title ?? Path.GetFileNameWithoutExtension(result.FilePath),
                     Url = entry.Url ?? query,
+                    Uploader = entry.Uploader,
+                    Duration = entry.Duration,
                     FilePath = result.FilePath,
                     Format = useFormat,
                     Status = "OK",
@@ -543,21 +546,21 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
             else
             {
                 CurrentPhase = DownloadTaskPhase.Error;
-                StatusText = $"Error: {result.ErrorMessage ?? "Fallo en descarga"}";
+                StatusText = string.Format(loc["DownloadErrorStatus"], result.ErrorMessage ?? loc["DownloadErrorGeneric"]);
                 LogService.Instance.Error($"Fallo de descarga: {result.ErrorMessage}");
-                NotificationService.Instance.NotifyError(LocalizationService.Instance["TitleDownloadError"], result.ErrorMessage ?? "Fallo al procesar el archivo.");
+                NotificationService.Instance.NotifyError(loc["TitleDownloadError"], result.ErrorMessage ?? loc["DownloadErrorGeneric"]);
             }
         }
         catch (OperationCanceledException)
         {
             CurrentPhase = DownloadTaskPhase.Idle;
-            StatusText = LocalizationService.Instance["DownloadStatusCanceled"];
+            StatusText = loc["DownloadStatusCanceled"];
             LogService.Instance.Warn("Descarga cancelada por el usuario.");
         }
         catch (Exception ex)
         {
             CurrentPhase = DownloadTaskPhase.Error;
-            StatusText = $"Error: {ex.Message}";
+            StatusText = string.Format(loc["DownloadErrorStatus"], ex.Message);
             LogService.Instance.Error($"Error en proceso de descarga: {ex.Message}");
             NotificationService.Instance.NotifyError(LocalizationService.Instance["TitleDownloadError"], ex.Message);
         }
@@ -600,10 +603,11 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         var completed = 0;
         var successCount = 0;
 
+        var loc = LocalizationService.Instance;
         CurrentPhase = DownloadTaskPhase.Downloading;
-        StatusText = $"Iniciando descarga de {total} canciones en '{Path.GetFileName(batchTargetFolder)}'...";
+        StatusText = string.Format(loc["DownloadBatchStarting"], total, Path.GetFileName(batchTargetFolder));
         ProgressPercentage = 0;
-        ProgressDetail = $"0 de {total} completadas";
+        ProgressDetail = string.Format(loc["DownloadBatchProgressInit"], total);
         LogService.Instance.Info($"Carpeta de destino para la lista: {batchTargetFolder}");
 
         var slotPool = new System.Collections.Concurrent.ConcurrentQueue<int>(Enumerable.Range(0, batchConcurrent));
@@ -654,7 +658,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
 
                     _ = Application.Current?.Dispatcher.InvokeAsync(() =>
                     {
-                        StatusText = $"[{itemIndex} de {total}] Descargando: {itemTitle}";
+                        StatusText = string.Format(loc["DownloadBatchItemDownloading"], itemIndex, total, itemTitle);
                     });
 
                     var query = entry.Url ?? entry.Title ?? "";
@@ -719,6 +723,8 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                         {
                             Title = entry.Title ?? Path.GetFileNameWithoutExtension(res.FilePath),
                             Url = entry.Url ?? query,
+                            Uploader = entry.Uploader,
+                            Duration = entry.Duration,
                             FilePath = res.FilePath,
                             Format = useFormat,
                             Status = "OK",
@@ -728,13 +734,13 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
 
                     var overallPct = Math.Round((double)done / total * 100, 1);
                     var itemOutcome = res.Success
-                        ? "Descargada con éxito"
-                        : $"Error ({res.ErrorMessage ?? "Fallo en descarga"})";
+                        ? loc["DownloadBatchItemOk"]
+                        : string.Format(loc["DownloadBatchItemErr"], res.ErrorMessage ?? loc["DownloadErrorGeneric"]);
                     _ = Application.Current?.Dispatcher.InvokeAsync(() =>
                     {
                         ProgressPercentage = overallPct;
-                        ProgressDetail = $"Completadas: {done} de {total} ({overallPct}%)";
-                        StatusText = $"[{done} de {total}] {itemOutcome}: {itemTitle}";
+                        ProgressDetail = string.Format(loc["DownloadBatchProgressDetail"], done, total, overallPct);
+                        StatusText = string.Format(loc["DownloadBatchItemStatus"], done, total, itemOutcome, itemTitle);
                     });
                 }
                 finally
@@ -771,27 +777,27 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
             if (cts.IsCancellationRequested)
             {
                 CurrentPhase = DownloadTaskPhase.Idle;
-                StatusText = $"Descarga por lotes cancelada. {successCount} de {total} descargadas antes de cancelar.";
-                ProgressDetail = $"Cancelado: {successCount} exitosas, {total - successCount} pendientes o canceladas";
+                StatusText = string.Format(loc["DownloadBatchCanceledSummary"], successCount, total);
+                ProgressDetail = string.Format(loc["DownloadBatchCanceledDetail"], successCount, total - successCount);
                 return;
             }
 
             CurrentPhase = successCount == 0 && total > 0 ? DownloadTaskPhase.Error : DownloadTaskPhase.Completed;
-            StatusText = $"Lote completado: {successCount} de {total} descargadas correctamente.";
+            StatusText = string.Format(loc["DownloadBatchCompletedSummary"], successCount, total);
             ProgressPercentage = 100;
-            ProgressDetail = $"Finalizado: {successCount} exitosas, {total - successCount} fallidas";
+            ProgressDetail = string.Format(loc["DownloadBatchCompletedDetail"], successCount, total - successCount);
 
             NotificationService.Instance.NotifyBatchComplete(successCount, total);
         }
         catch (OperationCanceledException)
         {
             CurrentPhase = DownloadTaskPhase.Idle;
-            StatusText = "Descarga por lotes cancelada.";
+            StatusText = loc["DownloadBatchCanceledSimple"];
         }
         catch (Exception ex)
         {
             CurrentPhase = DownloadTaskPhase.Error;
-            StatusText = $"Error en lote: {ex.Message}";
+            StatusText = string.Format(loc["DownloadBatchError"], ex.Message);
         }
         finally
         {
@@ -814,7 +820,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         if (_downloadCts != null && !_downloadCts.IsCancellationRequested)
         {
             _downloadCts.Cancel();
-            StatusText = "Cancelando descarga...";
+            StatusText = LocalizationService.Instance["DownloadStatusCanceling"];
         }
     }
 

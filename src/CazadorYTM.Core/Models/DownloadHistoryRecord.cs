@@ -1,6 +1,7 @@
 namespace CazadorYTM.Core.Models;
 
 using System;
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 public class DownloadHistoryRecord
@@ -10,6 +11,12 @@ public class DownloadHistoryRecord
 
     [JsonPropertyName("url")]
     public string Url { get; set; } = string.Empty;
+
+    [JsonPropertyName("uploader")]
+    public string? Uploader { get; set; }
+
+    [JsonPropertyName("duration")]
+    public int? Duration { get; set; }
 
     [JsonPropertyName("format")]
     public string Format { get; set; } = "mp3";
@@ -29,12 +36,15 @@ public class DownloadHistoryRecord
         {
             Title = Title,
             Url = Url,
+            Uploader = Uploader,
+            Duration = Duration,
             Format = Format,
             Status = Status,
             FilePath = FilePath
         };
 
-        if (DateTime.TryParse(Date, out var dt))
+        if (DateTime.TryParse(Date, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ||
+            DateTime.TryParse(Date, out dt))
         {
             entry.Timestamp = dt;
         }
@@ -48,10 +58,12 @@ public class DownloadHistoryRecord
         {
             Title = entry.Title ?? string.Empty,
             Url = entry.Url ?? string.Empty,
+            Uploader = string.IsNullOrWhiteSpace(entry.Uploader) ? null : entry.Uploader,
+            Duration = entry.Duration,
             Format = entry.Format ?? "mp3",
             Status = entry.Status ?? "OK",
             FilePath = entry.FilePath ?? string.Empty,
-            Date = (entry.Timestamp ?? DateTime.Now).ToString("yyyy-MM-dd HH:mm:ss")
+            Date = (entry.Timestamp ?? DateTime.Now).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
         };
     }
 }

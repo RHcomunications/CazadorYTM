@@ -62,13 +62,13 @@ public partial class PreferencesViewModel : ObservableObject, IDisposable
     private bool _isCheckingUpdates = false;
 
     [ObservableProperty]
-    private string _updateStatusText = "Listo para comprobar herramientas";
+    private string _updateStatusText = LocalizationService.Instance["PrefStatusReadyUpdates"];
 
     [ObservableProperty]
     private bool _isVerifying = false;
 
     [ObservableProperty]
-    private string _verifyStatusText = "Listo para verificar";
+    private string _verifyStatusText = LocalizationService.Instance["PrefStatusReadyVerify"];
 
     public sealed record StartupTabOption(string Key, string Label);
 
