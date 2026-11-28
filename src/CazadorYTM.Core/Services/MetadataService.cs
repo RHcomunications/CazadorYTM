@@ -131,10 +131,6 @@ public static class MetadataService
             {
                 throw;
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
             catch { }
         }
 

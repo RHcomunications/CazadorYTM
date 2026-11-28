@@ -278,12 +278,16 @@ public class AudioPlayerService : IAudioPlayerService
         if (existingIdx >= 0)
         {
             CurrentQueueIndex = existingIdx;
+            _shufflePlayed.Add(existingIdx);
         }
         else
         {
             _queue.Clear();
+            _shuffleHistory.Clear();
+            _shufflePlayed.Clear();
             _queue.Add(filePath);
             CurrentQueueIndex = 0;
+            _shufflePlayed.Add(0);
         }
 
         StartPlayback(filePath);

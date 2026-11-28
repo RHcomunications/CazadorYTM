@@ -81,8 +81,8 @@ public static class DownloadEngine
                     if (prefix != null)
                     {
                         var fileName = Path.GetFileName(file);
-                        var cleanName = fileName.Split(new[] { ".part" }, StringSplitOptions.None)[0]
-                            .Split(new[] { ".f" }, StringSplitOptions.None)[0];
+                        var withoutPart = fileName.Split(new[] { ".part" }, StringSplitOptions.None)[0];
+                        var cleanName = Regex.Replace(withoutPart, @"\.f\d+.*$", string.Empty, RegexOptions.IgnoreCase);
                         if (!cleanName.StartsWith(prefix)) continue;
                     }
                     try { File.Delete(file); }
@@ -347,6 +347,11 @@ public static class DownloadEngine
                 else
                     finalFilepath = targetCheck;
             }
+            else
+            {
+                retCode = 1;
+                finalFilepath = string.Empty;
+            }
         }
 
         if (retCode != 0 && nonRetryableFound)
@@ -585,16 +590,20 @@ public static class DownloadEngine
                 }
             }, cancelEvent, loggerCallback, progressCallback);
 
-            var finalPath = !string.IsNullOrWhiteSpace(resolvedPath) && File.Exists(resolvedPath)
-                ? resolvedPath
-                : targetFolder;
+            var hasVerifiedFile = !string.IsNullOrWhiteSpace(resolvedPath) && File.Exists(resolvedPath);
+            var succeeded = ok && exitCode == 0 && hasVerifiedFile;
+            var finalPath = hasVerifiedFile ? resolvedPath! : targetFolder;
 
             return new Models.DownloadResult
             {
-                Success = ok && exitCode == 0,
+                Success = succeeded,
                 TargetFolder = targetFolder,
                 FilePath = finalPath,
-                ErrorMessage = (ok && exitCode == 0) ? null : (lastFailureReason ?? $"Código de salida: {exitCode}")
+                ErrorMessage = succeeded
+                    ? null
+                    : (lastFailureReason ?? (ok && exitCode == 0 && !hasVerifiedFile
+                        ? "Archivo no encontrado tras la descarga."
+                        : $"Código de salida: {exitCode}"))
             };
         }
         catch (Exception ex)

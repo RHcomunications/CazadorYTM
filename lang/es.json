@@ -595,5 +595,6 @@
   "DialogSelectFolderTitle": "Seleccionar carpeta de destino",
   "DialogSelectFileTitle": "Seleccionar archivo",
   "DialogSaveFileTitle": "Guardar archivo",
-  "MainMsgFolderNotFound": "La carpeta de descargas configurada no existe."
+  "MainMsgFolderNotFound": "La carpeta de descargas configurada no existe.",
+  "PrefLanguageRestartDeferred": "El idioma se ha guardado correctamente. Como hay una descarga en curso, los cambios completos se aplicarán al reiniciar Cazador YTM cuando finalice."
 }

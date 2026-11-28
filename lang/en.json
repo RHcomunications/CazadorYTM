@@ -595,5 +595,6 @@
   "DialogSelectFolderTitle": "Select destination folder",
   "DialogSelectFileTitle": "Select file",
   "DialogSaveFileTitle": "Save file",
-  "MainMsgFolderNotFound": "The configured downloads folder does not exist."
+  "MainMsgFolderNotFound": "The configured downloads folder does not exist.",
+  "PrefLanguageRestartDeferred": "Language saved successfully. Because a download is currently running, full changes will apply the next time you restart Cazador YTM."
 }

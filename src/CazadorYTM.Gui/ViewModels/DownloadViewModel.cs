@@ -760,10 +760,17 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                 }
             }, cts.Token));
 
-            await Task.WhenAll(tasks);
+            try
+            {
+                await Task.WhenAll(tasks);
+            }
+            catch (OperationCanceledException) when (cts.IsCancellationRequested)
+            {
+            }
 
             if (cts.IsCancellationRequested)
             {
+                CurrentPhase = DownloadTaskPhase.Idle;
                 StatusText = $"Descarga por lotes cancelada. {successCount} de {total} descargadas antes de cancelar.";
                 ProgressDetail = $"Cancelado: {successCount} exitosas, {total - successCount} pendientes o canceladas";
                 return;

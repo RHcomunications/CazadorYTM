@@ -260,15 +260,25 @@ public partial class PreferencesViewModel : ObservableObject, IDisposable
 
         if (languageChanged)
         {
-            var msg = LocalizationService.Instance["PrefLanguageChangedMsg"];
-            var title = LocalizationService.Instance["PrefLanguageChangedTitle"];
+            var loc = LocalizationService.Instance;
+            var isDownloadActive = (Application.Current?.MainWindow?.DataContext as MainViewModel)?.DownloadVM.IsBusy == true;
+            if (isDownloadActive)
+            {
+                DialogService.Instance.ShowMessage(
+                    loc["PrefLanguageRestartDeferred"],
+                    loc["PrefLanguageChangedTitle"],
+                    MessageBoxImage.Information);
+                return;
+            }
+
+            var msg = loc["PrefLanguageChangedMsg"];
+            var title = loc["PrefLanguageChangedTitle"];
 
             if (DialogService.Instance.ShowConfirmation(msg, title))
             {
                 var processPath = Environment.ProcessPath;
                 if (!string.IsNullOrEmpty(processPath) && File.Exists(processPath))
                 {
-                    App.ReleaseSingleInstanceMutex();
                     Process.Start(new ProcessStartInfo
                     {
                         FileName = processPath,

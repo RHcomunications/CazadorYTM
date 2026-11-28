@@ -25,11 +25,11 @@ public static class BinaryManager
 
     private static void ResetLazyCaches()
     {
-        _ffmpegPathLazy = new Lazy<string?>(() => FindFfmpegPathImpl(null));
-        _ffprobePathLazy = new Lazy<string?>(() => FindFfprobePathImpl(null));
-        _denoPathLazy = new Lazy<string?>(() => GetDenoPathImpl(null));
-        _ytDlpPathLazy = new Lazy<string?>(() => GetYtDlpPathImpl("."));
-        _cookiesPathLazy = new Lazy<string?>(() => ResolveCookiesPathImpl(null));
+        _ffmpegPathLazy = new Lazy<string?>(() => FindFfmpegPathImpl(null), LazyThreadSafetyMode.PublicationOnly);
+        _ffprobePathLazy = new Lazy<string?>(() => FindFfprobePathImpl(null), LazyThreadSafetyMode.PublicationOnly);
+        _denoPathLazy = new Lazy<string?>(() => GetDenoPathImpl(null), LazyThreadSafetyMode.PublicationOnly);
+        _ytDlpPathLazy = new Lazy<string?>(() => GetYtDlpPathImpl("."), LazyThreadSafetyMode.PublicationOnly);
+        _cookiesPathLazy = new Lazy<string?>(() => ResolveCookiesPathImpl(null), LazyThreadSafetyMode.PublicationOnly);
     }
 
     public static void ClearCache()
@@ -174,6 +174,11 @@ public static class BinaryManager
 
     public static string? ResolveCookiesPath(string? providedPath = null)
     {
+        if (!string.IsNullOrEmpty(providedPath))
+        {
+            return ResolveCookiesPathImpl(providedPath);
+        }
+
         _cacheLock.EnterReadLock();
         try { return _cookiesPathLazy.Value; }
         finally { _cacheLock.ExitReadLock(); }
