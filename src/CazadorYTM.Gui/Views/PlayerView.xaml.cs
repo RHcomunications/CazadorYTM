@@ -87,6 +87,7 @@ public partial class PlayerView : UserControl
                 {
                     if (ListLyrics != null && !ListLyrics.IsKeyboardFocusWithin)
                     {
+                        ListLyrics.SelectedIndex = vm.CurrentLyricIndex;
                         ListLyrics.ScrollIntoView(targetItem);
                     }
                 }, System.Windows.Threading.DispatcherPriority.Background);

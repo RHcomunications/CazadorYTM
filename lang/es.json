@@ -276,7 +276,6 @@
   "ScGoEnd": "Saltar al final de la pista",
   "ScOpenAudio": "Abrir y cargar un archivo de audio local",
   "ScSearchDownload": "Buscar canción o iniciar descarga directa",
-  "ScPreview": "Previsualizar o detener streaming de audio",
   "ScLoadList": "Cargar archivo de lista (.txt / .csv)",
   "ScToggleTrack": "Marcar o desmarcar canción seleccionada",
   "ScPlaySelected": "Reproducir pista seleccionada",
@@ -302,7 +301,6 @@
   "ScKeyEnd": "Fin (End)",
   "ScKeyOpenAudioInPlayer": "Ctrl + O (en Reproductor)",
   "ScKeySearch": "Enter (en campo de búsqueda)",
-  "ScKeyPreview": "Ctrl + P (en Resultados)",
   "ScKeyLoadList": "Ctrl + O (en Descargas)",
   "ScKeySpaceResults": "Espacio (en Resultados)",
   "ScKeyEnterLibrary": "Enter (en Biblioteca)",
@@ -572,5 +570,12 @@
   "MainTitleConfirmExit": "Descarga en curso",
   "MainMsgConfirmExitDownloading": "Hay una descarga activa en este momento. ¿Seguro que deseas cerrar Cazador YTM y cancelar el proceso?",
   "TitleDownloadInProgress": "Descarga en curso",
-  "MsgDownloadQueuedInInput": "Ya hay una descarga activa. El enlace se colocó en la caja de entrada: {0}"
+  "MsgDownloadQueuedInInput": "Ya hay una descarga activa. El enlace se colocó en la caja de entrada: {0}",
+  "MenuBarName": "Barra de menú",
+  "DownloadProgressName": "Progreso general de descarga",
+  "CookiesExtractingProgressName": "Progreso de extracción de cookies",
+  "PrefLogsTextBoxName": "Registros de la aplicación",
+  "ScPrevNextTrack": "Pista anterior o siguiente",
+  "ScRepeatMode": "Cambiar modo de repetición",
+  "ScShuffleMode": "Activar o desactivar modo aleatorio"
 }

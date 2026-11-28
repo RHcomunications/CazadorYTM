@@ -65,6 +65,11 @@ public partial class ResultSelectionDialog : Window
             return;
         }
 
+        if (TracksList.ContextMenu?.IsOpen == true || Keyboard.FocusedElement is MenuItem)
+        {
+            return;
+        }
+
         if (e.Key == Key.Enter)
         {
             if (Keyboard.FocusedElement is not Button && DataContext is ResultSelectionViewModel vm)
@@ -128,8 +133,6 @@ public partial class ResultSelectionDialog : Window
 
     private void HandleRequestClose(bool result)
     {
-        (DataContext as ResultSelectionViewModel)?.Dispose();
         DialogResult = result;
-        Close();
     }
 }

@@ -20,7 +20,22 @@ public partial class LogsViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _updateTimer;
     private readonly Action<string, string> _logHandler;
     private bool _isDirty = false;
+    private bool _isDisplayPaused = false;
     private bool _disposed = false;
+
+    public bool IsDisplayPaused
+    {
+        get => _isDisplayPaused;
+        set
+        {
+            _isDisplayPaused = value;
+            if (!value && _isDirty)
+            {
+                _isDirty = false;
+                UpdateFilteredText();
+            }
+        }
+    }
 
     [ObservableProperty]
     private string _logText = string.Empty;
@@ -42,7 +57,7 @@ public partial class LogsViewModel : ObservableObject, IDisposable
         };
         _updateTimer.Tick += (s, e) =>
         {
-            if (_isDirty)
+            if (_isDirty && !_isDisplayPaused)
             {
                 _isDirty = false;
                 UpdateFilteredText();
@@ -53,7 +68,7 @@ public partial class LogsViewModel : ObservableObject, IDisposable
         _logHandler = (msg, lvl) =>
         {
             if (_disposed) return;
-            var line = $"[{DateTime.Now:HH:mm:ss}] [{lvl.ToUpper()}] {msg}";
+            var line = $"[{DateTime.Now:HH:mm:ss}] [{lvl.ToUpperInvariant()}] {msg}";
             
             Application.Current?.Dispatcher.InvokeAsync(() =>
             {
@@ -126,7 +141,8 @@ public partial class LogsViewModel : ObservableObject, IDisposable
         }
         else
         {
-            var filtered = Entries.Where(e => e.Contains($"[{SelectedFilter}]", StringComparison.OrdinalIgnoreCase));
+            var levelTag = $"] [{SelectedFilter}] ";
+            var filtered = Entries.Where(e => e.Contains(levelTag, StringComparison.OrdinalIgnoreCase));
             LogText = string.Join(Environment.NewLine, filtered);
         }
     }

@@ -276,7 +276,6 @@
   "ScGoEnd": "Jump to the end of the track",
   "ScOpenAudio": "Open and load a local audio file",
   "ScSearchDownload": "Search for a song or start a direct download",
-  "ScPreview": "Preview or stop audio streaming",
   "ScLoadList": "Load a list file (.txt / .csv)",
   "ScToggleTrack": "Check or uncheck the selected song",
   "ScPlaySelected": "Play the selected track",
@@ -302,7 +301,6 @@
   "ScKeyEnd": "End",
   "ScKeyOpenAudioInPlayer": "Ctrl + O (in Player)",
   "ScKeySearch": "Enter (in search field)",
-  "ScKeyPreview": "Ctrl + P (in Results)",
   "ScKeyLoadList": "Ctrl + O (in Downloads)",
   "ScKeySpaceResults": "Space (in Results)",
   "ScKeyEnterLibrary": "Enter (in Library)",
@@ -572,5 +570,12 @@
   "MainTitleConfirmExit": "Download in progress",
   "MainMsgConfirmExitDownloading": "A download is currently active. Are you sure you want to close Cazador YTM and cancel it?",
   "TitleDownloadInProgress": "Download in progress",
-  "MsgDownloadQueuedInInput": "A download is already running. The link was placed in the input box: {0}"
+  "MsgDownloadQueuedInInput": "A download is already running. The link was placed in the input box: {0}",
+  "MenuBarName": "Menu bar",
+  "DownloadProgressName": "Overall download progress",
+  "CookiesExtractingProgressName": "Cookie extraction progress",
+  "PrefLogsTextBoxName": "Application logs",
+  "ScPrevNextTrack": "Previous or next track",
+  "ScRepeatMode": "Cycle repeat mode",
+  "ScShuffleMode": "Toggle shuffle mode"
 }

@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 public class LyricLine
 {
     private static readonly Regex TimestampRegex = new(@"\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]", RegexOptions.Compiled);
+    private static readonly Regex EnhancedWordTagRegex = new(@"<\d{1,2}:\d{2}(?:\.\d{1,3})?>", RegexOptions.Compiled);
     private static readonly Regex MetadataTagRegex = new(@"^\[(ar|ti|al|au|by|la|offset|re|ve|length|tool):\s*([^\]]*)\]$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex OffsetRegex = new(@"^\[offset:\s*([+-]?\d+)\s*\]$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -60,8 +61,13 @@ public class LyricLine
             if (matches.Count > 0)
             {
                 hasAnyTimestamp = true;
-                // Extract lyric text after all timestamps
-                var text = TimestampRegex.Replace(trimmed, string.Empty).Trim();
+                // Extract lyric text after all timestamps and strip enhanced word-level <mm:ss.xx> tags
+                var text = TimestampRegex.Replace(trimmed, string.Empty);
+                text = EnhancedWordTagRegex.Replace(text, string.Empty).Trim();
+                if (string.IsNullOrEmpty(text))
+                {
+                    text = "♪";
+                }
 
                 foreach (Match match in matches)
                 {

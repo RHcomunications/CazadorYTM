@@ -301,7 +301,8 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" Width="38" Height="38" CornerRadius="4" ClipToBounds="True" HorizontalAlignment="Left">
                                     <Image Source="{Binding ThumbnailUrl, Converter={StaticResource ThumbnailImageConverter}}" 
-                                           Stretch="UniformToFill" Focusable="False" IsHitTestVisible="False"/>
+                                           Stretch="UniformToFill" Focusable="False" IsHitTestVisible="False"
+                                           AutomationProperties.Name=""/>
                                 </Border>
                                 <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" FontWeight="Medium"
                                            TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
@@ -344,7 +345,8 @@
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     AutomationProperties.LiveSetting="Polite">
                 <StackPanel>
-                    <ProgressBar IsIndeterminate="True" Width="220" Height="4" Margin="0,0,0,10"/>
+                    <ProgressBar IsIndeterminate="True" Width="220" Height="4" Margin="0,0,0,10"
+                                 AutomationProperties.Name="{loc:Loc RadarLoading}"/>
                     <TextBlock Text="{loc:Loc RadarLoading}" FontSize="12" HorizontalAlignment="Center"
                                Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                 </StackPanel>

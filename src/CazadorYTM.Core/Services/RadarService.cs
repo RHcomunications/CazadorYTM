@@ -400,7 +400,7 @@ public static class RadarService
             var exe = BinaryManager.GetYtDlpPath();
             if (!File.Exists(exe)) return null;
 
-            var args = new List<string> { "--ignore-config", "-g", "-f", "bestaudio/best", "--no-warnings" };
+            var args = new List<string> { "--ignore-config", "-g", "-f", "bestaudio[ext=m4a]/bestaudio/best", "--no-warnings" };
             YtDlpArgumentBuilder.AppendCookieArgs(args, cookiesPath, cookiesBrowser);
 
             args.Add("--");

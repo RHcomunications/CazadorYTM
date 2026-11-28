@@ -21,6 +21,16 @@ public partial class PlaylistPickerWindow : Window
 
         UpdateButtons();
         Loaded += OnLoaded;
+        LstPlaylists.PreviewKeyDown += OnPlaylistKeyDown;
+    }
+
+    private void OnPlaylistKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && BtnAdd.IsEnabled)
+        {
+            e.Handled = true;
+            AddExisting();
+        }
     }
 
     public PlaylistSelection? Selection { get; private set; }
@@ -53,7 +63,9 @@ public partial class PlaylistPickerWindow : Window
 
     private void OnPlaylistDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (BtnAdd.IsEnabled)
+        if (BtnAdd.IsEnabled &&
+            e.OriginalSource is DependencyObject source &&
+            ItemsControl.ContainerFromElement(LstPlaylists, source) is ListBoxItem)
         {
             AddExisting();
         }

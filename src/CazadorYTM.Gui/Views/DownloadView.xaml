@@ -73,8 +73,7 @@
                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
                     <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" FontSize="14"
                                Foreground="{DynamicResource SystemControlHighlightAccentBrush}"
-                               AutomationProperties.Name="{Binding StatusText}"
-                               AutomationProperties.LiveSetting="Polite"/>
+                               AutomationProperties.Name="{Binding StatusText}"/>
                     <TextBlock Text="{Binding ProgressDetail}" FontSize="12"
                                Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" Margin="0,2,0,0"/>
                 </StackPanel>
@@ -90,6 +89,7 @@
             </Grid>
 
             <ProgressBar Value="{Binding ProgressPercentage}" Minimum="0" Maximum="100" Height="14"
+                         AutomationProperties.Name="{loc:Loc DownloadProgressName}"
                          AutomationProperties.LiveSetting="Polite"/>
 
             <!-- Section 4: Collapsible Conversion & Performance Options -->
@@ -167,7 +167,8 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding DisplaySlot}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <ProgressBar Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding Progress}" Height="8" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ProgressBar Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding Progress}" Height="8" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                 AutomationProperties.Name="{Binding Title}"/>
                                     <TextBlock Grid.Column="3" Text="{Binding Speed}" FontSize="11" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" VerticalAlignment="Center" TextAlignment="Right"/>
                                 </Grid>
                             </DataTemplate>

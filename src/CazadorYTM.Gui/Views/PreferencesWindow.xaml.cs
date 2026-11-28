@@ -48,10 +48,19 @@ public partial class PreferencesWindow : Window
             }
         };
 
+        TxtPrefLogs.GotKeyboardFocus += (s, e) => vm.LogsVM.IsDisplayPaused = true;
+        TxtPrefLogs.LostKeyboardFocus += (s, e) => vm.LogsVM.IsDisplayPaused = false;
+
         PreviewKeyDown += (s, e) =>
         {
             if (e.Key == Key.Escape)
             {
+                if (Keyboard.FocusedElement is ComboBox { IsDropDownOpen: true } ||
+                    Keyboard.FocusedElement is ComboBoxItem)
+                {
+                    return;
+                }
+
                 Close();
                 e.Handled = true;
             }

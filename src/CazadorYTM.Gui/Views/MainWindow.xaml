@@ -58,7 +58,7 @@
         <!-- Menu Bar: Hidden by default; activated dynamically with ALT or F10 (WCAG 2.2 Standard) -->
         <Menu x:Name="MainMenu" DockPanel.Dock="Top" FontSize="13" 
               Visibility="Collapsed" 
-              AutomationProperties.Name="{loc:Loc MenuNavigation}"
+              AutomationProperties.Name="{loc:Loc MenuBarName}"
               AutomationProperties.HelpText="{loc:Loc MenuBarHelpText}">
             <MenuItem x:Name="MenuArchivo" Header="{loc:Loc MenuFile}">
                 <MenuItem Header="{loc:Loc MenuLoadList}" InputGestureText="Ctrl+O" 

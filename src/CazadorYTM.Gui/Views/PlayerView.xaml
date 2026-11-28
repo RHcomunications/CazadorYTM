@@ -199,7 +199,6 @@
                         <!-- Lyrics ListBox with Karaoke active highlighting -->
                         <ListBox x:Name="ListLyrics" Grid.Row="1"
                                  ItemsSource="{Binding Lyrics}"
-                                 SelectedIndex="{Binding CurrentLyricIndex, Mode=OneWay}"
                                  MaxHeight="220"
                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"

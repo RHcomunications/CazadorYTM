@@ -60,6 +60,8 @@ public class AudioPlayerService : IAudioPlayerService
     private readonly MediaPlayer _mediaPlayer = new();
     private readonly DispatcherTimer _timer = new();
     private readonly List<string> _queue = new();
+    private readonly List<int> _shuffleHistory = new();
+    private readonly HashSet<int> _shufflePlayed = new();
     private readonly Random _random = new();
 
     private readonly AudioTranscodeCache _transcodeCache = new();
@@ -96,8 +98,13 @@ public class AudioPlayerService : IAudioPlayerService
         }
     }
 
-    public bool HasNext => _queue.Count > 0 && (CurrentQueueIndex < _queue.Count - 1 || RepeatMode == PlaybackRepeatMode.All || IsShuffle);
-    public bool HasPrevious => _queue.Count > 0 && (CurrentQueueIndex > 0 || RepeatMode == PlaybackRepeatMode.All || Position.TotalSeconds > 3);
+    public bool HasNext => _queue.Count > 0 && (
+        RepeatMode == PlaybackRepeatMode.All ||
+        (IsShuffle ? _shufflePlayed.Count < _queue.Count : CurrentQueueIndex < _queue.Count - 1));
+    public bool HasPrevious => _queue.Count > 0 && (
+        Position.TotalSeconds > 3 ||
+        (IsShuffle ? _shuffleHistory.Count > 0 : CurrentQueueIndex > 0) ||
+        RepeatMode == PlaybackRepeatMode.All);
 
     public double Volume
     {
@@ -175,8 +182,15 @@ public class AudioPlayerService : IAudioPlayerService
             if (!ct.IsCancellationRequested)
             {
                 _isFallbackAttempt = false;
-                Stop();
                 LogService.Instance.Error($"Error al reproducir audio: {e.ErrorException?.Message ?? "Formato o códec no soportado"}");
+                if (HasNext)
+                {
+                    PlayNext();
+                }
+                else
+                {
+                    Stop();
+                }
             }
         };
     }
@@ -207,11 +221,14 @@ public class AudioPlayerService : IAudioPlayerService
     public void SetQueue(IEnumerable<string> tracks, int startIndex = 0)
     {
         _queue.Clear();
+        _shuffleHistory.Clear();
+        _shufflePlayed.Clear();
         _queue.AddRange(tracks.Where(t => File.Exists(t) || Helpers.IsUrl(t)));
 
         if (_queue.Count > 0)
         {
             var idx = Math.Clamp(startIndex, 0, _queue.Count - 1);
+            _shufflePlayed.Add(idx);
             PlayTrackAtIndex(idx);
         }
         else
@@ -342,9 +359,33 @@ public class AudioPlayerService : IAudioPlayerService
 
         if (IsShuffle && _queue.Count > 1)
         {
-            var nextIdx = _random.Next(0, _queue.Count);
-            if (nextIdx == CurrentQueueIndex)
-                nextIdx = (nextIdx + 1) % _queue.Count;
+            if (CurrentQueueIndex >= 0 && CurrentQueueIndex < _queue.Count)
+            {
+                _shufflePlayed.Add(CurrentQueueIndex);
+                _shuffleHistory.Add(CurrentQueueIndex);
+            }
+
+            var unplayed = Enumerable.Range(0, _queue.Count).Where(i => !_shufflePlayed.Contains(i)).ToList();
+            if (unplayed.Count == 0)
+            {
+                if (RepeatMode == PlaybackRepeatMode.All)
+                {
+                    _shufflePlayed.Clear();
+                    if (CurrentQueueIndex >= 0 && CurrentQueueIndex < _queue.Count)
+                    {
+                        _shufflePlayed.Add(CurrentQueueIndex);
+                    }
+                    unplayed = Enumerable.Range(0, _queue.Count).Where(i => i != CurrentQueueIndex).ToList();
+                }
+                else
+                {
+                    Stop();
+                    return;
+                }
+            }
+
+            var nextIdx = unplayed[_random.Next(unplayed.Count)];
+            _shufflePlayed.Add(nextIdx);
             PlayTrackAtIndex(nextIdx);
             return;
         }
@@ -372,6 +413,17 @@ public class AudioPlayerService : IAudioPlayerService
         {
             Seek(TimeSpan.Zero);
             return;
+        }
+
+        if (IsShuffle && _shuffleHistory.Count > 0)
+        {
+            var prevIdx = _shuffleHistory[^1];
+            _shuffleHistory.RemoveAt(_shuffleHistory.Count - 1);
+            if (prevIdx >= 0 && prevIdx < _queue.Count)
+            {
+                PlayTrackAtIndex(prevIdx);
+                return;
+            }
         }
 
         if (CurrentQueueIndex > 0)
