@@ -556,15 +556,8 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         _sectionCacheAt.Remove(RadarSection.Playlists);
     }
 
-    private static string Format(string template, params string[] values)
-    {
-        for (var i = 0; i < values.Length; i++)
-        {
-            template = template.Replace("{" + i + "}", values[i]);
-        }
-
-        return template;
-    }
+    private static string Format(string template, params string[] values) =>
+        Helpers.FormatTemplate(template, values);
 
     [RelayCommand]
     public void BackToPlaylists()

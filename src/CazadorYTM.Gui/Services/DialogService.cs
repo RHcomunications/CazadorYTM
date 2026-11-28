@@ -27,7 +27,7 @@ public class DialogService
     {
         var dialog = new OpenFolderDialog
         {
-            Title = title ?? "Seleccionar carpeta de destino",
+            Title = title ?? LocalizationService.Instance["DialogSelectFolderTitle"],
             InitialDirectory = !string.IsNullOrEmpty(initialDirectory) && Directory.Exists(initialDirectory)
                 ? initialDirectory
                 : Environment.GetFolderPath(Environment.SpecialFolder.MyMusic)
@@ -44,7 +44,7 @@ public class DialogService
     {
         var dialog = new OpenFileDialog
         {
-            Title = title ?? "Seleccionar archivo",
+            Title = title ?? LocalizationService.Instance["DialogSelectFileTitle"],
             Filter = filter,
             InitialDirectory = !string.IsNullOrEmpty(initialDirectory) && Directory.Exists(initialDirectory)
                 ? initialDirectory
@@ -62,7 +62,7 @@ public class DialogService
     {
         var dialog = new SaveFileDialog
         {
-            Title = title ?? "Guardar archivo",
+            Title = title ?? LocalizationService.Instance["DialogSaveFileTitle"],
             FileName = defaultFileName,
             Filter = filter
         };
@@ -86,14 +86,27 @@ public class DialogService
             return;
         }
 
-        var owner = GetActiveOwner();
-        if (owner != null && owner.IsVisible)
+        void Display()
         {
-            MessageBox.Show(owner, message, title, MessageBoxButton.OK, icon);
+            var owner = GetActiveOwner();
+            if (owner != null && owner.IsVisible)
+            {
+                MessageBox.Show(owner, message, title, MessageBoxButton.OK, icon);
+            }
+            else
+            {
+                MessageBox.Show(message, title, MessageBoxButton.OK, icon);
+            }
+        }
+
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+        {
+            dispatcher.Invoke(Display);
         }
         else
         {
-            MessageBox.Show(message, title, MessageBoxButton.OK, icon);
+            Display();
         }
     }
 
@@ -104,13 +117,24 @@ public class DialogService
             return ConfirmationHandler(message, title);
         }
 
-        var owner = GetActiveOwner();
-        var confirmTitle = title ?? LocalizationService.Instance["ConfirmTitle"];
-        if (owner != null && owner.IsVisible)
+        bool Display()
         {
-            return MessageBox.Show(owner, message, confirmTitle, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+            var owner = GetActiveOwner();
+            var confirmTitle = title ?? LocalizationService.Instance["ConfirmTitle"];
+            if (owner != null && owner.IsVisible)
+            {
+                return MessageBox.Show(owner, message, confirmTitle, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+            }
+            return MessageBox.Show(message, confirmTitle, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
         }
-        return MessageBox.Show(message, confirmTitle, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+        {
+            return dispatcher.Invoke(Display);
+        }
+
+        return Display();
     }
 
     public List<DownloadEntry>? ShowTrackSelectionDialog(string title, string typeDescription, List<DownloadEntry> tracks)

@@ -17,6 +17,7 @@ using System.Threading;
 public partial class App : Application
 {
     private static Mutex? _singleInstanceMutex;
+    private static int _showingUiErrorDialog;
     private const string MutexName = "Local\\CazadorYTM_SingleInstance_Mutex_2026";
 
     public static void ReleaseSingleInstanceMutex()
@@ -92,7 +93,17 @@ public partial class App : Application
         {
             LogService.Instance.Error($"[ERROR] Excepción no controlada en Dispatcher UI: {args.Exception}");
             args.Handled = true; // Prevent abrupt app crash
-            DialogService.Instance.ShowMessage(string.Format(LocalizationService.Instance["AppMsgUiError"], args.Exception.Message), LocalizationService.Instance["AppTitleUiError"], MessageBoxImage.Error);
+            if (Interlocked.CompareExchange(ref _showingUiErrorDialog, 1, 0) == 0)
+            {
+                try
+                {
+                    DialogService.Instance.ShowMessage(string.Format(LocalizationService.Instance["AppMsgUiError"], args.Exception.Message), LocalizationService.Instance["AppTitleUiError"], MessageBoxImage.Error);
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _showingUiErrorDialog, 0);
+                }
+            }
         };
 
         TaskScheduler.UnobservedTaskException += (s, args) =>

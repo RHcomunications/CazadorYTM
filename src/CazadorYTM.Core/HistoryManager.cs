@@ -158,7 +158,11 @@ public class HistoryManager
             {
                 try
                 {
-                    if (new FileInfo(_path).Length > 20 * 1024 * 1024) return new List<DownloadHistoryRecord>();
+                    if (new FileInfo(_path).Length > 20 * 1024 * 1024)
+                    {
+                        BackupCorruptHistoryFile();
+                        return new List<DownloadHistoryRecord>();
+                    }
                     var json = File.ReadAllText(_path);
                     if (!string.IsNullOrWhiteSpace(json))
                     {
@@ -169,12 +173,28 @@ public class HistoryManager
                                 ? data.GetRange(data.Count - 500, 500)
                                 : data;
                         }
+                        BackupCorruptHistoryFile();
                     }
                 }
-                catch { }
+                catch
+                {
+                    BackupCorruptHistoryFile();
+                }
             }
             return new List<DownloadHistoryRecord>();
         }
+    }
+
+    private void BackupCorruptHistoryFile()
+    {
+        try
+        {
+            if (File.Exists(_path))
+            {
+                File.Copy(_path, _path + ".bak", overwrite: true);
+            }
+        }
+        catch { }
     }
 
     private void SaveToDiskInternal(List<DownloadHistoryRecord> records)

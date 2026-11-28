@@ -140,13 +140,6 @@ public sealed class RadarActionService
         return Format(loc["RadarStatusAddedToPlaylist"], trackTitle, playlistTitle);
     }
 
-    private static string Format(string template, params string[] values)
-    {
-        for (var i = 0; i < values.Length; i++)
-        {
-            template = template.Replace("{" + i + "}", values[i]);
-        }
-
-        return template;
-    }
+    private static string Format(string template, params string[] values) =>
+        Helpers.FormatTemplate(template, values);
 }

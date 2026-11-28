@@ -24,10 +24,10 @@ public partial class SelectableTrackViewModel : ObservableObject
     [ObservableProperty]
     private bool _isSelected;
 
-    public string Title => Entry.Title ?? "Sin título";
-    public string Uploader => string.IsNullOrWhiteSpace(Entry.Uploader) ? "Artista desconocido" : Entry.Uploader;
+    public string Title => Entry.Title ?? LocalizationService.Instance["SelectUntitledTrack"];
+    public string Uploader => string.IsNullOrWhiteSpace(Entry.Uploader) ? LocalizationService.Instance["SelectUnknownArtist"] : Entry.Uploader;
     public string DurationFormatted => Entry.Duration.HasValue ? Helpers.FormatDuration(Entry.Duration.Value) : "--:--";
-    public string DisplayText => $"[{Index} de {Total}] {Title} [{DurationFormatted}] ({Uploader})";
+    public string DisplayText => $"{string.Format(LocalizationService.Instance["SelectTrackCounter"], Index, Total)} {Title} [{DurationFormatted}] ({Uploader})";
     public string? VideoId { get; }
 
     public SelectableTrackViewModel(DownloadEntry entry, int index, int total, bool initialSelected = false)
@@ -45,6 +45,7 @@ public partial class SelectableTrackViewModel : ObservableObject
 public partial class ResultSelectionViewModel : ObservableObject, IDisposable
 {
     private readonly RadarActionService _radar = new();
+    private bool _suppressCountUpdate;
 
     [ObservableProperty]
     private string _title;
@@ -53,7 +54,7 @@ public partial class ResultSelectionViewModel : ObservableObject, IDisposable
     private string _typeDescription;
 
     [ObservableProperty]
-    private string _selectedCountText = "0 seleccionados";
+    private string _selectedCountText = string.Empty;
 
     [ObservableProperty]
     private SelectableTrackViewModel? _selectedTrack;
@@ -64,7 +65,7 @@ public partial class ResultSelectionViewModel : ObservableObject, IDisposable
 
     public ResultSelectionViewModel(string title, string typeDescription, List<DownloadEntry> entries)
     {
-        _title = $"{title} ({entries.Count} canciones)";
+        _title = string.Format(LocalizationService.Instance["SelectTitleCount"], title, entries.Count);
         _typeDescription = typeDescription;
 
         var total = entries.Count;
@@ -73,7 +74,7 @@ public partial class ResultSelectionViewModel : ObservableObject, IDisposable
             var item = new SelectableTrackViewModel(entries[i], i + 1, total, initialSelected: false);
             item.PropertyChanged += (s, e) =>
             {
-                if (e.PropertyName == nameof(SelectableTrackViewModel.IsSelected))
+                if (!_suppressCountUpdate && e.PropertyName == nameof(SelectableTrackViewModel.IsSelected))
                 {
                     UpdateSelectedCount();
                 }
@@ -92,7 +93,7 @@ public partial class ResultSelectionViewModel : ObservableObject, IDisposable
     private void UpdateSelectedCount()
     {
         var selected = Tracks.Count(t => t.IsSelected);
-        SelectedCountText = $"{selected} de {Tracks.Count} seleccionados";
+        SelectedCountText = string.Format(LocalizationService.Instance["SelectSelectedCount"], selected, Tracks.Count);
     }
 
     public bool CanUseRadarActions => _radar.IsSessionConnected;
@@ -163,22 +164,23 @@ public partial class ResultSelectionViewModel : ObservableObject, IDisposable
         }
     }
 
-    private static string Format(string template, params string[] values)
-    {
-        for (var i = 0; i < values.Length; i++)
-        {
-            template = template.Replace("{" + i + "}", values[i]);
-        }
-
-        return template;
-    }
+    private static string Format(string template, params string[] values) =>
+        Helpers.FormatTemplate(template, values);
 
     [RelayCommand]
     private void SelectAll()
     {
-        foreach (var track in Tracks)
+        _suppressCountUpdate = true;
+        try
         {
-            track.IsSelected = true;
+            foreach (var track in Tracks)
+            {
+                track.IsSelected = true;
+            }
+        }
+        finally
+        {
+            _suppressCountUpdate = false;
         }
         UpdateSelectedCount();
     }
@@ -186,9 +188,17 @@ public partial class ResultSelectionViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void DeselectAll()
     {
-        foreach (var track in Tracks)
+        _suppressCountUpdate = true;
+        try
         {
-            track.IsSelected = false;
+            foreach (var track in Tracks)
+            {
+                track.IsSelected = false;
+            }
+        }
+        finally
+        {
+            _suppressCountUpdate = false;
         }
         UpdateSelectedCount();
     }
@@ -203,7 +213,7 @@ public partial class ResultSelectionViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var path = DialogService.Instance.SaveFile("pistas_seleccionadas.txt", "Archivos de texto (*.txt)|*.txt");
+        var path = DialogService.Instance.SaveFile("pistas_seleccionadas.txt", LocalizationService.Instance["SelectTextFilesFilter"]);
         if (!string.IsNullOrEmpty(path))
         {
             try

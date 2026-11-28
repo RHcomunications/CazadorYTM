@@ -18,10 +18,12 @@ public class DownloadEntry
     {
         get
         {
-            var title = string.IsNullOrWhiteSpace(Title) ? "Canción descargada" : Title;
+            var title = string.IsNullOrWhiteSpace(Title)
+                ? Services.LocalizationService.Instance.Get("HistoryDefaultTrackTitle", "Canción descargada")
+                : Title;
             var uploader = !string.IsNullOrWhiteSpace(Uploader) ? $" ({Uploader})" : "";
             var duration = Duration.HasValue ? $" [{Helpers.FormatDuration(Duration.Value)}]" : "";
-            var format = !string.IsNullOrWhiteSpace(Format) ? $" [{Format.ToUpper()}]" : "";
+            var format = !string.IsNullOrWhiteSpace(Format) ? $" [{Format.ToUpperInvariant()}]" : "";
             return $"{title}{uploader}{duration}{format}";
         }
     }

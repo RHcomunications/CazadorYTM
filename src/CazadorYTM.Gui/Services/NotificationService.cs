@@ -97,7 +97,10 @@ public class NotificationService
                 var mainWin = Application.Current.MainWindow;
                 var hwnd = mainWin != null ? new WindowInteropHelper(mainWin).Handle : IntPtr.Zero;
                 if (hwnd == IntPtr.Zero)
-                    hwnd = Process.GetCurrentProcess().MainWindowHandle;
+                {
+                    using var proc = Process.GetCurrentProcess();
+                    hwnd = proc.MainWindowHandle;
+                }
 
                 var nid = new NOTIFYICONDATA
                 {
@@ -120,10 +123,16 @@ public class NotificationService
 
                 lock (_lock)
                 {
-                    Shell_NotifyIcon(NIM_DELETE, ref nid);
-                    Shell_NotifyIcon(NIM_ADD, ref nid);
-                    Shell_NotifyIcon(NIM_SETVERSION, ref nid);
-                    _iconAdded = true;
+                    if (!_iconAdded)
+                    {
+                        Shell_NotifyIcon(NIM_ADD, ref nid);
+                        Shell_NotifyIcon(NIM_SETVERSION, ref nid);
+                        _iconAdded = true;
+                    }
+                    else
+                    {
+                        Shell_NotifyIcon(NIM_MODIFY, ref nid);
+                    }
                 }
             }
             catch { }
@@ -141,7 +150,10 @@ public class NotificationService
                     var mainWin = Application.Current?.MainWindow;
                     var hwnd = mainWin != null ? new WindowInteropHelper(mainWin).Handle : IntPtr.Zero;
                     if (hwnd == IntPtr.Zero)
-                        hwnd = Process.GetCurrentProcess().MainWindowHandle;
+                    {
+                        using var proc = Process.GetCurrentProcess();
+                        hwnd = proc.MainWindowHandle;
+                    }
 
                     var nid = new NOTIFYICONDATA
                     {
@@ -159,12 +171,14 @@ public class NotificationService
 
     public void NotifyDownloadComplete(string title, string filePath)
     {
-        Notify("Descarga Completada", $"'{title}' se ha descargado correctamente.", NotificationType.Success);
+        var loc = CazadorYTM.Core.Services.LocalizationService.Instance;
+        Notify(loc["NotifDownloadCompleteTitle"], string.Format(loc["NotifDownloadCompleteMsg"], title), NotificationType.Success);
     }
 
     public void NotifyBatchComplete(int successful, int total)
     {
-        Notify("Descargas Finalizadas", $"Se han completado {successful} de {total} canciones con éxito.", NotificationType.Success);
+        var loc = CazadorYTM.Core.Services.LocalizationService.Instance;
+        Notify(loc["NotifBatchCompleteTitle"], string.Format(loc["NotifBatchCompleteMsg"], successful, total), NotificationType.Success);
     }
 
     public void NotifyError(string errorTitle, string errorMessage)
@@ -179,13 +193,14 @@ public class NotificationService
 
     public void NotifyVerificationComplete(int total, int corrupt)
     {
+        var loc = CazadorYTM.Core.Services.LocalizationService.Instance;
         if (corrupt == 0)
         {
-            Notify("Verificación de Integridad", $"Se verificaron {total} archivos de audio sin ningún error.", NotificationType.Success);
+            Notify(loc["NotifVerifyCompleteTitle"], string.Format(loc["NotifVerifyCompleteOkMsg"], total), NotificationType.Success);
         }
         else
         {
-            Notify("Verificación de Integridad", $"Se encontraron {corrupt} archivos con errores de {total} analizados.", NotificationType.Warning);
+            Notify(loc["NotifVerifyCompleteTitle"], string.Format(loc["NotifVerifyCompleteErrMsg"], corrupt, total), NotificationType.Warning);
         }
     }
 }

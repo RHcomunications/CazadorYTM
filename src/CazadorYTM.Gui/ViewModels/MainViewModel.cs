@@ -324,6 +324,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 DialogService.Instance.ShowMessage(string.Format(LocalizationService.Instance["CommonMsgOpenFolderFailed"], ex.Message), LocalizationService.Instance["TitleError"]);
             }
         }
+        else
+        {
+            DialogService.Instance.ShowMessage(
+                LocalizationService.Instance["MainMsgFolderNotFound"],
+                LocalizationService.Instance["TitleWarning"],
+                MessageBoxImage.Warning);
+        }
     }
 
     public void Dispose()

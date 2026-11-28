@@ -148,6 +148,25 @@ public static class Helpers
         msg = LogSensitiveParamsRegex.Replace(msg, "$1********");
         return msg;
     }
+
+    private static readonly Regex TemplatePlaceholderRegex = new(@"\{(\d+)\}", RegexOptions.Compiled);
+
+    public static string FormatTemplate(string template, params string[] values)
+    {
+        if (string.IsNullOrEmpty(template) || values == null || values.Length == 0)
+        {
+            return template ?? string.Empty;
+        }
+
+        return TemplatePlaceholderRegex.Replace(template, match =>
+        {
+            if (int.TryParse(match.Groups[1].Value, out var index) && index >= 0 && index < values.Length)
+            {
+                return values[index] ?? string.Empty;
+            }
+            return match.Value;
+        });
+    }
 }
 
 public static class JsonHelper
