@@ -60,10 +60,10 @@ public static class YtDlpArgumentBuilder
 
         AppendCookieArgs(args, cookiesPath, cookiesBrowser);
 
-        var clientExtractor = !string.IsNullOrEmpty(playerClient)
-            ? $"youtube:player_client={playerClient}"
-            : "youtube:player_client=android,web;po_token=web+";
-        args.AddRange(new[] { "--extractor-args", clientExtractor });
+        if (!string.IsNullOrEmpty(playerClient))
+        {
+            args.AddRange(new[] { "--extractor-args", $"youtube:player_client={playerClient}" });
+        }
 
         var baseDir = Helpers.GetBaseDir();
         var denoPath = BinaryManager.GetDenoPath(baseDir);

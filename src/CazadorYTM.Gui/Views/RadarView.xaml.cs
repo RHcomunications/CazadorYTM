@@ -10,25 +10,53 @@ using CazadorYTM.Gui.ViewModels;
 
 public partial class RadarView : UserControl
 {
+    private RadarViewModel? _subscribedVm;
+
     public RadarView()
     {
         InitializeComponent();
         DataContextChanged += RadarView_DataContextChanged;
+        Loaded += RadarView_Loaded;
+        Unloaded += RadarView_Unloaded;
+    }
+
+    private void RadarView_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is RadarViewModel vm)
+        {
+            Subscribe(vm);
+        }
+    }
+
+    private void RadarView_Unloaded(object sender, RoutedEventArgs e)
+    {
+        Unsubscribe();
     }
 
     private void RadarView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (e.OldValue is RadarViewModel oldVm)
+        Unsubscribe();
+        if (IsLoaded && e.NewValue is RadarViewModel newVm)
         {
-            oldVm.RequestOpenCookiesManager -= OpenCookiesDialog;
-            oldVm.RequestFocusItem -= FocusListAndItem;
+            Subscribe(newVm);
         }
+    }
 
-        if (e.NewValue is RadarViewModel newVm)
-        {
-            newVm.RequestOpenCookiesManager += OpenCookiesDialog;
-            newVm.RequestFocusItem += FocusListAndItem;
-        }
+    private void Subscribe(RadarViewModel vm)
+    {
+        if (ReferenceEquals(_subscribedVm, vm)) return;
+        Unsubscribe();
+        _subscribedVm = vm;
+        vm.RequestOpenCookiesManager += OpenCookiesDialog;
+        vm.RequestFocusItem += FocusListAndItem;
+    }
+
+    private void Unsubscribe()
+    {
+        if (_subscribedVm == null) return;
+        _subscribedVm.RequestOpenCookiesManager -= OpenCookiesDialog;
+        _subscribedVm.RequestFocusItem -= FocusListAndItem;
+        _subscribedVm = null;
     }
 
     public void FocusListAndItem(RadarItem? item = null) =>

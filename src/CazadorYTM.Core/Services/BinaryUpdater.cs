@@ -328,7 +328,9 @@ public class BinaryUpdater
         return BinaryManager.GetDenoPath(baseDir) is not null;
     }
 
-    public static async Task<List<string>> CheckUpdatesAsync(string baseDir, CancellationToken cancellationToken = default)
+    public static async Task<(List<string> UpdatesNeeded, bool RemoteCheckFailed)> CheckUpdatesDetailedAsync(
+        string baseDir,
+        CancellationToken cancellationToken = default)
     {
         var ytdlpInstalled = IsYtdlpInstalled(baseDir);
         var denoInstalled = IsDenoInstalled(baseDir);
@@ -345,10 +347,20 @@ public class BinaryUpdater
         await Task.WhenAll(localYtTask, localDenoTask, localFfTask, remoteYtTask, remoteDenoTask, remoteFfTask)
             .ConfigureAwait(false);
 
-        return BinaryUpdateLogic.BuildUpdatesNeeded(
+        var updates = BinaryUpdateLogic.BuildUpdatesNeeded(
             ytdlpInstalled, localYtTask.Result, remoteYtTask.Result,
             denoInstalled, localDenoTask.Result, remoteDenoTask.Result,
             ffmpegInstalled, localFfTask.Result, remoteFfTask.Result);
+
+        var anyInstalled = ytdlpInstalled || denoInstalled || ffmpegInstalled;
+        var allRemoteFailed = remoteYtTask.Result is null && remoteDenoTask.Result is null && remoteFfTask.Result is null;
+        return (updates, anyInstalled && allRemoteFailed);
+    }
+
+    public static async Task<List<string>> CheckUpdatesAsync(string baseDir, CancellationToken cancellationToken = default)
+    {
+        var (updates, _) = await CheckUpdatesDetailedAsync(baseDir, cancellationToken).ConfigureAwait(false);
+        return updates;
     }
 
     public static List<string> CheckUpdates(string baseDir)

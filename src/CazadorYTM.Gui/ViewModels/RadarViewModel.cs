@@ -168,42 +168,43 @@ public partial class RadarViewModel : ObservableObject, IDisposable
     {
         var cts = BeginLoad(out var token);
 
-        IsLoading = true;
-        HasError = false;
-        IsEmpty = false;
-        IsSessionExpired = false;
-        ErrorMessage = string.Empty;
-        IsViewingPlaylistDetails = false;
-        CurrentPlaylist = null;
-        CurrentPlaylistTitle = string.Empty;
-
-        // Comprobación defensiva previa de sesión
-        HasSessionConnected = CheckSessionConnected();
-        if (!HasSessionConnected)
-        {
-            AllItems.Clear();
-            FilteredItems.Clear();
-            StatusText = LocalizationService.Instance["RadarStatusNoSession"];
-            return;
-        }
-
-        if (!force && TryUseCachedSection(section))
-        {
-            return;
-        }
-
-        StatusText = section switch
-        {
-            RadarSection.History => LocalizationService.Instance["RadarStatusLoadingHistory"],
-            RadarSection.LikedSongs => LocalizationService.Instance["RadarStatusLoadingLiked"],
-            RadarSection.Playlists => LocalizationService.Instance["RadarStatusLoadingPlaylists"],
-            RadarSection.Albums => LocalizationService.Instance.Get("RadarStatusLoadingAlbums", "Cargando álbumes guardados..."),
-            RadarSection.Artists => LocalizationService.Instance.Get("RadarStatusLoadingArtists", "Cargando artistas seguidos..."),
-            _ => "..."
-        };
-
         try
         {
+            IsLoading = true;
+            HasError = false;
+            IsEmpty = false;
+            IsSessionExpired = false;
+            ErrorMessage = string.Empty;
+            IsViewingPlaylistDetails = false;
+            CurrentPlaylist = null;
+            CurrentPlaylistTitle = string.Empty;
+
+            // Comprobación defensiva previa de sesión
+            HasSessionConnected = CheckSessionConnected();
+            if (!HasSessionConnected)
+            {
+                AllItems.Clear();
+                FilteredItems.Clear();
+                UpdateIsEmpty();
+                StatusText = LocalizationService.Instance["RadarStatusNoSession"];
+                return;
+            }
+
+            if (!force && TryUseCachedSection(section))
+            {
+                return;
+            }
+
+            StatusText = section switch
+            {
+                RadarSection.History => LocalizationService.Instance["RadarStatusLoadingHistory"],
+                RadarSection.LikedSongs => LocalizationService.Instance["RadarStatusLoadingLiked"],
+                RadarSection.Playlists => LocalizationService.Instance["RadarStatusLoadingPlaylists"],
+                RadarSection.Albums => LocalizationService.Instance.Get("RadarStatusLoadingAlbums", "Cargando álbumes guardados..."),
+                RadarSection.Artists => LocalizationService.Instance.Get("RadarStatusLoadingArtists", "Cargando artistas seguidos..."),
+                _ => "..."
+            };
+
             var browser = _config.Get("cookies_browser", "Ninguno");
             var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
 
@@ -710,15 +711,15 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
 
         var cts = new CancellationTokenSource();
+        var token = cts.Token;
         var prevCts = _streamCts;
         _streamCts = cts;
-        prevCts?.Cancel();
-        prevCts?.Dispose();
+        try { prevCts?.Cancel(); } catch (ObjectDisposedException) { }
 
         try
         {
-            var streamUrl = await RadarService.GetStreamUrlAsync(item.Url ?? item.Id, browser, cookiesPath, cts.Token);
-            if (cts.Token.IsCancellationRequested) return;
+            var streamUrl = await RadarService.GetStreamUrlAsync(item.Url ?? item.Id, browser, cookiesPath, token);
+            if (_disposed || token.IsCancellationRequested) return;
 
             if (!string.IsNullOrEmpty(streamUrl))
             {
@@ -736,7 +737,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            if (cts.Token.IsCancellationRequested) return;
+            if (_disposed || token.IsCancellationRequested) return;
             StatusText = $"Error al obtener stream: {ex.Message}";
             NotificationService.Instance.NotifyError(LocalizationService.Instance.Get("TitleStreamError", "Error de Stream"), ex.Message);
         }

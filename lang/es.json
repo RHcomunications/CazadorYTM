@@ -566,5 +566,7 @@
   "ScReturnTabHeader": "Volver a la cabecera de pestañas desde el contenido activo",
   "ScToggleLyrics": "Mostrar u ocultar el panel de letras sincronizadas",
   "ScCycleSleepTimer": "Ciclar el temporizador de apagado (Sleep Timer)",
-  "ScPlaybackSpeed": "Reducir, aumentar o restablecer la velocidad de reproducción"
+  "ScPlaybackSpeed": "Reducir, aumentar o restablecer la velocidad de reproducción",
+  "PrefStatusCheckUnavailable": "No se pudo comprobar actualizaciones (sin conexión o límite de API de GitHub).",
+  "MsgComponentsCheckUnavailable": "No se pudo conectar con GitHub para comprobar si hay actualizaciones de los componentes (sin red o límite de consultas alcanzado). Inténtalo de nuevo más tarde."
 }

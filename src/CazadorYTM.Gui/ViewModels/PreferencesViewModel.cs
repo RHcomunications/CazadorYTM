@@ -268,9 +268,11 @@ public partial class PreferencesViewModel : ObservableObject, IDisposable
                 var processPath = Environment.ProcessPath;
                 if (!string.IsNullOrEmpty(processPath) && File.Exists(processPath))
                 {
+                    App.ReleaseSingleInstanceMutex();
                     Process.Start(new ProcessStartInfo
                     {
                         FileName = processPath,
+                        Arguments = "--restarted",
                         UseShellExecute = true
                     });
                 }

@@ -58,6 +58,26 @@ public static class CookieService
         return count;
     }
 
+    internal static string EnsureNetscapeHeader(string content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return string.Empty;
+        }
+
+        var normalized = content.TrimStart('\uFEFF').Trim();
+        var firstNewLine = normalized.IndexOfAny(new[] { '\r', '\n' });
+        var firstLine = (firstNewLine >= 0 ? normalized[..firstNewLine] : normalized).Trim();
+
+        if (firstLine.StartsWith("# Netscape HTTP Cookie File", StringComparison.OrdinalIgnoreCase) ||
+            firstLine.StartsWith("# HTTP Cookie File", StringComparison.OrdinalIgnoreCase))
+        {
+            return normalized;
+        }
+
+        return "# Netscape HTTP Cookie File\n# https://curl.se/docs/http-cookies.html\n\n" + normalized;
+    }
+
     /// <summary>
     /// Escribe en un temporal único y reemplaza el destino de forma atómica,
     /// para no destruir un archivo válido si la escritura falla a medias.
@@ -298,7 +318,7 @@ public static class CookieService
                 else
                 {
                     // Formato Netscape
-                    netscapeContent = trimmed;
+                    netscapeContent = EnsureNetscapeHeader(trimmed);
                 }
 
                 var entryCount = CountNetscapeEntries(netscapeContent);
@@ -404,7 +424,7 @@ public static class CookieService
                 }
                 else
                 {
-                    netscapeContent = trimmed;
+                    netscapeContent = EnsureNetscapeHeader(trimmed);
                 }
 
                 var entryCount = CountNetscapeEntries(netscapeContent);

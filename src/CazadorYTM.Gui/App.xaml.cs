@@ -17,7 +17,15 @@ using System.Threading;
 public partial class App : Application
 {
     private static Mutex? _singleInstanceMutex;
-    private const string MutexName = "Global\\CazadorYTM_SingleInstance_Mutex_2026";
+    private const string MutexName = "Local\\CazadorYTM_SingleInstance_Mutex_2026";
+
+    public static void ReleaseSingleInstanceMutex()
+    {
+        if (_singleInstanceMutex == null) return;
+        try { _singleInstanceMutex.ReleaseMutex(); } catch { }
+        try { _singleInstanceMutex.Dispose(); } catch { }
+        _singleInstanceMutex = null;
+    }
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -31,7 +39,23 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        _singleInstanceMutex = new Mutex(true, MutexName, out var createdNew);
+        var isRestarted = e.Args.Any(a => a.Equals("--restarted", StringComparison.OrdinalIgnoreCase));
+        var createdNew = false;
+        var maxAttempts = isRestarted ? 25 : 1;
+
+        for (int attempt = 0; attempt < maxAttempts; attempt++)
+        {
+            _singleInstanceMutex = new Mutex(true, MutexName, out createdNew);
+            if (createdNew) break;
+
+            _singleInstanceMutex.Dispose();
+            _singleInstanceMutex = null;
+            if (attempt < maxAttempts - 1)
+            {
+                Thread.Sleep(200);
+            }
+        }
+
         if (!createdNew)
         {
             // Activate existing instance window
@@ -114,13 +138,7 @@ public partial class App : Application
             AudioPlayerService.Instance.Stop();
             AudioPlayerService.Instance.CleanupAllTempCache();
             HistoryManager.FlushAll();
-
-            if (_singleInstanceMutex != null)
-            {
-                try { _singleInstanceMutex.ReleaseMutex(); } catch { }
-                _singleInstanceMutex.Dispose();
-                _singleInstanceMutex = null;
-            }
+            ReleaseSingleInstanceMutex();
         }
         catch { }
 

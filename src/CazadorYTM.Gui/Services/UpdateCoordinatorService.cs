@@ -25,6 +25,29 @@ public static class UpdateCoordinatorService
         try
         {
             var info = await AppUpdaterService.CheckAppUpdateAsync();
+            if (!info.CheckSucceeded)
+            {
+                var detail = string.IsNullOrWhiteSpace(info.ErrorMessage)
+                    ? loc["PrefStatusCheckUnavailable"]
+                    : info.ErrorMessage;
+                Report(string.Format(loc["PrefStatusCheckAppError"], detail));
+                if (onStatusChanged != null)
+                {
+                    DialogService.Instance.ShowMessage(
+                        string.Format(loc["PrefMsgCheckReleasesFailed"], detail),
+                        loc["TitleUpdateError"],
+                        MessageBoxImage.Warning);
+                }
+                else
+                {
+                    DialogService.Instance.ShowMessage(
+                        string.Format(loc["MainMsgCheckGithubFailed"], detail),
+                        loc["TitleUpdateError"],
+                        MessageBoxImage.Warning);
+                }
+                return;
+            }
+
             if (info.HasUpdate)
             {
                 Report(string.Format(loc["PrefStatusNewAppAvailable"], info.LatestVersion));
@@ -121,7 +144,7 @@ public static class UpdateCoordinatorService
         try
         {
             var baseDir = Helpers.GetBaseDir();
-            var updatesNeeded = await BinaryUpdater.CheckUpdatesAsync(baseDir);
+            var (updatesNeeded, remoteCheckFailed) = await BinaryUpdater.CheckUpdatesDetailedAsync(baseDir);
 
             if (updatesNeeded != null && updatesNeeded.Count > 0)
             {
@@ -180,6 +203,14 @@ public static class UpdateCoordinatorService
                 {
                     Report(loc["PrefStatusEnginesUpdateCanceled"]);
                 }
+            }
+            else if (remoteCheckFailed)
+            {
+                Report(loc["PrefStatusCheckUnavailable"]);
+                DialogService.Instance.ShowMessage(
+                    loc["MsgComponentsCheckUnavailable"],
+                    loc["TitleUpdateError"],
+                    MessageBoxImage.Warning);
             }
             else
             {

@@ -8,6 +8,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using YoutubeExplode;
 using YoutubeExplode.Common;
@@ -261,6 +262,33 @@ public static class MetadataService
             .GetAwaiter().GetResult();
     }
 
+    public static bool ShouldAddNoPlaylistFlag(string? userInput)
+    {
+        if (string.IsNullOrWhiteSpace(userInput))
+        {
+            return false;
+        }
+
+        if (!Uri.TryCreate(userInput.Trim(), UriKind.Absolute, out var uri))
+        {
+            return false;
+        }
+
+        var path = uri.AbsolutePath.TrimEnd('/');
+        if (path.Equals("/playlist", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var query = uri.Query;
+        if (string.IsNullOrEmpty(query))
+        {
+            return false;
+        }
+
+        return Regex.IsMatch(query, @"(?:^|[?&])v=[^&]+", RegexOptions.IgnoreCase);
+    }
+
     private static SearchResult GetMetadataFromYtdlp(string userInput, bool isSearch, int limit,
         string? cookiesBrowser, string? proxy, Action<string>? loggerCallback, string? cookiesPath, string searchSource = "YouTube Music",
         System.Threading.CancellationToken cancellationToken = default)
@@ -292,8 +320,6 @@ public static class MetadataService
                 }
                 else if (searchSource == "YouTube Music")
                 {
-                    args.Add("--extractor-args");
-                    args.Add("youtube:player_client=android,web;po_token=web+");
                     query = $"ytsearch{limit}:{userInput} topic";
                 }
                 else
@@ -303,6 +329,10 @@ public static class MetadataService
             }
             else
             {
+                if (ShouldAddNoPlaylistFlag(userInput))
+                {
+                    args.Add("--no-playlist");
+                }
                 query = userInput;
             }
 

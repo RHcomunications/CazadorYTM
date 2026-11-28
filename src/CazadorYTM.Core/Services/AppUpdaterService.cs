@@ -14,6 +14,8 @@ using CazadorYTM.Core;
 
 public class AppReleaseInfo
 {
+    public bool CheckSucceeded { get; set; }
+    public string? ErrorMessage { get; set; }
     public bool HasUpdate { get; set; }
     public string CurrentVersion { get; set; } = Constants.AppVersion;
     public string LatestVersion { get; set; } = string.Empty;
@@ -40,6 +42,8 @@ public static class AppUpdaterService
             using var response = await HttpClient.GetAsync(url);
             if (!response.IsSuccessStatusCode)
             {
+                result.CheckSucceeded = false;
+                result.ErrorMessage = $"HTTP {(int)response.StatusCode} ({response.ReasonPhrase})";
                 return result;
             }
 
@@ -74,6 +78,7 @@ public static class AppUpdaterService
             var cleanLocal = Regex.Replace(Constants.AppVersion, @"^[^\d]*", "");
 
             result.HasUpdate = IsRemoteVersionNewer(cleanTag, cleanLocal);
+            result.CheckSucceeded = true;
 
             // Find release zip asset
             if (root.TryGetProperty("assets", out var assetsProp) && assetsProp.ValueKind == JsonValueKind.Array)
@@ -123,6 +128,8 @@ public static class AppUpdaterService
         }
         catch (Exception ex)
         {
+            result.CheckSucceeded = false;
+            result.ErrorMessage = ex.Message;
             Debug.WriteLine($"[AppUpdater] Error comprobando actualización: {ex.Message}");
         }
 

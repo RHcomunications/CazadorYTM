@@ -566,5 +566,7 @@
   "ScReturnTabHeader": "Return focus to tab header from active content",
   "ScToggleLyrics": "Show or hide synchronized lyrics panel",
   "ScCycleSleepTimer": "Cycle sleep timer",
-  "ScPlaybackSpeed": "Decrease, increase, or reset playback speed"
+  "ScPlaybackSpeed": "Decrease, increase, or reset playback speed",
+  "PrefStatusCheckUnavailable": "Could not check for updates (offline or GitHub API rate limit reached).",
+  "MsgComponentsCheckUnavailable": "Could not reach GitHub to check for component updates (network unavailable or API rate limit reached). Please try again later."
 }
