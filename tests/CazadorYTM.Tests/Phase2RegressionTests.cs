@@ -15,13 +15,20 @@ public class Phase2RegressionTests
         var netscapeLine = ".youtube.com\tTRUE\t/\tTRUE\t2147483647\tSAPISID\tsuper_secret_cookie_val";
         Assert.Equal("<netscape-cookie-line-redacted>", DiagnosticReportService.SanitizeText(netscapeLine));
 
-        var tabLine = "Cookie dump: SAPISID\tabc987secret and url https://example.com/v?sig=secretSig&po_token=secretPot&id=123";
+        var httpOnlyLine = "#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t1900000000\t__Secure-3PSID\tsecret_httponly";
+        Assert.Equal("<netscape-cookie-line-redacted>", DiagnosticReportService.SanitizeText(httpOnlyLine));
+
+        var tabLine = "Cookie dump: SAPISID\tabc987secret __Secure-3PSID psid3_secret __Secure-1PSID psid1_secret and url https://example.com/v?sig=secretSig&po_token=secretPot&id=123";
         var sanitized = DiagnosticReportService.SanitizeText(tabLine);
 
         Assert.DoesNotContain("abc987secret", sanitized);
+        Assert.DoesNotContain("psid3_secret", sanitized);
+        Assert.DoesNotContain("psid1_secret", sanitized);
         Assert.DoesNotContain("secretSig", sanitized);
         Assert.DoesNotContain("secretPot", sanitized);
         Assert.Contains("SAPISID <redacted>", sanitized);
+        Assert.Contains("__Secure-3PSID <redacted>", sanitized);
+        Assert.Contains("__Secure-1PSID <redacted>", sanitized);
         Assert.Contains("sig=<redacted>", sanitized);
         Assert.Contains("po_token=<redacted>", sanitized);
         Assert.Contains("id=123", sanitized);

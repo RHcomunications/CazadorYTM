@@ -336,22 +336,38 @@ public static class FileVerifier
             MatchCasing = MatchCasing.CaseInsensitive
         };
 
-        var todosAudio = Directory.EnumerateFiles(carpeta, "*.*", enumOptions)
-            .Where(f => AudioExtensions.Contains(Path.GetExtension(f).ToLowerInvariant()))
-            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var boundedAudio = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        var omitidos = 0;
+        foreach (var f in Directory.EnumerateFiles(carpeta, "*.*", enumOptions))
+        {
+            if (!AudioExtensions.Contains(Path.GetExtension(f).ToLowerInvariant()))
+                continue;
 
-        if (todosAudio.Count == 0)
+            if (boundedAudio.Count < MaxFilesToVerify)
+            {
+                boundedAudio.Add(f);
+            }
+            else
+            {
+                omitidos++;
+                var max = boundedAudio.Max;
+                if (max != null && StringComparer.OrdinalIgnoreCase.Compare(f, max) < 0)
+                {
+                    boundedAudio.Remove(max);
+                    boundedAudio.Add(f);
+                }
+            }
+        }
+
+        if (boundedAudio.Count == 0)
         {
             loggerCallback?.Invoke("[AVISO] No se encontraron archivos de audio soportados en la carpeta.");
             return new List<ResultadoArchivo>();
         }
 
-        var archivosAudio = todosAudio;
-        if (todosAudio.Count > MaxFilesToVerify)
+        var archivosAudio = boundedAudio.ToList();
+        if (omitidos > 0)
         {
-            var omitidos = todosAudio.Count - MaxFilesToVerify;
-            archivosAudio = todosAudio.Take(MaxFilesToVerify).ToList();
             loggerCallback?.Invoke($"[AVISO] Se verificarán los primeros {MaxFilesToVerify} archivos ({omitidos} omitidos por límite de memoria).");
         }
 
@@ -360,7 +376,9 @@ public static class FileVerifier
 
         var resultados = new List<ResultadoArchivo>();
         var lockObj = new object();
+        var progressLock = new object();
         var completed = 0;
+        var lastPublishedDone = 0;
 
         var options = new ParallelOptions
         {
@@ -391,8 +409,18 @@ public static class FileVerifier
                     done = ++completed;
                 }
 
-                var pct = (int)((done * 100.0) / total);
-                progressCallback?.Invoke(pct, $"{done}/{total}");
+                if (progressCallback != null)
+                {
+                    lock (progressLock)
+                    {
+                        if (done > lastPublishedDone)
+                        {
+                            lastPublishedDone = done;
+                            var pct = (int)((done * 100.0) / total);
+                            progressCallback(pct, $"{done}/{total}");
+                        }
+                    }
+                }
             });
         }
         catch (OperationCanceledException)

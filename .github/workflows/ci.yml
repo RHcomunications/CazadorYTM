@@ -1,0 +1,37 @@
+name: CI Build and Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build Solution (Release)
+        run: dotnet build CazadorYTM.slnx --configuration Release --nologo
+
+      - name: Run Tests (Release)
+        env:
+          WPF_DISABLE_HW_ACCELERATION: "1"
+        run: dotnet test CazadorYTM.slnx --configuration Release --no-build --nologo --blame-hang-timeout 3m
+
+      - name: Verify i18n Parity
+        shell: pwsh
+        run: ./scripts/Verify-I18n.ps1

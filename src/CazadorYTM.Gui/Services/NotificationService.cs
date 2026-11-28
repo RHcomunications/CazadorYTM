@@ -123,15 +123,15 @@ public class NotificationService
 
                 lock (_lock)
                 {
-                    if (!_iconAdded)
+                    if (_iconAdded && !Shell_NotifyIcon(NIM_MODIFY, ref nid))
                     {
-                        Shell_NotifyIcon(NIM_ADD, ref nid);
+                        _iconAdded = false;
+                    }
+
+                    if (!_iconAdded && Shell_NotifyIcon(NIM_ADD, ref nid))
+                    {
                         Shell_NotifyIcon(NIM_SETVERSION, ref nid);
                         _iconAdded = true;
-                    }
-                    else
-                    {
-                        Shell_NotifyIcon(NIM_MODIFY, ref nid);
                     }
                 }
             }

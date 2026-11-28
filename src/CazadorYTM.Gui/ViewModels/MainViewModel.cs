@@ -39,14 +39,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public string AppTitle => $"{Constants.AppTitle}";
 
-    public MainViewModel()
+    public MainViewModel() : this(null, true)
     {
-        _config = new AppConfig();
+    }
 
-        DownloadVM = new DownloadViewModel();
+    public MainViewModel(string? configPath, bool enableAutoUpdateCheck = true)
+    {
+        _config = new AppConfig(configPath);
+
+        DownloadVM = new DownloadViewModel(configPath);
         PlayerVM = new PlayerViewModel();
         HistoryVM = new HistoryViewModel();
-        RadarVM = new RadarViewModel();
+        RadarVM = new RadarViewModel(configPath != null ? _config : null);
 
         DownloadVM.PropertyChanged += (s, e) =>
         {
@@ -96,7 +100,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         InitializeStartupTab();
 
         LogService.Instance.Info($"{Constants.AppTitle} iniciado correctamente.");
-        _ = CheckForUpdatesSilentlyAsync();
+        if (enableAutoUpdateCheck)
+        {
+            _ = CheckForUpdatesSilentlyAsync();
+        }
     }
 
     private void InitializeStartupTab()

@@ -68,30 +68,38 @@ public class HardenedServicesAndPreferencesTests
     {
         WpfTestHost.Run(() =>
         {
-            using var mainVm = new MainViewModel();
+            var tempCfg = Path.Combine(Path.GetTempPath(), $"cazador_tb_test_{Guid.NewGuid():N}.json");
+            try
+            {
+                using var mainVm = new MainViewModel(configPath: tempCfg, enableAutoUpdateCheck: false);
 
-            mainVm.DownloadVM.IsBusy = true;
-            mainVm.DownloadVM.StatusText = "English status text with no Spanish keywords";
+                mainVm.DownloadVM.IsBusy = true;
+                mainVm.DownloadVM.StatusText = "English status text with no Spanish keywords";
 
-            mainVm.DownloadVM.CurrentPhase = DownloadTaskPhase.Analyzing;
-            mainVm.DownloadVM.ProgressPercentage = 0;
-            Assert.Equal(TaskbarItemProgressState.Indeterminate, mainVm.TaskbarProgressState);
+                mainVm.DownloadVM.CurrentPhase = DownloadTaskPhase.Analyzing;
+                mainVm.DownloadVM.ProgressPercentage = 0;
+                Assert.Equal(TaskbarItemProgressState.Indeterminate, mainVm.TaskbarProgressState);
 
-            mainVm.DownloadVM.CurrentPhase = DownloadTaskPhase.Downloading;
-            mainVm.DownloadVM.ProgressPercentage = 50;
-            Assert.Equal(TaskbarItemProgressState.Normal, mainVm.TaskbarProgressState);
-            Assert.Equal(0.5, mainVm.TaskbarProgressValue, precision: 2);
+                mainVm.DownloadVM.CurrentPhase = DownloadTaskPhase.Downloading;
+                mainVm.DownloadVM.ProgressPercentage = 50;
+                Assert.Equal(TaskbarItemProgressState.Normal, mainVm.TaskbarProgressState);
+                Assert.Equal(0.5, mainVm.TaskbarProgressValue, precision: 2);
 
-            mainVm.DownloadVM.CurrentPhase = DownloadTaskPhase.PostProcessing;
-            mainVm.DownloadVM.ProgressPercentage = 100;
-            Assert.Equal(TaskbarItemProgressState.Indeterminate, mainVm.TaskbarProgressState);
+                mainVm.DownloadVM.CurrentPhase = DownloadTaskPhase.PostProcessing;
+                mainVm.DownloadVM.ProgressPercentage = 100;
+                Assert.Equal(TaskbarItemProgressState.Indeterminate, mainVm.TaskbarProgressState);
 
-            mainVm.DownloadVM.CurrentPhase = DownloadTaskPhase.Error;
-            Assert.Equal(TaskbarItemProgressState.Error, mainVm.TaskbarProgressState);
+                mainVm.DownloadVM.CurrentPhase = DownloadTaskPhase.Error;
+                Assert.Equal(TaskbarItemProgressState.Error, mainVm.TaskbarProgressState);
 
-            mainVm.DownloadVM.IsBusy = false;
-            Assert.Equal(TaskbarItemProgressState.None, mainVm.TaskbarProgressState);
-            Assert.Equal(0.0, mainVm.TaskbarProgressValue);
+                mainVm.DownloadVM.IsBusy = false;
+                Assert.Equal(TaskbarItemProgressState.None, mainVm.TaskbarProgressState);
+                Assert.Equal(0.0, mainVm.TaskbarProgressValue);
+            }
+            finally
+            {
+                try { if (File.Exists(tempCfg)) File.Delete(tempCfg); } catch { }
+            }
         });
     }
 

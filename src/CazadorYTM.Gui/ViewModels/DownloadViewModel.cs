@@ -98,9 +98,13 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
 
     private readonly ClipboardLinkMonitor _clipboardMonitor;
 
-    public DownloadViewModel()
+    public DownloadViewModel() : this(null)
     {
-        _config = new AppConfig();
+    }
+
+    public DownloadViewModel(string? configPath)
+    {
+        _config = new AppConfig(configPath);
         _historyManager = new HistoryManager();
 
         var preferences = DownloadPreferences.Load(

@@ -68,6 +68,7 @@ public class AudioPlayerService : IAudioPlayerService
     private CancellationTokenSource? _playCts;
 
     private bool _isFallbackAttempt;
+    private int _consecutiveFailures;
 
     public event Action? StateChanged;
     public event Action<TimeSpan, TimeSpan>? PositionChanged;
@@ -141,6 +142,7 @@ public class AudioPlayerService : IAudioPlayerService
 
         _mediaPlayer.MediaOpened += (s, e) =>
         {
+            _consecutiveFailures = 0;
             try { _mediaPlayer.SpeedRatio = _speedRatio; } catch { }
             StateChanged?.Invoke();
             PositionChanged?.Invoke(TimeSpan.Zero, Duration);
@@ -182,13 +184,15 @@ public class AudioPlayerService : IAudioPlayerService
             if (!ct.IsCancellationRequested)
             {
                 _isFallbackAttempt = false;
+                _consecutiveFailures++;
                 LogService.Instance.Error($"Error al reproducir audio: {e.ErrorException?.Message ?? "Formato o códec no soportado"}");
-                if (HasNext)
+                if (HasNext && _consecutiveFailures < _queue.Count)
                 {
                     PlayNext();
                 }
                 else
                 {
+                    _consecutiveFailures = 0;
                     Stop();
                 }
             }

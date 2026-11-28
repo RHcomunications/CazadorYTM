@@ -12,18 +12,26 @@ public class ViewModelLifecycleTests
     {
         WpfTestHost.Run(() =>
         {
-            var mainVm = new MainViewModel();
+            var tempCfg = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"cazador_vm_test_{Guid.NewGuid():N}.json");
+            try
+            {
+                var mainVm = new MainViewModel(configPath: tempCfg, enableAutoUpdateCheck: false);
 
-            Assert.NotNull(mainVm.DownloadVM);
-            Assert.NotNull(mainVm.HistoryVM);
-            Assert.NotNull(mainVm.PlayerVM);
-            Assert.NotNull(mainVm.RadarVM);
+                Assert.NotNull(mainVm.DownloadVM);
+                Assert.NotNull(mainVm.HistoryVM);
+                Assert.NotNull(mainVm.PlayerVM);
+                Assert.NotNull(mainVm.RadarVM);
 
-            // Should dispose cleanly without exceptions
-            mainVm.Dispose();
+                // Should dispose cleanly without exceptions
+                mainVm.Dispose();
 
-            // Calling Dispose a second time should be idempotent
-            mainVm.Dispose();
+                // Calling Dispose a second time should be idempotent
+                mainVm.Dispose();
+            }
+            finally
+            {
+                try { if (System.IO.File.Exists(tempCfg)) System.IO.File.Delete(tempCfg); } catch { }
+            }
         });
     }
 
@@ -32,9 +40,17 @@ public class ViewModelLifecycleTests
     {
         WpfTestHost.Run(() =>
         {
-            var vm = new DownloadViewModel();
-            vm.Dispose();
-            vm.Dispose();
+            var tempCfg = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"cazador_dl_test_{Guid.NewGuid():N}.json");
+            try
+            {
+                var vm = new DownloadViewModel(configPath: tempCfg);
+                vm.Dispose();
+                vm.Dispose();
+            }
+            finally
+            {
+                try { if (System.IO.File.Exists(tempCfg)) System.IO.File.Delete(tempCfg); } catch { }
+            }
         });
     }
 

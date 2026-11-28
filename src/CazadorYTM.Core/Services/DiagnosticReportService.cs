@@ -16,16 +16,16 @@ public static partial class DiagnosticReportService
     [GeneratedRegex(@"(https?|socks5h?)://[^/\s:@]+:[^/\s@]+@", RegexOptions.IgnoreCase)]
     private static partial Regex ProxyCredentialsRegex();
 
-    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|SID|HSID|SSID|LOGIN_INFO|APISID|Authorization)""?\s*[:=]\s*""?(?:(?:Bearer|Basic|Token)\s+)?[^\s;,""]+", RegexOptions.None)]
+    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|SID|HSID|SSID|LOGIN_INFO|APISID|Authorization)""?\s*[:=]\s*""?(?:(?:Bearer|Basic|Token)\s+)?[^\s;,""]+", RegexOptions.None)]
     private static partial Regex SensitiveTokenRegex();
 
     [GeneratedRegex(@"(?i)\bBearer\s+[^\s;,""]+", RegexOptions.None)]
     private static partial Regex BearerTokenRegex();
 
-    [GeneratedRegex(@"^[^\s#]+\t(?:TRUE|FALSE)\t[^\t]+\t(?:TRUE|FALSE)\t\d+\t[^\t]+\t.+$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:#HttpOnly_)?[^\s#]+\t(?:TRUE|FALSE)\t[^\t]+\t(?:TRUE|FALSE)\t\d+\t[^\t]+\t.+$", RegexOptions.IgnoreCase)]
     private static partial Regex NetscapeCookieLineRegex();
 
-    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|SID|HSID|SSID|LOGIN_INFO|APISID)\s+[^\s;,""]+", RegexOptions.None)]
+    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|SID|HSID|SSID|LOGIN_INFO|APISID)\s+[^\s;,""]+", RegexOptions.None)]
     private static partial Regex WhitespaceTokenRegex();
 
     [GeneratedRegex(@"(?i)([?&])(sig|signature|key|po_token|pot|token|auth|api_key|access_token)=[^&\s""]+", RegexOptions.None)]
