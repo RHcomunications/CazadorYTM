@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Automatiza el ciclo de lanzamiento dominical para Cazador YTM.
 .DESCRIPTION
@@ -36,7 +36,7 @@ $coreCsproj = Join-Path $repoRoot "src\CazadorYTM.Core\CazadorYTM.Core.csproj"
 $guiCsproj = Join-Path $repoRoot "src\CazadorYTM.Gui\CazadorYTM.Gui.csproj"
 
 $constantsContent = [System.IO.File]::ReadAllText($constantsFile, [System.Text.Encoding]::UTF8)
-$regexVer = [regex]'public const string AppVersion = "([0-9]+\.[0-9]+(?:\.[0-9]+)?)";'
+$regexVer = [regex]'public const string AppVersion = "([0-9]+\.[0-9]+(?:\.[0-9]+){0,2})";'
 $matchVer = $regexVer.Match($constantsContent)
 if ($matchVer.Success) {
     $currentVersion = $matchVer.Groups[1].Value
@@ -120,7 +120,7 @@ if ($DryRun) {
 Write-Host "[4/6] Sincronizando numeros de version a $TargetVersion..." -ForegroundColor Yellow
 
 # Actualizar Constants.cs
-$newConstants = $constantsContent -replace 'public const string AppVersion = "[0-9]+\.[0-9]+(?:\.[0-9]+)?";', "public const string AppVersion = `"$TargetVersion`";"
+$newConstants = $constantsContent -replace 'public const string AppVersion = "[0-9]+\.[0-9]+(?:\.[0-9]+){0,2}";', "public const string AppVersion = `"$TargetVersion`";"
 [System.IO.File]::WriteAllText($constantsFile, $newConstants, [System.Text.Encoding]::UTF8)
 
 # Actualizar CazadorYTM.Core.csproj
@@ -137,7 +137,7 @@ $newGuiContent = [System.Text.RegularExpressions.Regex]::Replace($guiContent, '<
 $readmeHtmlFile = Join-Path $repoRoot "README.html"
 if (Test-Path $readmeHtmlFile) {
     $readmeContent = [System.IO.File]::ReadAllText($readmeHtmlFile, [System.Text.Encoding]::UTF8)
-    $newReadmeContent = [System.Text.RegularExpressions.Regex]::Replace($readmeContent, 'v[0-9]+\.[0-9]+(?:\.[0-9]+)?', "v$TargetVersion")
+    $newReadmeContent = [System.Text.RegularExpressions.Regex]::Replace($readmeContent, 'v[0-9]+\.[0-9]+(?:\.[0-9]+){0,2}', "v$TargetVersion")
     if ($newReadmeContent -notmatch [System.Text.RegularExpressions.Regex]::Escape("v$TargetVersion")) {
         throw "README.html no contiene la version v$TargetVersion tras la sincronizacion."
     }
