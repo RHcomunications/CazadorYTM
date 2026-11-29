@@ -622,5 +622,14 @@
   "DownloadBatchCompletedDetail": "Finished: {0} succeeded, {1} failed",
   "DownloadBatchCanceledSimple": "Batch download canceled.",
   "DownloadBatchError": "Batch error: {0}",
-  "DownloadStatusCanceling": "Canceling download..."
+  "DownloadStatusCanceling": "Canceling download...",
+  "SessionStatusNoFileBrowserFallback": "No cookies file configured. Using browser ({0}) for downloads; extract cookies to use Radar.",
+  "SessionStatusMissingLoginInfo": "LOGIN_INFO is missing from YouTube Music cookies. Renew your session in the Cookies Manager.",
+  "SessionStatusExpired": "YouTube Music cookies have expired. Open the Cookies Manager to renew them.",
+  "SessionStatusConnectedOffline": "YouTube Music session connected offline. Actions remain available.",
+  "SessionStatusConnectedWithAccount": "YouTube Music session connected as {0}.",
+  "SessionStatusConnectedGeneric": "YouTube Music session connected.",
+  "SessionStatusFileUnreadable": "Could not read the configured cookies file.",
+  "CookiesBtnCheckSession": "Check session",
+  "CookiesBtnCheckSessionHint": "Check now whether the YouTube Music session is active and show the connected account"
 }

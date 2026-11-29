@@ -1,0 +1,247 @@
+namespace CazadorYTM.Tests;
+
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using CazadorYTM.Core.Services;
+using Xunit;
+
+public class SessionHealthServiceTests : IDisposable
+{
+    private readonly string _tempDir;
+    private static readonly DateTimeOffset FixedNow = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
+    private const long FutureExp = 1_900_000_000;
+    private const long PastExp = 1_700_000_000;
+
+    public SessionHealthServiceTests()
+    {
+        _tempDir = Path.Combine(Path.GetTempPath(), $"cazador_session_health_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(_tempDir);
+    }
+
+    public void Dispose()
+    {
+        try { if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, true); } catch { }
+    }
+
+    private string WriteCookies(string content, string name = "cookies.txt")
+    {
+        var path = Path.Combine(_tempDir, name);
+        File.WriteAllText(path, content, new UTF8Encoding(false));
+        return path;
+    }
+
+    [Fact]
+    public void CheckLocal_NoFile_ReturnsNoFile()
+    {
+        var svc = new SessionHealthService(() => FixedNow, (_, _) => throw new InvalidOperationException());
+        Assert.Equal(SessionHealthStatus.NoFile, svc.CheckLocal(null).Status);
+        Assert.Equal(SessionHealthStatus.NoFile, svc.CheckLocal(Path.Combine(_tempDir, "missing.txt")).Status);
+    }
+
+    [Fact]
+    public void CheckLocal_MissingLoginInfo_ReturnsMissingLoginInfo()
+    {
+        var path = WriteCookies(
+            $"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tSAPISID\tsapisid-secret\n");
+        var svc = new SessionHealthService(() => FixedNow, (_, _) => throw new InvalidOperationException());
+
+        var result = svc.CheckLocal(path);
+
+        Assert.Equal(SessionHealthStatus.MissingLoginInfo, result.Status);
+        Assert.Null(YouTubeMusicSession.TryCreate(path, now: FixedNow));
+    }
+
+    [Fact]
+    public void CheckLocal_ExpiredAuthCookies_ReturnsExpiredWithoutLeakingValues()
+    {
+        const string sapisidSecret = "SUPER_SECRET_SAPISID_VALUE_999";
+        const string loginSecret = "SUPER_SECRET_LOGIN_INFO_VALUE_888";
+        var path = WriteCookies(
+            "# Netscape HTTP Cookie File\r\n" +
+            $".youtube.com\tTRUE\t/\tTRUE\t{PastExp}\tSAPISID\t{sapisidSecret}\r\n" +
+            $".youtube.com\tTRUE\t/\tTRUE\t{PastExp}\tLOGIN_INFO\t{loginSecret}\r\n");
+
+        var svc = new SessionHealthService(() => FixedNow, (_, _) => throw new InvalidOperationException());
+        var result = svc.CheckLocal(path);
+
+        Assert.Equal(SessionHealthStatus.Expired, result.Status);
+        Assert.True(result.IsLocalExpiration);
+        Assert.NotNull(result.ExpiredAuthCookies);
+        Assert.Contains("LOGIN_INFO", result.ExpiredAuthCookies!);
+        Assert.Contains("SAPISID", result.ExpiredAuthCookies!);
+
+        var serialized = JsonSerializer.Serialize(result) + " " + result;
+        Assert.DoesNotContain(sapisidSecret, serialized);
+        Assert.DoesNotContain(loginSecret, serialized);
+    }
+
+    [Fact]
+    public void TryCreate_PrefersValidDuplicateAndRedactsToStringAndRejectsGoogleDomain()
+    {
+        const string sapisidSecret = "SECRET_SAPISID_777";
+        const string loginSecret = "SECRET_LOGIN_666";
+        var path = WriteCookies(
+            "# Netscape HTTP Cookie File\r\n" +
+            $".youtube.com\tTRUE\t/\tTRUE\t{PastExp}\tSAPISID\told-expired\r\n" +
+            $"music.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tSAPISID\t{sapisidSecret}\r\n" +
+            $".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\t{loginSecret}\r\n" +
+            $".google.com\tTRUE\t/\tTRUE\t{FutureExp}\tSID\tgoogle-sid-should-not-leak\r\n");
+
+        var session = YouTubeMusicSession.TryCreate(path, now: FixedNow);
+        Assert.NotNull(session);
+        Assert.Equal(sapisidSecret, session!.Sapisid);
+        Assert.DoesNotContain("google-sid-should-not-leak", session.CookieHeader);
+        Assert.DoesNotContain(sapisidSecret, session.ToString());
+        Assert.DoesNotContain(loginSecret, session.ToString());
+    }
+
+    [Fact]
+    public async Task CheckAsync_CachesConnectedFor5Min_AndOfflineFor30Sec_AndInvalidatesOnContentChange()
+    {
+        var currentNow = FixedNow;
+        var probeCalls = 0;
+        var nextStatus = new SessionHealthResult(SessionHealthStatus.Connected, AccountName: "Arturo");
+
+        var path = WriteCookies(
+            $"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tSAPISID\tsec1\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tLOGIN_INFO\tlog1\n");
+
+        var svc = new SessionHealthService(
+            () => currentNow,
+            (_, _) =>
+            {
+                Interlocked.Increment(ref probeCalls);
+                return Task.FromResult(nextStatus);
+            });
+
+        var r1 = await svc.CheckAsync(path);
+        Assert.Equal(SessionHealthStatus.Connected, r1.Status);
+        Assert.Equal("Arturo", r1.AccountName);
+        Assert.Equal(1, probeCalls);
+
+        // Within 5 min -> cached
+        currentNow = currentNow.AddMinutes(4);
+        var r2 = await svc.CheckAsync(path);
+        Assert.Equal(SessionHealthStatus.Connected, r2.Status);
+        Assert.Equal(1, probeCalls);
+
+        // After 5 min -> re-probes (now offline)
+        currentNow = currentNow.AddMinutes(2);
+        nextStatus = new SessionHealthResult(SessionHealthStatus.ConnectedOffline);
+        var r3 = await svc.CheckAsync(path);
+        Assert.Equal(SessionHealthStatus.ConnectedOffline, r3.Status);
+        Assert.Equal(2, probeCalls);
+
+        // ConnectedOffline cached for 30s, expires at 31s
+        currentNow = currentNow.AddSeconds(20);
+        await svc.CheckAsync(path);
+        Assert.Equal(2, probeCalls);
+
+        currentNow = currentNow.AddSeconds(15);
+        nextStatus = new SessionHealthResult(SessionHealthStatus.Connected, AccountName: "Arturo");
+        var r4 = await svc.CheckAsync(path);
+        Assert.Equal(SessionHealthStatus.Connected, r4.Status);
+        Assert.Equal(3, probeCalls);
+
+        // Content change busts cache immediately via SHA-256
+        WriteCookies(
+            $"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tSAPISID\tsec2\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tLOGIN_INFO\tlog2\n");
+        await svc.CheckAsync(path);
+        Assert.Equal(4, probeCalls);
+
+        // Explicit Invalidate busts cache
+        svc.Invalidate();
+        await svc.CheckAsync(path);
+        Assert.Equal(5, probeCalls);
+    }
+
+    [Fact]
+    public async Task CheckAsync_CoalescesConcurrentCallers_SingleFlight()
+    {
+        var probeCalls = 0;
+        var gate = new TaskCompletionSource<SessionHealthResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var path = WriteCookies(
+            $"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tSAPISID\tsec1\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tLOGIN_INFO\tlog1\n");
+
+        var svc = new SessionHealthService(
+            () => FixedNow,
+            (_, _) =>
+            {
+                Interlocked.Increment(ref probeCalls);
+                return gate.Task;
+            });
+
+        var t1 = svc.CheckAsync(path);
+        var t2 = svc.CheckAsync(path);
+        gate.SetResult(new SessionHealthResult(SessionHealthStatus.Connected, AccountName: "Arturo"));
+
+        var results = await Task.WhenAll(t1, t2);
+        Assert.Equal(1, probeCalls);
+        Assert.All(results, r => Assert.Equal("Arturo", r.AccountName));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, "{\"responseContext\":{},\"actions\":[{\"openPopupAction\":{\"popup\":{\"multiPageMenuRenderer\":{\"header\":{\"activeAccountHeaderRenderer\":{\"accountName\":{\"runs\":[{\"text\":\"Arturo\"},{\"text\":\" Music\"}]}}}}}}}]}", SessionHealthStatus.Connected, "Arturo Music")]
+    [InlineData(HttpStatusCode.OK, "{\"responseContext\":{},\"actions\":[{\"openPopupAction\":{\"popup\":{\"multiPageMenuRenderer\":{\"header\":{\"activeAccountHeaderRenderer\":{\"accountName\":{\"simpleText\":\"Simple\\nName\"}}}}}}}]}", SessionHealthStatus.Connected, "SimpleName")]
+    [InlineData(HttpStatusCode.OK, "{\"responseContext\":{},\"actions\":[{\"signInEndpoint\":{}}]}", SessionHealthStatus.Expired, null)]
+    [InlineData(HttpStatusCode.Unauthorized, "{}", SessionHealthStatus.Expired, null)]
+    [InlineData(HttpStatusCode.Forbidden, "{}", SessionHealthStatus.Expired, null)]
+    [InlineData(HttpStatusCode.OK, "<html><body>Captive Portal Login</body></html>", SessionHealthStatus.ConnectedOffline, null)]
+    [InlineData(HttpStatusCode.Found, "", SessionHealthStatus.ConnectedOffline, null)]
+    [InlineData(HttpStatusCode.BadRequest, "{\"error\":\"stale clientVersion\"}", SessionHealthStatus.ConnectedOffline, null)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "", SessionHealthStatus.ConnectedOffline, null)]
+    public async Task ProbeAccountAsync_ClassifiesResponsesCorrectly(
+        HttpStatusCode statusCode,
+        string body,
+        SessionHealthStatus expectedStatus,
+        string? expectedAccount)
+    {
+        var path = WriteCookies(
+            $"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsec\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tlog\n");
+        var session = YouTubeMusicSession.TryCreate(path, now: FixedNow)!;
+        var handler = new StubHandler(_ => new HttpResponseMessage(statusCode)
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json")
+        });
+        var client = new YouTubeMusicClient(session, "es", new HttpClient(handler));
+
+        var result = await client.ProbeAccountAsync();
+
+        Assert.Equal(expectedStatus, result.Status);
+        Assert.Equal(expectedAccount, result.AccountName);
+    }
+
+    [Fact]
+    public async Task ProbeAccountAsync_NetworkError_ReturnsConnectedOffline()
+    {
+        var path = WriteCookies(
+            $"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsec\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tlog\n");
+        var session = YouTubeMusicSession.TryCreate(path, now: FixedNow)!;
+        var handler = new StubHandler(_ => throw new HttpRequestException("No internet"));
+        var client = new YouTubeMusicClient(session, "es", new HttpClient(handler));
+
+        var result = await client.ProbeAccountAsync();
+
+        Assert.Equal(SessionHealthStatus.ConnectedOffline, result.Status);
+    }
+
+    private sealed class StubHandler : HttpMessageHandler
+    {
+        private readonly Func<HttpRequestMessage, HttpResponseMessage> _responder;
+
+        public StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder)
+        {
+            _responder = responder;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            return Task.FromResult(_responder(request));
+        }
+    }
+}

@@ -15,6 +15,7 @@ using Microsoft.Win32;
 using CazadorYTM.Core;
 using CazadorYTM.Core.Models;
 using CazadorYTM.Core.Services;
+using CazadorYTM.Gui.Accessibility;
 using CazadorYTM.Gui.Services;
 
 public partial class RadarViewModel : ObservableObject, IDisposable
@@ -79,20 +80,27 @@ public partial class RadarViewModel : ObservableObject, IDisposable
     private readonly CancellationTokenSource _lifecycleCts = new();
     private readonly Func<RadarSection, CancellationToken, Task<List<RadarItem>>>? _fetchSectionOverride;
     private readonly Func<bool>? _sessionCheckOverride;
+    private readonly SessionHealthService _sessionHealth;
+    private readonly Action<string> _announce;
+    private string? _lastAnnouncedSessionMessage;
 
     public RadarViewModel()
-        : this(null, null, null)
+        : this(null, null, null, null, null)
     {
     }
 
     public RadarViewModel(
         AppConfig? config,
         Func<RadarSection, CancellationToken, Task<List<RadarItem>>>? fetchSectionAsync = null,
-        Func<bool>? checkSessionConnected = null)
+        Func<bool>? checkSessionConnected = null,
+        SessionHealthService? sessionHealth = null,
+        Action<string>? announce = null)
     {
         _config = config ?? new AppConfig();
         _fetchSectionOverride = fetchSectionAsync;
         _sessionCheckOverride = checkSessionConnected;
+        _sessionHealth = sessionHealth ?? SessionHealthService.Instance;
+        _announce = announce ?? AccessibilityAnnouncer.Announce;
         _statusText = LocalizationService.Instance["RadarStatusReady"];
         HasSessionConnected = CheckSessionConnected();
     }
@@ -107,20 +115,86 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         {
             _config.Load();
             var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
-            if (File.Exists(cookiesPath))
+            var local = _sessionHealth.CheckLocal(cookiesPath);
+            if (local.Status is SessionHealthStatus.Connected or SessionHealthStatus.ConnectedOffline)
             {
-                return YouTubeMusicSession.TryCreate(cookiesPath) != null;
+                IsSessionExpired = false;
+                return true;
             }
 
-            var browser = _config.Get("cookies_browser", "Ninguno");
-            if (!string.IsNullOrWhiteSpace(browser) && !browser.Equals("ninguno", StringComparison.OrdinalIgnoreCase))
+            if (local.Status == SessionHealthStatus.Expired)
             {
-                return true;
+                IsSessionExpired = true;
+                return false;
+            }
+
+            if (local.Status == SessionHealthStatus.NoFile)
+            {
+                var browser = _config.Get("cookies_browser", "Ninguno");
+                if (SessionHealthTextFormatter.HasBrowserFallback(browser))
+                {
+                    IsSessionExpired = false;
+                    return true;
+                }
             }
         }
         catch { }
 
         return false;
+    }
+
+    /// <summary>
+    /// Comprueba la salud de sesión al activar la pestaña Radar y anuncia el estado una sola vez vía NVDA.
+    /// En modo ConnectedOffline mantiene las acciones habilitadas de forma optimista.
+    /// </summary>
+    public async Task OnTabActivatedAsync(bool forceAnnounce = false)
+    {
+        if (_disposed) return;
+
+        _config.Load();
+        var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+        var browser = _config.Get("cookies_browser", "Ninguno");
+        var hasBrowserFallback = SessionHealthTextFormatter.HasBrowserFallback(browser);
+
+        SessionHealthResult result;
+        try
+        {
+            result = await _sessionHealth.CheckAsync(cookiesPath, forceRefresh: false, cancellationToken: _lifecycleCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (_disposed) return;
+
+        switch (result.Status)
+        {
+            case SessionHealthStatus.Connected:
+            case SessionHealthStatus.ConnectedOffline:
+                HasSessionConnected = true;
+                IsSessionExpired = false;
+                break;
+            case SessionHealthStatus.Expired:
+                HasSessionConnected = false;
+                IsSessionExpired = true;
+                break;
+            case SessionHealthStatus.MissingLoginInfo:
+                HasSessionConnected = false;
+                IsSessionExpired = false;
+                break;
+            default:
+                HasSessionConnected = hasBrowserFallback;
+                IsSessionExpired = false;
+                break;
+        }
+
+        var announcement = SessionHealthTextFormatter.Format(result, browser);
+        if (forceAnnounce || !string.Equals(_lastAnnouncedSessionMessage, announcement, StringComparison.Ordinal))
+        {
+            _lastAnnouncedSessionMessage = announcement;
+            _announce(announcement);
+        }
     }
 
     partial void OnFilterQueryChanged(string value)
@@ -759,6 +833,8 @@ public partial class RadarViewModel : ObservableObject, IDisposable
     public void OpenCookiesManager()
     {
         RequestOpenCookiesManager?.Invoke();
+        _sessionHealth.Invalidate();
+        _lastAnnouncedSessionMessage = null;
         // Verificar si la sesión se conectó después de cerrar el diálogo
         if (CheckSessionConnected())
         {
@@ -767,6 +843,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
             _sectionCacheAt.Clear();
             _ = LoadSectionAsync(SelectedSection, force: true);
         }
+        _ = OnTabActivatedAsync(forceAnnounce: true);
     }
 
     [RelayCommand]

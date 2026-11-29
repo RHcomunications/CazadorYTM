@@ -16,6 +16,8 @@ using CazadorYTM.Gui.Services;
 public partial class CookiesManagerViewModel : ObservableObject
 {
     private readonly AppConfig _config;
+    private readonly SessionHealthService _sessionHealth;
+    private long _checkSequence;
 
     public event Action? RequestClose;
 
@@ -32,6 +34,12 @@ public partial class CookiesManagerViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isExtracting = false;
+
+    [ObservableProperty]
+    private bool _isCheckingSession = false;
+
+    [ObservableProperty]
+    private string _connectedAccountName = string.Empty;
 
     [ObservableProperty]
     private string _autoExtractStatus = string.Empty;
@@ -52,8 +60,14 @@ public partial class CookiesManagerViewModel : ObservableObject
     private bool _hasActiveCookies = false;
 
     public CookiesManagerViewModel()
+        : this(null, null)
     {
-        _config = new AppConfig();
+    }
+
+    public CookiesManagerViewModel(AppConfig? config, SessionHealthService? sessionHealth = null)
+    {
+        _config = config ?? new AppConfig();
+        _sessionHealth = sessionHealth ?? SessionHealthService.Instance;
         var loc = LocalizationService.Instance;
         _autoExtractStatus = loc["CookiesAutoExtractPrompt"];
         _manualStatus = loc["CookiesManualPrompt"];
@@ -70,22 +84,75 @@ public partial class CookiesManagerViewModel : ObservableObject
 
     public void RefreshStatus()
     {
+        CurrentCookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+        var status = CookieService.GetCookiesStatus(CurrentCookiesPath);
+        HasActiveCookies = status.Exists;
+
+        var localResult = _sessionHealth.CheckLocal(CurrentCookiesPath);
+        ApplySessionStatus(status, localResult);
+
+        if (status.Exists && localResult.Status == SessionHealthStatus.ConnectedOffline)
+        {
+            _ = CheckSessionAsync(forceRefresh: false, showCheckingPlaceholder: false);
+        }
+    }
+
+    [RelayCommand]
+    public Task CheckSession() => CheckSessionAsync(forceRefresh: true, showCheckingPlaceholder: true);
+
+    public async Task CheckSessionAsync(bool forceRefresh = true, bool showCheckingPlaceholder = true)
+    {
+        var seq = ++_checkSequence;
         var loc = LocalizationService.Instance;
         CurrentCookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
         var status = CookieService.GetCookiesStatus(CurrentCookiesPath);
-
         HasActiveCookies = status.Exists;
 
+        IsCheckingSession = true;
+        if (showCheckingPlaceholder)
+        {
+            // Garantiza un cambio de texto para que LiveRegion reanuncie al finalizar aunque el resultado no cambie.
+            StatusSummary = loc["CookiesCheckingStatus"];
+        }
+
+        try
+        {
+            var result = await _sessionHealth.CheckAsync(CurrentCookiesPath, forceRefresh: forceRefresh);
+            if (seq != _checkSequence)
+            {
+                return;
+            }
+
+            ApplySessionStatus(status, result);
+        }
+        finally
+        {
+            if (seq == _checkSequence)
+            {
+                IsCheckingSession = false;
+            }
+        }
+    }
+
+    private void ApplySessionStatus(CookiesStatusInfo status, SessionHealthResult health)
+    {
+        var loc = LocalizationService.Instance;
+        var browser = _config.Get("cookies_browser", "Ninguno");
+        ConnectedAccountName = health.AccountName ?? string.Empty;
+
+        var healthText = SessionHealthTextFormatter.Format(health, browser);
         if (status.Exists)
         {
-            var authStr = status.HasYouTubeAuthCookies
-                ? loc["CookiesActiveSession"]
-                : loc["CookiesNoSessionTokens"];
-            StatusSummary = string.Format(loc["CookiesStatusSummary"], Path.GetFileName(CurrentCookiesPath), status.FormattedSize, status.EstimatedCookieCount, authStr);
+            StatusSummary = string.Format(
+                loc["CookiesStatusSummary"],
+                Path.GetFileName(CurrentCookiesPath),
+                status.FormattedSize,
+                status.EstimatedCookieCount,
+                healthText);
         }
         else
         {
-            StatusSummary = loc["CookiesNoFileConfigured"];
+            StatusSummary = healthText;
         }
     }
 
@@ -112,6 +179,7 @@ public partial class CookiesManagerViewModel : ObservableObject
                 _config.Set("cookies_browser", SelectedBrowser);
                 _config.Set("cookies_path", targetPath);
                 _config.Save();
+                _sessionHealth.Invalidate();
                 RefreshStatus();
                 NotificationService.Instance.Notify(loc["CookiesWindowTitle"], loc["CookiesExtractSuccess"], NotificationType.Success);
             }
@@ -236,6 +304,7 @@ public partial class CookiesManagerViewModel : ObservableObject
                 ManualCookiesText = string.Empty;
                 _config.Set("cookies_path", targetPath);
                 _config.Save();
+                _sessionHealth.Invalidate();
                 RefreshStatus();
                 NotificationService.Instance.Notify(loc["CookiesWindowTitle"], loc["CookiesSavedSuccess"], NotificationType.Success);
             }
@@ -299,6 +368,7 @@ public partial class CookiesManagerViewModel : ObservableObject
             {
                 _config.Set("cookies_path", targetPath);
                 _config.Save();
+                _sessionHealth.Invalidate();
                 RefreshStatus();
                 NotificationService.Instance.Notify(loc["CookiesImportGroup"], result.Message, NotificationType.Success);
             }
@@ -345,6 +415,7 @@ public partial class CookiesManagerViewModel : ObservableObject
                 var jsonPath = Path.ChangeExtension(CurrentCookiesPath, ".json");
                 if (File.Exists(jsonPath)) File.Delete(jsonPath);
 
+                _sessionHealth.Invalidate();
                 RefreshStatus();
                 NotificationService.Instance.Notify(loc["CookiesWindowTitle"], loc["CookiesDeleteSuccess"], NotificationType.Info);
             }

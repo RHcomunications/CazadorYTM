@@ -3,8 +3,10 @@ namespace CazadorYTM.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -136,6 +138,132 @@ public static class CookieService
         return false;
     }
 
+    internal static bool IsYouTubeSessionDomain(string? domain)
+    {
+        if (string.IsNullOrWhiteSpace(domain))
+        {
+            return false;
+        }
+
+        var normalized = domain.Trim().ToLowerInvariant();
+        return normalized is "youtube.com" or ".youtube.com" or "music.youtube.com" or ".music.youtube.com";
+    }
+
+    internal static bool IsCookieExpired(CookieEntry entry, long nowUnixSeconds)
+    {
+        return entry.Expiration < 0 || (entry.Expiration > 0 && entry.Expiration <= nowUnixSeconds);
+    }
+
+    /// <summary>
+    /// Parsea un archivo de cookies en formato Netscape de forma segura (sin exponer valores en excepciones).
+    /// </summary>
+    internal static bool TryParseNetscapeFile(
+        string? path,
+        out List<CookieEntry> entries,
+        out string contentSha256,
+        out bool fileTooLarge,
+        out bool readError)
+    {
+        entries = new List<CookieEntry>();
+        contentSha256 = string.Empty;
+        fileTooLarge = false;
+        readError = false;
+
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            return false;
+        }
+
+        byte[] bytes;
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            if (stream.Length > MaxCookieFileBytes)
+            {
+                fileTooLarge = true;
+                return false;
+            }
+
+            bytes = new byte[stream.Length];
+            var offset = 0;
+            while (offset < bytes.Length)
+            {
+                var read = stream.Read(bytes, offset, bytes.Length - offset);
+                if (read == 0)
+                {
+                    break;
+                }
+                offset += read;
+            }
+
+            if (offset != bytes.Length)
+            {
+                Array.Resize(ref bytes, offset);
+            }
+        }
+        catch
+        {
+            readError = true;
+            return false;
+        }
+
+        contentSha256 = Convert.ToHexString(SHA256.HashData(bytes));
+        var text = Encoding.UTF8.GetString(bytes);
+
+        foreach (var rawLine in text.Split('\n'))
+        {
+            if (string.IsNullOrWhiteSpace(rawLine))
+            {
+                continue;
+            }
+
+            var line = rawLine.TrimStart('\uFEFF').TrimEnd('\r');
+            if (line.Length == 0)
+            {
+                continue;
+            }
+
+            if (line.StartsWith("#HttpOnly_", StringComparison.Ordinal))
+            {
+                line = line.Substring("#HttpOnly_".Length);
+            }
+            else if (line.StartsWith("#", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var parts = line.Split('\t');
+            if (parts.Length < 7)
+            {
+                continue;
+            }
+
+            var name = parts[5].Trim();
+            var value = parts[6].TrimEnd('\r');
+            if (name.Length == 0 || string.IsNullOrWhiteSpace(value) || value.Equals("deleted", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var expiration = long.TryParse(parts[4].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedExp) && parsedExp >= 0
+                ? parsedExp
+                : -1;
+
+            entries.Add(new CookieEntry
+            {
+                Domain = parts[0].Trim(),
+                IncludeSubdomains = parts[1].Trim().Equals("TRUE", StringComparison.OrdinalIgnoreCase),
+                Path = string.IsNullOrWhiteSpace(parts[2]) ? "/" : parts[2].Trim(),
+                Secure = parts[3].Trim().Equals("TRUE", StringComparison.OrdinalIgnoreCase),
+                Expiration = expiration,
+                Name = name,
+                Value = value
+            });
+        }
+
+        return true;
+    }
+
     public static CookiesStatusInfo GetCookiesStatus(string? path = null)
     {
         var targetPath = string.IsNullOrEmpty(path) ? Helpers.GetDefaultCookiesPath() : path;
@@ -157,32 +285,25 @@ public static class CookieService
             info.FileSizeBytes = fileInfo.Length;
             info.LastModified = fileInfo.LastWriteTime;
 
-            if (fileInfo.Length > MaxCookieFileBytes)
+            if (!TryParseNetscapeFile(targetPath, out var parsed, out _, out var tooLarge, out var readError))
             {
+                if (readError && !tooLarge)
+                {
+                    info.Exists = false;
+                }
                 return info;
             }
 
-            int count = 0;
             var detected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var line in File.ReadLines(targetPath))
+            foreach (var entry in parsed)
             {
-                var trimmed = line.Trim();
-                if (trimmed.StartsWith("#") && !trimmed.StartsWith("#HttpOnly_")) continue;
-
-                var parts = trimmed.Split('\t');
-                if (parts.Length >= 7)
+                if (AuthCookieKeys.Contains(entry.Name, StringComparer.OrdinalIgnoreCase))
                 {
-                    count++;
-                    var cookieName = parts[5];
-                    if (AuthCookieKeys.Contains(cookieName, StringComparer.OrdinalIgnoreCase))
-                    {
-                        detected.Add(cookieName);
-                    }
+                    detected.Add(entry.Name);
                 }
             }
 
-            info.EstimatedCookieCount = count;
+            info.EstimatedCookieCount = parsed.Count;
             info.DetectedAuthKeys = detected.ToList();
             info.HasYouTubeAuthCookies = detected.Count > 0;
         }

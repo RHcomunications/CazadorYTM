@@ -35,7 +35,8 @@ public class Phase1GuiRegressionTests
 
             // 2. Cached-section early return must also clear IsLoading
             var validCookies = Path.Combine(tempDir, "cookies.txt");
-            await File.WriteAllTextAsync(validCookies, "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t2147483647\tSAPISID\tabc");
+            await File.WriteAllTextAsync(validCookies,
+                "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t2147483647\tSAPISID\tabc\n.youtube.com\tTRUE\t/\tTRUE\t2147483647\tLOGIN_INFO\tlogin-token");
             cfg.Set("cookies_path", validCookies);
 
             int fetchCount = 0;

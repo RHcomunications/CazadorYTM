@@ -1,0 +1,215 @@
+namespace CazadorYTM.Core.Services;
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
+public enum SessionHealthStatus
+{
+    NoFile,
+    MissingLoginInfo,
+    Expired,
+    ConnectedOffline,
+    Connected
+}
+
+/// <summary>
+/// Resultado inmutable y libre de secretos de una comprobación de sesión de YouTube Music.
+/// Nunca almacena valores de cookies ni cabeceras de autenticación.
+/// </summary>
+public sealed record SessionHealthResult(
+    SessionHealthStatus Status,
+    string? AccountName = null,
+    IReadOnlyList<string>? ExpiredAuthCookies = null,
+    int? LiveProbeHttpStatus = null,
+    bool IsLocalExpiration = false,
+    bool IsFileUnreadable = false);
+
+/// <summary>
+/// Comprobador de salud de sesión de YouTube Music con validación local de expiración/LOGIN_INFO
+/// y sonda en vivo ligera con caché TTL y deduplicación single-flight.
+/// Inspirado en KeyTune de Eduardo Ferreira (github.com/Ed-Fe/KeyTune, MIT).
+/// </summary>
+public sealed class SessionHealthService
+{
+    private static readonly TimeSpan OnlineCacheTtl = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan OfflineCacheTtl = TimeSpan.FromSeconds(30);
+
+    public static SessionHealthService Instance { get; } = new();
+
+    private readonly Func<DateTimeOffset> _clock;
+    private readonly Func<YouTubeMusicSession, CancellationToken, Task<SessionHealthResult>> _liveProbe;
+    private readonly object _sync = new();
+
+    private long _generation;
+    private CacheEntry? _cached;
+    private InFlightEntry? _inFlight;
+
+    private sealed record CacheKey(string NormalizedPath, int AccountIndex, string ContentSha256);
+    private sealed record CacheEntry(CacheKey Key, SessionHealthResult Result, DateTimeOffset ExpiresAtUtc);
+    private sealed record InFlightEntry(CacheKey Key, long Generation, Task<SessionHealthResult> Task);
+
+    public SessionHealthService()
+        : this(null, null)
+    {
+    }
+
+    public SessionHealthService(
+        Func<DateTimeOffset>? clock,
+        Func<YouTubeMusicSession, CancellationToken, Task<SessionHealthResult>>? liveProbe)
+    {
+        _clock = clock ?? (() => DateTimeOffset.UtcNow);
+        _liveProbe = liveProbe ?? ((session, ct) => new YouTubeMusicClient(session).ProbeAccountAsync(ct));
+    }
+
+    /// <summary>
+    /// Evaluación local instantánea (sin red ni bloqueos): archivo, LOGIN_INFO, SAPISID y expiración por cookie.
+    /// </summary>
+    public SessionHealthResult CheckLocal(string? cookiesPath, int accountIndex = 0, DateTimeOffset? now = null)
+    {
+        var effectiveNow = now ?? _clock();
+        return EvaluateLocal(cookiesPath, accountIndex, effectiveNow, out _, out _);
+    }
+
+    /// <summary>
+    /// Evaluación completa: validación local + sonda en vivo con caché TTL (5 min conectado/caducado, 30 s sin red)
+    /// y deduplicación single-flight por contenido (SHA-256).
+    /// </summary>
+    public async Task<SessionHealthResult> CheckAsync(
+        string? cookiesPath,
+        int accountIndex = 0,
+        bool forceRefresh = false,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var now = _clock();
+        var localResult = EvaluateLocal(cookiesPath, accountIndex, now, out var session, out var contentSha256);
+        if (session == null)
+        {
+            return localResult;
+        }
+
+        var key = new CacheKey(NormalizePath(cookiesPath!), Math.Max(0, accountIndex), contentSha256);
+        Task<SessionHealthResult> probeTask;
+
+        lock (_sync)
+        {
+            if (!forceRefresh &&
+                _cached != null &&
+                _cached.Key == key &&
+                now < _cached.ExpiresAtUtc)
+            {
+                return _cached.Result;
+            }
+
+            if (!forceRefresh &&
+                _inFlight != null &&
+                _inFlight.Key == key &&
+                _inFlight.Generation == _generation &&
+                !_inFlight.Task.IsCompleted)
+            {
+                probeTask = _inFlight.Task;
+            }
+            else
+            {
+                var capturedGen = _generation;
+                probeTask = RunLiveProbeAsync(session, key, capturedGen);
+                _inFlight = new InFlightEntry(key, capturedGen, probeTask);
+            }
+        }
+
+        return await probeTask.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Invalida la caché y descarta cualquier sonda en vuelo anterior.
+    /// </summary>
+    public void Invalidate()
+    {
+        lock (_sync)
+        {
+            _generation++;
+            _cached = null;
+            _inFlight = null;
+        }
+    }
+
+    private async Task<SessionHealthResult> RunLiveProbeAsync(
+        YouTubeMusicSession session,
+        CacheKey key,
+        long capturedGeneration)
+    {
+        SessionHealthResult result;
+        try
+        {
+            result = await _liveProbe(session, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            result = new SessionHealthResult(SessionHealthStatus.ConnectedOffline);
+        }
+        catch
+        {
+            result = new SessionHealthResult(SessionHealthStatus.ConnectedOffline);
+        }
+
+        var ttl = result.Status == SessionHealthStatus.ConnectedOffline ? OfflineCacheTtl : OnlineCacheTtl;
+        var expiresAt = _clock() + ttl;
+
+        lock (_sync)
+        {
+            if (_generation == capturedGeneration)
+            {
+                _cached = new CacheEntry(key, result, expiresAt);
+            }
+
+            if (_inFlight != null && _inFlight.Generation == capturedGeneration && _inFlight.Key == key)
+            {
+                _inFlight = null;
+            }
+        }
+
+        return result;
+    }
+
+    private static SessionHealthResult EvaluateLocal(
+        string? cookiesPath,
+        int accountIndex,
+        DateTimeOffset now,
+        out YouTubeMusicSession? session,
+        out string contentSha256)
+    {
+        session = null;
+        contentSha256 = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(cookiesPath) || !File.Exists(cookiesPath))
+        {
+            return new SessionHealthResult(SessionHealthStatus.NoFile);
+        }
+
+        if (!CookieService.TryParseNetscapeFile(cookiesPath, out var entries, out contentSha256, out var tooLarge, out var readError))
+        {
+            return new SessionHealthResult(
+                SessionHealthStatus.NoFile,
+                IsFileUnreadable: tooLarge || readError);
+        }
+
+        session = YouTubeMusicSession.TryCreateFromEntries(entries, accountIndex, now.ToUnixTimeSeconds(), out var localResult);
+        return localResult;
+    }
+
+    private static string NormalizePath(string path)
+    {
+        try
+        {
+            return Path.GetFullPath(path).ToUpperInvariant();
+        }
+        catch
+        {
+            return path.Trim().ToUpperInvariant();
+        }
+    }
+}

@@ -18,7 +18,8 @@ public sealed class YouTubeMusicClient
     private const string UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
     private const int MaxPages = 30;
 
-    private static readonly HttpClient SharedHttp = CreateHttpClient();
+    private static readonly HttpClient SharedHttp = CreateHttpClient(allowAutoRedirect: true);
+    private static readonly HttpClient SharedProbeHttp = CreateHttpClient(allowAutoRedirect: false);
     private static readonly SemaphoreSlim VersionLock = new(1, 1);
     private static readonly Regex ClientVersionRegex = new("\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+)\"", RegexOptions.Compiled);
     private static readonly Regex LoggedOutRegex = new(
@@ -30,6 +31,7 @@ public sealed class YouTubeMusicClient
     private readonly YouTubeMusicSession _session;
     private readonly string _language;
     private readonly HttpClient _http;
+    private readonly HttpClient _probeHttp;
 
     public YouTubeMusicClient(YouTubeMusicSession session, string? language = null)
         : this(session, language, null)
@@ -41,6 +43,7 @@ public sealed class YouTubeMusicClient
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _language = string.IsNullOrWhiteSpace(language) ? "es" : language.Trim();
         _http = httpClient ?? SharedHttp;
+        _probeHttp = httpClient ?? SharedProbeHttp;
     }
 
     public async Task<List<RadarItem>> FetchSectionAsync(RadarSection section, int maxItems = 1000, CancellationToken cancellationToken = default)
@@ -319,13 +322,12 @@ public sealed class YouTubeMusicClient
         };
     }
 
-    private async Task<JsonElement> PostAsync(string endpoint, Dictionary<string, object?> payload, CancellationToken cancellationToken)
+    private HttpRequestMessage CreatePostRequest(string endpoint, Dictionary<string, object?> payload, string clientVersion)
     {
-        var clientVersion = await GetClientVersionAsync(cancellationToken).ConfigureAwait(false);
         payload["context"] = BuildContext(clientVersion);
         var json = JsonSerializer.Serialize(payload);
         var url = $"{Origin}/youtubei/v1/{endpoint}?prettyPrint=false";
-        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        var request = new HttpRequestMessage(HttpMethod.Post, url);
         request.Headers.TryAddWithoutValidation("Cookie", _session.CookieHeader);
         request.Headers.TryAddWithoutValidation("Authorization", _session.CreateAuthorizationHeader(DateTimeOffset.UtcNow, Origin));
         request.Headers.TryAddWithoutValidation("Origin", Origin);
@@ -334,6 +336,189 @@ public sealed class YouTubeMusicClient
         request.Headers.TryAddWithoutValidation("X-Goog-Request-Time", DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
         request.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
         request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+        return request;
+    }
+
+    /// <summary>
+    /// Sonda ligera de cuenta en vivo vía /youtubei/v1/account/account_menu (timeout 5 s, sin redirecciones automáticas).
+    /// Inspirada en KeyTune de Eduardo Ferreira (github.com/Ed-Fe/KeyTune, MIT).
+    /// </summary>
+    public async Task<SessionHealthResult> ProbeAccountAsync(CancellationToken cancellationToken = default)
+    {
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(TimeSpan.FromSeconds(5));
+
+        var payload = new Dictionary<string, object?>
+        {
+            ["deviceTheme"] = "DEVICE_THEME_SUPPORTED",
+            ["userInterfaceTheme"] = "USER_INTERFACE_THEME_DARK"
+        };
+
+        var clientVersion = _cachedClientVersion ?? FallbackClientVersion;
+
+        try
+        {
+            using var request = CreatePostRequest("account/account_menu", payload, clientVersion);
+            using var response = await _probeHttp
+                .SendAsync(request, HttpCompletionOption.ResponseContentRead, timeoutCts.Token)
+                .ConfigureAwait(false);
+
+            var statusCode = (int)response.StatusCode;
+            if (statusCode is 401 or 403)
+            {
+                return new SessionHealthResult(SessionHealthStatus.Expired, LiveProbeHttpStatus: statusCode);
+            }
+
+            if (statusCode != 200)
+            {
+                return new SessionHealthResult(SessionHealthStatus.ConnectedOffline, LiveProbeHttpStatus: statusCode);
+            }
+
+            var body = await response.Content.ReadAsStringAsync(timeoutCts.Token).ConfigureAwait(false);
+            JsonElement root;
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                root = doc.RootElement.Clone();
+            }
+            catch (JsonException)
+            {
+                return new SessionHealthResult(SessionHealthStatus.ConnectedOffline, LiveProbeHttpStatus: statusCode);
+            }
+
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("responseContext", out _))
+            {
+                return new SessionHealthResult(SessionHealthStatus.ConnectedOffline, LiveProbeHttpStatus: statusCode);
+            }
+
+            if (TryFindProperty(root, "activeAccountHeaderRenderer", out var accountHeader))
+            {
+                var accountName = SanitizeAccountName(ExtractAccountName(accountHeader));
+                return new SessionHealthResult(
+                    SessionHealthStatus.Connected,
+                    AccountName: accountName,
+                    LiveProbeHttpStatus: statusCode);
+            }
+
+            if (LoggedOutRegex.IsMatch(body) || TryFindProperty(root, "signInEndpoint", out _))
+            {
+                return new SessionHealthResult(SessionHealthStatus.Expired, LiveProbeHttpStatus: statusCode);
+            }
+
+            return new SessionHealthResult(SessionHealthStatus.ConnectedOffline, LiveProbeHttpStatus: statusCode);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            return new SessionHealthResult(SessionHealthStatus.ConnectedOffline);
+        }
+        catch (HttpRequestException)
+        {
+            return new SessionHealthResult(SessionHealthStatus.ConnectedOffline);
+        }
+    }
+
+    private static bool TryFindProperty(JsonElement element, string propertyName, out JsonElement found)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var prop in element.EnumerateObject())
+            {
+                if (prop.NameEquals(propertyName))
+                {
+                    found = prop.Value;
+                    return true;
+                }
+
+                if (TryFindProperty(prop.Value, propertyName, out found))
+                {
+                    return true;
+                }
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+            {
+                if (TryFindProperty(item, propertyName, out found))
+                {
+                    return true;
+                }
+            }
+        }
+
+        found = default;
+        return false;
+    }
+
+    private static string? ExtractAccountName(JsonElement accountHeader)
+    {
+        if (accountHeader.ValueKind != JsonValueKind.Object ||
+            !accountHeader.TryGetProperty("accountName", out var accountNameEl))
+        {
+            return null;
+        }
+
+        if (accountNameEl.ValueKind == JsonValueKind.Object)
+        {
+            if (accountNameEl.TryGetProperty("simpleText", out var simpleText) &&
+                simpleText.ValueKind == JsonValueKind.String)
+            {
+                return simpleText.GetString();
+            }
+
+            if (accountNameEl.TryGetProperty("runs", out var runs) && runs.ValueKind == JsonValueKind.Array)
+            {
+                var sb = new StringBuilder();
+                foreach (var run in runs.EnumerateArray())
+                {
+                    if (run.ValueKind == JsonValueKind.Object &&
+                        run.TryGetProperty("text", out var textEl) &&
+                        textEl.ValueKind == JsonValueKind.String)
+                    {
+                        sb.Append(textEl.GetString());
+                    }
+                }
+                return sb.Length > 0 ? sb.ToString() : null;
+            }
+        }
+
+        return null;
+    }
+
+    private static string? SanitizeAccountName(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+
+        var sb = new StringBuilder(Math.Min(raw.Length, 80));
+        foreach (var ch in raw)
+        {
+            if (char.IsControl(ch))
+            {
+                continue;
+            }
+
+            sb.Append(ch);
+            if (sb.Length >= 80)
+            {
+                break;
+            }
+        }
+
+        var cleaned = sb.ToString().Trim();
+        return cleaned.Length > 0 ? cleaned : null;
+    }
+
+    private async Task<JsonElement> PostAsync(string endpoint, Dictionary<string, object?> payload, CancellationToken cancellationToken)
+    {
+        var clientVersion = await GetClientVersionAsync(cancellationToken).ConfigureAwait(false);
+        using var request = CreatePostRequest(endpoint, payload, clientVersion);
 
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
         var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
@@ -442,14 +627,14 @@ public sealed class YouTubeMusicClient
         }
     }
 
-    private static HttpClient CreateHttpClient()
+    private static HttpClient CreateHttpClient(bool allowAutoRedirect)
     {
         var handler = new SocketsHttpHandler
         {
             PooledConnectionLifetime = TimeSpan.FromMinutes(10),
             ConnectTimeout = TimeSpan.FromSeconds(15),
             AutomaticDecompression = System.Net.DecompressionMethods.All,
-            AllowAutoRedirect = true
+            AllowAutoRedirect = allowAutoRedirect
         };
         var client = new HttpClient(handler)
         {

@@ -37,9 +37,16 @@
                            AutomationProperties.LiveSetting="Polite"
                            AutomationProperties.Name="{Binding StatusSummary}"
                            acc:LiveRegion.Announce="{Binding StatusSummary}"/>
-                <Button Grid.Column="1" Content="{loc:Loc OpenFolder}" Command="{Binding OpenCookiesFolderCommand}"
-                        Height="28" Padding="10,0" Margin="10,0,0,0" VerticalAlignment="Center"
-                        AutomationProperties.Name="{loc:Loc CookiesBtnOpenFolderHint}"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <Button Content="{loc:Loc CookiesBtnCheckSession}" Command="{Binding CheckSessionCommand}"
+                            Height="28" Padding="10,0" Margin="0,0,8,0" VerticalAlignment="Center"
+                            IsEnabled="{Binding IsCheckingSession, Converter={StaticResource InverseBooleanConverter}}"
+                            AutomationProperties.Name="{loc:Loc CookiesBtnCheckSession}"
+                            AutomationProperties.HelpText="{loc:Loc CookiesBtnCheckSessionHint}"/>
+                    <Button Content="{loc:Loc OpenFolder}" Command="{Binding OpenCookiesFolderCommand}"
+                            Height="28" Padding="10,0" VerticalAlignment="Center"
+                            AutomationProperties.Name="{loc:Loc CookiesBtnOpenFolderHint}"/>
+                </StackPanel>
             </Grid>
         </Border>
 

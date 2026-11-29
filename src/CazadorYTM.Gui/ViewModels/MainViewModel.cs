@@ -5,17 +5,24 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CazadorYTM.Core;
 using CazadorYTM.Core.Models;
 using CazadorYTM.Core.Services;
+using CazadorYTM.Gui.Accessibility;
 using CazadorYTM.Gui.Services;
 
 public partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly AppConfig _config;
+    private readonly SessionHealthService _sessionHealth;
+    private readonly Action<string> _announce;
+    private readonly CancellationTokenSource _lifecycleCts = new();
+    private bool _radarOrCookiesOpened;
     private bool _disposed;
 
     public DownloadViewModel DownloadVM { get; }
@@ -39,18 +46,27 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public string AppTitle => $"{Constants.AppTitle}";
 
-    public MainViewModel() : this(null, true)
+    public MainViewModel() : this(null, true, null, null)
     {
     }
 
-    public MainViewModel(string? configPath, bool enableAutoUpdateCheck = true)
+    public MainViewModel(
+        string? configPath,
+        bool enableAutoUpdateCheck = true,
+        SessionHealthService? sessionHealth = null,
+        Action<string>? announce = null)
     {
         _config = new AppConfig(configPath);
+        _sessionHealth = sessionHealth ?? SessionHealthService.Instance;
+        _announce = announce ?? AccessibilityAnnouncer.Announce;
 
         DownloadVM = new DownloadViewModel(configPath);
         PlayerVM = new PlayerViewModel();
         HistoryVM = new HistoryViewModel();
-        RadarVM = new RadarViewModel(configPath != null ? _config : null);
+        RadarVM = new RadarViewModel(
+            configPath != null ? _config : null,
+            sessionHealth: _sessionHealth,
+            announce: _announce);
 
         DownloadVM.PropertyChanged += (s, e) =>
         {
@@ -103,6 +119,53 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (enableAutoUpdateCheck)
         {
             _ = CheckForUpdatesSilentlyAsync();
+            _ = CheckSessionOnStartupAsync();
+        }
+    }
+
+    partial void OnSelectedTabChanged(MainTabItem? value)
+    {
+        if (value?.TabType == MainTabType.Radar)
+        {
+            _radarOrCookiesOpened = true;
+            _ = RadarVM.OnTabActivatedAsync();
+        }
+    }
+
+    public async Task CheckSessionOnStartupAsync(int delayMs = 1500)
+    {
+        try
+        {
+            if (delayMs > 0)
+            {
+                await Task.Delay(delayMs, _lifecycleCts.Token);
+            }
+
+            if (_disposed || _radarOrCookiesOpened)
+            {
+                return;
+            }
+
+            _config.Load();
+            var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+            var result = await _sessionHealth.CheckAsync(cookiesPath, forceRefresh: false, cancellationToken: _lifecycleCts.Token);
+
+            if (_disposed || _radarOrCookiesOpened)
+            {
+                return;
+            }
+
+            if (result.Status is SessionHealthStatus.Expired or SessionHealthStatus.MissingLoginInfo or SessionHealthStatus.ConnectedOffline)
+            {
+                var browser = _config.Get("cookies_browser", "Ninguno");
+                _announce(SessionHealthTextFormatter.Format(result, browser));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch
+        {
         }
     }
 
@@ -271,11 +334,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void OpenPreferences()
     {
+        _radarOrCookiesOpened = true;
         var win = new Views.PreferencesWindow
         {
             Owner = Application.Current.MainWindow
         };
         win.ShowDialog();
+        _sessionHealth.Invalidate();
         DownloadVM.ReloadPreferences();
         RadarVM.HasSessionConnected = RadarVM.CheckSessionConnected();
     }
@@ -283,11 +348,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void OpenCookiesManager()
     {
+        _radarOrCookiesOpened = true;
         var win = new Views.CookiesManagerWindow
         {
             Owner = Application.Current.MainWindow
         };
         win.ShowDialog();
+        _sessionHealth.Invalidate();
         DownloadVM.ReloadPreferences();
         RadarVM.HasSessionConnected = RadarVM.CheckSessionConnected();
     }
@@ -344,6 +411,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        _lifecycleCts.Cancel();
+        _lifecycleCts.Dispose();
         DownloadVM.Dispose();
         HistoryVM.Dispose();
         PlayerVM.Dispose();

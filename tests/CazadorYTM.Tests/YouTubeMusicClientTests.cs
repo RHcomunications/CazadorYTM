@@ -285,12 +285,13 @@ public class YouTubeMusicClientTests : IDisposable
         var path = Path.Combine(_tempDir, "cookies.txt");
         File.WriteAllText(path,
             "# Netscape HTTP Cookie File\n" +
-            "#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t1790000000\tSID\tsid-value\n" +
-            ".youtube.com\tTRUE\t/\tTRUE\t1790000000\tSAPISID\tabc123\n" +
-            ".google.com\tTRUE\t/\tTRUE\t1790000000\tNID\tnid-value\n" +
-            ".example.com\tTRUE\t/\tTRUE\t1790000000\tOTHER\tignored\n" +
-            ".youtube.com\tTRUE\t/\tTRUE\t1790000000\tPREF\tdup-1\n" +
-            ".youtube.com\tTRUE\t/\tTRUE\t1790000000\tPREF\tdup-2\n");
+            "#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tsid-value\n" +
+            ".youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tabc123\n" +
+            ".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tlogin-token\n" +
+            ".google.com\tTRUE\t/\tTRUE\t0\tNID\tnid-value\n" +
+            ".example.com\tTRUE\t/\tTRUE\t0\tOTHER\tignored\n" +
+            ".youtube.com\tTRUE\t/\tTRUE\t0\tPREF\tdup-1\n" +
+            ".youtube.com\tTRUE\t/\tTRUE\t0\tPREF\tdup-2\n");
 
         var session = YouTubeMusicSession.TryCreate(path);
 
@@ -299,7 +300,8 @@ public class YouTubeMusicClientTests : IDisposable
         Assert.Equal(0, session.AccountIndex);
         Assert.Contains("SID=sid-value", session.CookieHeader);
         Assert.Contains("SAPISID=abc123", session.CookieHeader);
-        Assert.Contains("NID=nid-value", session.CookieHeader);
+        Assert.Contains("LOGIN_INFO=login-token", session.CookieHeader);
+        Assert.DoesNotContain("NID", session.CookieHeader);
         Assert.Contains("PREF=dup-2", session.CookieHeader);
         Assert.DoesNotContain("OTHER", session.CookieHeader);
 
@@ -335,7 +337,10 @@ public class YouTubeMusicClientTests : IDisposable
     public async Task Client_FetchSectionAsync_CanceledToken_Throws()
     {
         var path = Path.Combine(_tempDir, "cookies.txt");
-        File.WriteAllText(path, "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1790000000\tSAPISID\tabc123\n");
+        File.WriteAllText(path,
+            "# Netscape HTTP Cookie File\n" +
+            ".youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tabc123\n" +
+            ".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tlogin-token\n");
         var session = YouTubeMusicSession.TryCreate(path);
         Assert.NotNull(session);
 
@@ -491,7 +496,9 @@ public class YouTubeMusicClientTests : IDisposable
     {
         var path = Path.Combine(_tempDir, $"cookies_{Guid.NewGuid():N}.txt");
         File.WriteAllText(path,
-            "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1790000000\tSAPISID\tabc123\n");
+            "# Netscape HTTP Cookie File\n" +
+            ".youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tabc123\n" +
+            ".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tlogin-token\n");
         var session = YouTubeMusicSession.TryCreate(path);
         Assert.NotNull(session);
         return new YouTubeMusicClient(session!, "es", new HttpClient(handler));
