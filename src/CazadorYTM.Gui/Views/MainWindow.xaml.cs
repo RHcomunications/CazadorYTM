@@ -67,7 +67,7 @@ public partial class MainWindow : Window
         }
 
         // F10 immediately toggles main menu
-        if (e.Key == Key.F10 && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+        if ((e.Key == Key.F10 || e.SystemKey == Key.F10) && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
         {
             ToggleMenu();
             e.Handled = true;

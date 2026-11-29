@@ -39,9 +39,14 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"
                      AutomationProperties.Name="{loc:Loc ResultsListName}"
-                     PreviewMouseRightButtonDown="TracksList_PreviewMouseRightButtonDown">
+                     PreviewMouseRightButtonDown="TracksList_PreviewMouseRightButtonDown"
+                     ContextMenuOpening="TracksList_ContextMenuOpening">
                 <ListBox.ContextMenu>
                     <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                        <MenuItem Header="{loc:Loc CopyLink}"
+                                  Command="{Binding CopyUrlCommand}"
+                                  CommandParameter="{Binding SelectedTrack}"/>
+                        <Separator/>
                         <MenuItem Header="{loc:Loc RadarBtnLike}"
                                   Command="{Binding LikeTrackCommand}"
                                   CommandParameter="{Binding SelectedTrack}"/>
@@ -55,6 +60,9 @@
                         <MenuItem Header="{loc:Loc RadarBtnAddToPlaylist}"
                                   Command="{Binding AddTrackToPlaylistCommand}"
                                   CommandParameter="{Binding SelectedTrack}"/>
+                        <Separator/>
+                        <MenuItem Header="{loc:Loc MenuManageCookies}"
+                                  Command="{Binding OpenCookiesManagerCommand}"/>
                     </ContextMenu>
                 </ListBox.ContextMenu>
                 <ListBox.ItemContainerStyle>

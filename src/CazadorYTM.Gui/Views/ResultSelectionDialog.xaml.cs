@@ -18,6 +18,7 @@ public partial class ResultSelectionDialog : Window
         Loaded += OnLoaded;
         Closed += (s, e) => (DataContext as ResultSelectionViewModel)?.Dispose();
         PreviewKeyDown += OnWindowPreviewKeyDown;
+        PreviewKeyUp += OnWindowPreviewKeyUp;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -54,13 +55,37 @@ public partial class ResultSelectionDialog : Window
         return null;
     }
 
+    public static bool IsAppsKey(Key key, Key systemKey) =>
+        key == Key.Apps || systemKey == Key.Apps;
+
+    public static bool IsShiftF10Shortcut(Key key, Key systemKey, ModifierKeys modifiers) =>
+        (key == Key.F10 || systemKey == Key.F10) && (modifiers & ModifierKeys.Shift) != 0;
+
+    public static bool IsContextMenuShortcut(Key key, Key systemKey, ModifierKeys modifiers)
+    {
+        return IsShiftF10Shortcut(key, systemKey, modifiers) || IsAppsKey(key, systemKey);
+    }
+
+    public static bool ShouldHandleContextMenuKeyUp(Key key, Key systemKey, bool isTracksListFocused, bool isMenuOpen)
+    {
+        return IsAppsKey(key, systemKey) && (isTracksListFocused || isMenuOpen);
+    }
+
+    public static bool ShouldOpenContextMenuOnKeyDown(Key key, Key systemKey, ModifierKeys modifiers, bool isRepeat)
+    {
+        return !isRepeat && IsShiftF10Shortcut(key, systemKey, modifiers);
+    }
+
     private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (((e.Key == Key.F10 && (Keyboard.Modifiers & ModifierKeys.Shift) != 0) ||
-             e.Key == Key.Apps || e.SystemKey == Key.Apps) &&
+        if (IsContextMenuShortcut(e.Key, e.SystemKey, Keyboard.Modifiers) &&
             TracksList.IsKeyboardFocusWithin)
         {
-            OpenTrackContextMenu();
+            if (ShouldOpenContextMenuOnKeyDown(e.Key, e.SystemKey, Keyboard.Modifiers, e.IsRepeat))
+            {
+                TryOpenTrackContextMenuIfClosed();
+            }
+
             e.Handled = true;
             return;
         }
@@ -88,22 +113,71 @@ public partial class ResultSelectionDialog : Window
         }
     }
 
-    private void OpenTrackContextMenu()
+    private void OnWindowPreviewKeyUp(object sender, KeyEventArgs e)
     {
-        var focused = Keyboard.FocusedElement as DependencyObject;
-        if (focused != null &&
-            ItemsControl.ContainerFromElement(TracksList, focused) is ListBoxItem container)
+        if (ShouldHandleContextMenuKeyUp(
+                e.Key,
+                e.SystemKey,
+                TracksList.IsKeyboardFocusWithin,
+                TracksList.ContextMenu?.IsOpen == true))
+        {
+            e.Handled = true;
+            if (TracksList.IsKeyboardFocusWithin)
+            {
+                TryOpenTrackContextMenuIfClosed();
+            }
+        }
+    }
+
+    private void TracksList_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        e.Handled = true;
+        TryOpenTrackContextMenuIfClosed(e.OriginalSource as DependencyObject);
+    }
+
+    public bool TryOpenTrackContextMenuIfClosed(DependencyObject? source = null)
+    {
+        if (TracksList.ContextMenu?.IsOpen == true)
+        {
+            return false;
+        }
+
+        OpenTrackContextMenu(source);
+        return true;
+    }
+
+    public void OpenTrackContextMenu(DependencyObject? source = null)
+    {
+        var targetElement = source ?? Keyboard.FocusedElement as DependencyObject;
+        if (targetElement != null &&
+            ItemsControl.ContainerFromElement(TracksList, targetElement) is ListBoxItem container)
         {
             TracksList.SelectedItem = container.DataContext;
         }
 
-        if (TracksList.ContextMenu == null)
+        var menu = TracksList.ContextMenu;
+        if (menu == null)
         {
             return;
         }
 
-        TracksList.ContextMenu.PlacementTarget = TracksList;
-        TracksList.ContextMenu.IsOpen = true;
+        menu.PlacementTarget = TracksList;
+        menu.DataContext = DataContext;
+        menu.IsOpen = true;
+
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (!menu.IsOpen) return;
+            foreach (var item in menu.Items)
+            {
+                if (item is MenuItem mi && mi.IsEnabled)
+                {
+                    mi.Focus();
+                    return;
+                }
+            }
+            menu.Focus();
+        }, DispatcherPriority.Input);
     }
 
     private void TracksList_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)

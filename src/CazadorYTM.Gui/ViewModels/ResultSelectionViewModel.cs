@@ -44,7 +44,7 @@ public partial class SelectableTrackViewModel : ObservableObject
 
 public partial class ResultSelectionViewModel : ObservableObject, IDisposable
 {
-    private readonly RadarActionService _radar = new();
+    private RadarActionService _radar = new();
     private bool _suppressCountUpdate;
 
     [ObservableProperty]
@@ -57,6 +57,10 @@ public partial class ResultSelectionViewModel : ObservableObject, IDisposable
     private string _selectedCountText = string.Empty;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LikeTrackCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DislikeTrackCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ClearTrackRatingCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddTrackToPlaylistCommand))]
     private SelectableTrackViewModel? _selectedTrack;
 
     public ObservableCollection<SelectableTrackViewModel> Tracks { get; } = new();
@@ -97,6 +101,43 @@ public partial class ResultSelectionViewModel : ObservableObject, IDisposable
     }
 
     public bool CanUseRadarActions => _radar.IsSessionConnected;
+
+    [RelayCommand]
+    private void CopyUrl(SelectableTrackViewModel? track = null)
+    {
+        var target = track ?? SelectedTrack ?? Tracks.FirstOrDefault();
+        if (target == null) return;
+
+        var url = !string.IsNullOrWhiteSpace(target.Entry.Url)
+            ? target.Entry.Url
+            : (!string.IsNullOrWhiteSpace(target.VideoId) ? $"https://youtu.be/{target.VideoId}" : null);
+
+        if (!string.IsNullOrWhiteSpace(url))
+        {
+            Clipboard.SetText(url);
+            DialogService.Instance.ShowMessage(
+                LocalizationService.Instance["HistoryMsgLinkCopied"],
+                LocalizationService.Instance["TitleInfo"],
+                MessageBoxImage.Information);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenCookiesManager()
+    {
+        var win = new Views.CookiesManagerWindow
+        {
+            Owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
+                    ?? Application.Current?.MainWindow
+        };
+        win.ShowDialog();
+        _radar = new RadarActionService();
+        OnPropertyChanged(nameof(CanUseRadarActions));
+        LikeTrackCommand.NotifyCanExecuteChanged();
+        DislikeTrackCommand.NotifyCanExecuteChanged();
+        ClearTrackRatingCommand.NotifyCanExecuteChanged();
+        AddTrackToPlaylistCommand.NotifyCanExecuteChanged();
+    }
 
     [RelayCommand(CanExecute = nameof(CanActOnTrack))]
     private async Task LikeTrack(SelectableTrackViewModel? track) =>
