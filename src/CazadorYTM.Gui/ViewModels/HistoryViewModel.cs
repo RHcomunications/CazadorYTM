@@ -72,7 +72,7 @@ public partial class HistoryViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void FlushPendingFilter()
+    public void FlushPendingFilter()
     {
         if (_searchDebounceTimer != null && _searchDebounceTimer.IsEnabled)
         {

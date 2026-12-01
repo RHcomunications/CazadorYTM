@@ -28,6 +28,12 @@ public partial class MainWindow : Window
         PreviewKeyUp += MainWindow_PreviewKeyUp;
         MainMenu.LostFocus += MainMenu_LostFocus;
         MainMenu.PreviewKeyDown += MainMenu_PreviewKeyDown;
+        MainMenu.AddHandler(MenuItem.ClickEvent, new RoutedEventHandler((_, _) => HideMenu(restoreFocus: false)));
+        Deactivated += (_, _) =>
+        {
+            _altKeyDown = false;
+            _otherKeyPressedWhileAlt = false;
+        };
         Closing += MainWindow_Closing;
         Closed += (s, e) =>
         {
@@ -61,14 +67,28 @@ public partial class MainWindow : Window
         // Immediate close on Alt+F4
         if (e.SystemKey == Key.F4 || (e.Key == Key.F4 && (Keyboard.Modifiers & ModifierKeys.Alt) != 0))
         {
+            _otherKeyPressedWhileAlt = true;
             e.Handled = true;
             Close();
             return;
         }
 
-        // F10 immediately toggles main menu
-        if ((e.Key == Key.F10 || e.SystemKey == Key.F10) && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+        // Ctrl+O in Player tab opens local audio even when focus is on the TabItem header
+        if (e.Key == Key.O &&
+            Keyboard.Modifiers == ModifierKeys.Control &&
+            DataContext is MainViewModel activeVm &&
+            activeVm.SelectedTab?.TabType == MainTabType.Player)
         {
+            activeVm.PlayerVM.OpenFileCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        // F10 immediately toggles main menu
+        if ((e.Key == Key.F10 || e.SystemKey == Key.F10) &&
+            (Keyboard.Modifiers & (ModifierKeys.Shift | ModifierKeys.Alt)) == 0)
+        {
+            _otherKeyPressedWhileAlt = true;
             ToggleMenu();
             e.Handled = true;
             return;
@@ -157,18 +177,19 @@ public partial class MainWindow : Window
         {
             if (!MainMenu.IsKeyboardFocusWithin)
             {
-                HideMenu();
+                HideMenu(restoreFocus: false);
             }
         }, DispatcherPriority.Background);
     }
 
-    private void HideMenu()
+    private void HideMenu(bool restoreFocus = true)
     {
         MainMenu.Visibility = Visibility.Collapsed;
-        if (_previousFocus != null)
+        var prev = _previousFocus;
+        _previousFocus = null;
+        if (restoreFocus && prev != null)
         {
-            _previousFocus.Focus();
-            _previousFocus = null;
+            prev.Focus();
         }
     }
 

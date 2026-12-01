@@ -79,10 +79,14 @@ public partial class ShortcutsDialog : Window
 
         Loaded += (s, e) =>
         {
-            LstShortcuts.Focus();
             if (shortcuts.Count > 0)
             {
                 LstShortcuts.SelectedIndex = 0;
+                Accessibility.ListBoxNavigationHelper.FocusListAndItem(LstShortcuts, shortcuts[0]);
+            }
+            else
+            {
+                LstShortcuts.Focus();
             }
         };
 

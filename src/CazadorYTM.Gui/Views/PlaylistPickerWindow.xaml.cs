@@ -40,7 +40,7 @@ public partial class PlaylistPickerWindow : Window
         if (LstPlaylists.Items.Count > 0)
         {
             LstPlaylists.SelectedIndex = 0;
-            LstPlaylists.Focus();
+            Accessibility.ListBoxNavigationHelper.FocusListAndItem(LstPlaylists, LstPlaylists.Items[0]);
         }
         else
         {

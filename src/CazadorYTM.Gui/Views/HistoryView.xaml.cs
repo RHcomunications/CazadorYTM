@@ -22,6 +22,10 @@ public partial class HistoryView : UserControl
         if (e.Key is Key.Down or Key.Enter)
         {
             e.Handled = true;
+            if (DataContext is HistoryViewModel vm)
+            {
+                vm.FlushPendingFilter();
+            }
             FocusListAndItem(null);
         }
     }
