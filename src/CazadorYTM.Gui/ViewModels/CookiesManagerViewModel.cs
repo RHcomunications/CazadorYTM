@@ -394,7 +394,10 @@ public partial class CookiesManagerViewModel : ObservableObject
                 });
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            LogService.Instance.Error($"No se pudo abrir la carpeta de cookies: {ex.Message}");
+        }
     }
 
     [RelayCommand]

@@ -170,7 +170,7 @@ public static class BinaryManager
         if (sysPath != null || !throwIfMissing)
             return sysPath;
 
-        throw new FileNotFoundException($"¡Ejecutable '{exeName}' no encontrado! Haz clic en Actualizar Motor.");
+        throw new FileNotFoundException($"¡Ejecutable '{exeName}' no encontrado! Abre Preferencias > Herramientas > Comprobar y Actualizar Componentes.");
     }
 
     public static string? ResolveCookiesPath(string? providedPath = null)

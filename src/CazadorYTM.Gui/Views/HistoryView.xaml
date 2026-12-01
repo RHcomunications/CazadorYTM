@@ -136,7 +136,7 @@
                         <MenuItem Header="{loc:Loc OpenFolder}" Command="{Binding OpenContainingFolderCommand}" />
                         <MenuItem Header="{loc:Loc CopyLink}" Command="{Binding CopyUrlCommand}" />
                         <Separator />
-                        <MenuItem Header="{loc:Loc DeleteFromHistory}" InputGestureText="Supr / Del" Command="{Binding DeleteSelectedCommand}" />
+                        <MenuItem Header="{loc:Loc DeleteFromHistory}" InputGestureText="{loc:Loc ScKeyDeleteLibrary}" Command="{Binding DeleteSelectedCommand}" />
                     </ContextMenu>
                 </ListBox.ContextMenu>
             </ListBox>

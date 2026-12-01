@@ -313,7 +313,7 @@
                     <ListBox.ContextMenu>
                         <ContextMenu Opened="RadarContextMenu_Opened">
                             <MenuItem Header="{loc:Loc RadarMenuPlay}" InputGestureText="Enter" Command="{Binding PlayItemCommand}"/>
-                            <MenuItem Header="{loc:Loc RadarMenuOpenPlaylist}" InputGestureText="Right"
+                            <MenuItem Header="{loc:Loc RadarMenuOpenPlaylist}" InputGestureText="{loc:Loc ScKeyRight}"
                                       Command="{Binding OpenPlaylistCommand}"/>
                             <MenuItem Header="{loc:Loc RadarMenuSendDownload}" InputGestureText="Ctrl+D" Command="{Binding SendToDownloadCommand}"/>
                             <Separator/>
@@ -322,7 +322,7 @@
                             <MenuItem Header="{loc:Loc RadarBtnClearRating}" Command="{Binding ClearRatingCommand}"/>
                             <MenuItem Header="{loc:Loc RadarBtnAddToPlaylist}" InputGestureText="Ctrl+Shift+A" Command="{Binding AddToPlaylistCommand}"/>
                             <Separator/>
-                            <MenuItem Header="{loc:Loc RadarMenuBack}" InputGestureText="Left / Back"
+                            <MenuItem Header="{loc:Loc RadarMenuBack}" InputGestureText="{loc:Loc ScKeyLeftBack}"
                                       Command="{Binding BackToPlaylistsCommand}"/>
                             <MenuItem Header="{loc:Loc RadarMenuRefresh}" Command="{Binding RefreshCurrentSectionCommand}"/>
                             <Separator/>
