@@ -52,12 +52,35 @@ public static class CookieService
         var count = 0;
         foreach (var rawLine in netscapeText.Split('\n'))
         {
-            var line = rawLine.Trim();
+            var line = rawLine.TrimStart('\uFEFF').Trim();
             if (line.Length == 0) continue;
             if (line.StartsWith("#") && !line.StartsWith("#HttpOnly_")) continue;
-            if (line.Split('\t').Length >= 7) count++;
+            var parts = line.Split('\t');
+            if (parts.Length >= 7 &&
+                !string.IsNullOrWhiteSpace(parts[0]) &&
+                !string.IsNullOrWhiteSpace(parts[5]) &&
+                !string.IsNullOrWhiteSpace(parts[6]))
+            {
+                count++;
+            }
         }
         return count;
+    }
+
+    internal static long ParseExpirationSeconds(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return 0;
+        }
+
+        if (double.TryParse(raw.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) &&
+            !double.IsNaN(parsed) && !double.IsInfinity(parsed) && parsed >= 0)
+        {
+            return parsed >= long.MaxValue ? long.MaxValue : (long)parsed;
+        }
+
+        return -1;
     }
 
     internal static string EnsureNetscapeHeader(string content)
@@ -245,9 +268,7 @@ public static class CookieService
                 continue;
             }
 
-            var expiration = long.TryParse(parts[4].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedExp) && parsedExp >= 0
-                ? parsedExp
-                : -1;
+            var expiration = ParseExpirationSeconds(parts[4]);
 
             entries.Add(new CookieEntry
             {
@@ -428,7 +449,7 @@ public static class CookieService
                     return (false, "El texto de cookies está vacío.", 0);
                 }
 
-                var trimmed = rawText.Trim();
+                var trimmed = rawText.TrimStart('\uFEFF').Trim();
                 string netscapeContent;
 
                 if (trimmed.StartsWith("[") && trimmed.EndsWith("]"))
@@ -536,7 +557,7 @@ public static class CookieService
                 }
 
                 var content = File.ReadAllText(sourcePath, Encoding.UTF8);
-                var trimmed = content.Trim();
+                var trimmed = content.TrimStart('\uFEFF').Trim();
                 string netscapeContent;
 
                 if (trimmed.StartsWith("[") && trimmed.EndsWith("]"))
@@ -585,7 +606,7 @@ public static class CookieService
             var parts = lineToParse.Split('\t');
             if (parts.Length >= 7)
             {
-                long.TryParse(parts[4], out var exp);
+                var exp = Math.Max(0, ParseExpirationSeconds(parts[4]));
                 entries.Add(new CookieEntry
                 {
                     Domain = parts[0],
@@ -599,7 +620,11 @@ public static class CookieService
             }
         }
 
-        var options = new JsonSerializerOptions { WriteIndented = true };
+        var options = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
         return JsonSerializer.Serialize(entries, options);
     }
 
@@ -611,7 +636,7 @@ public static class CookieService
         sb.AppendLine("# Converted by Cazador YTM");
         sb.AppendLine();
 
-        using var doc = JsonDocument.Parse(jsonText);
+        using var doc = JsonDocument.Parse(jsonText.TrimStart('\uFEFF'));
         if (doc.RootElement.ValueKind != JsonValueKind.Array)
         {
             return sb.ToString();
@@ -619,26 +644,25 @@ public static class CookieService
 
         foreach (var item in doc.RootElement.EnumerateArray())
         {
-            var domain = item.TryGetProperty("domain", out var d) ? d.GetString() ?? "" : "";
-            var path = item.TryGetProperty("path", out var p) ? p.GetString() ?? "/" : "/";
-            var secure = item.TryGetProperty("secure", out var s) && s.GetBoolean();
-            var name = item.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-            var val = item.TryGetProperty("value", out var v) ? v.GetString() ?? "" : "";
-
-            long exp = 0;
-            if (item.TryGetProperty("expirationDate", out var ed))
+            if (item.ValueKind != JsonValueKind.Object)
             {
-                if (ed.ValueKind == JsonValueKind.Number)
-                {
-                    exp = (long)ed.GetDouble();
-                }
-            }
-            else if (item.TryGetProperty("Expiration", out var expProp) && expProp.ValueKind == JsonValueKind.Number)
-            {
-                exp = expProp.GetInt64();
+                continue;
             }
 
-            bool includeSubdomains = domain.StartsWith(".");
+            var domain = SanitizeNetscapeField(GetJsonString(item, "domain"));
+            var path = SanitizeNetscapeField(GetJsonString(item, "path"));
+            if (string.IsNullOrEmpty(path)) path = "/";
+            var secure = GetJsonBool(item, "secure");
+            var name = SanitizeNetscapeField(GetJsonString(item, "name"));
+            var val = SanitizeNetscapeField(GetJsonString(item, "value"));
+
+            if (string.IsNullOrWhiteSpace(domain) || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(val))
+            {
+                continue;
+            }
+
+            var exp = GetJsonExpiration(item);
+            bool includeSubdomains = domain.StartsWith(".", StringComparison.Ordinal);
             string secStr = secure ? "TRUE" : "FALSE";
             string subStr = includeSubdomains ? "TRUE" : "FALSE";
 
@@ -646,5 +670,91 @@ public static class CookieService
         }
 
         return sb.ToString();
+    }
+
+    private static bool TryGetPropertyIgnoreCase(JsonElement obj, string name, out JsonElement value)
+    {
+        if (obj.TryGetProperty(name, out value))
+        {
+            return true;
+        }
+
+        foreach (var prop in obj.EnumerateObject())
+        {
+            if (prop.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                value = prop.Value;
+                return true;
+            }
+        }
+
+        value = default;
+        return false;
+    }
+
+    private static string GetJsonString(JsonElement obj, string name)
+    {
+        if (!TryGetPropertyIgnoreCase(obj, name, out var el))
+        {
+            return string.Empty;
+        }
+
+        return el.ValueKind == JsonValueKind.String ? el.GetString() ?? string.Empty : string.Empty;
+    }
+
+    private static bool GetJsonBool(JsonElement obj, string name)
+    {
+        if (!TryGetPropertyIgnoreCase(obj, name, out var el))
+        {
+            return false;
+        }
+
+        return el.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.String => bool.TryParse(el.GetString(), out var b) && b,
+            _ => false
+        };
+    }
+
+    private static long GetJsonExpiration(JsonElement obj)
+    {
+        if (TryGetPropertyIgnoreCase(obj, "expirationDate", out var ed))
+        {
+            return ReadExpirationElement(ed);
+        }
+
+        if (TryGetPropertyIgnoreCase(obj, "expiration", out var expProp))
+        {
+            return ReadExpirationElement(expProp);
+        }
+
+        return 0;
+    }
+
+    private static long ReadExpirationElement(JsonElement el)
+    {
+        if (el.ValueKind == JsonValueKind.Number && el.TryGetDouble(out var d) && d >= 0 && !double.IsNaN(d) && !double.IsInfinity(d))
+        {
+            return d >= long.MaxValue ? long.MaxValue : (long)d;
+        }
+
+        if (el.ValueKind == JsonValueKind.String)
+        {
+            return Math.Max(0, ParseExpirationSeconds(el.GetString()));
+        }
+
+        return 0;
+    }
+
+    private static string SanitizeNetscapeField(string value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        return value.Replace("\r", string.Empty).Replace("\n", string.Empty).Replace("\t", string.Empty).Trim();
     }
 }

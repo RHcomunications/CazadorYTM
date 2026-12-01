@@ -230,6 +230,41 @@ public class SessionHealthServiceTests : IDisposable
         Assert.Equal(SessionHealthStatus.ConnectedOffline, result.Status);
     }
 
+    [Fact]
+    public async Task CookieService_JsonExportAndImport_RoundTripsWithBomPascalCaseAndNullSecure()
+    {
+        var srcTxt = WriteCookies(
+            $"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}.5\tSAPISID\tsec-abc\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}.75\tLOGIN_INFO\tlog-xyz\n",
+            "src.txt");
+
+        // Decimal expiration must be treated as valid (not expired)
+        var local = new SessionHealthService(() => FixedNow, (_, _) => throw new InvalidOperationException()).CheckLocal(srcTxt);
+        Assert.Equal(SessionHealthStatus.ConnectedOffline, local.Status);
+
+        // Export as JSON and re-import
+        var exportedJson = Path.Combine(_tempDir, "exported.json");
+        var expRes = await CookieService.ExportCookiesAsync(srcTxt, exportedJson, asJson: true);
+        Assert.True(expRes.Success);
+
+        var reimportedTxt = Path.Combine(_tempDir, "reimported.txt");
+        var impRes = await CookieService.ImportCookiesAsync(exportedJson, reimportedTxt);
+        Assert.True(impRes.Success);
+
+        var session = YouTubeMusicSession.TryCreate(reimportedTxt, now: FixedNow);
+        Assert.NotNull(session);
+        Assert.Equal("sec-abc", session!.Sapisid);
+
+        // UTF-8 BOM + legacy PascalCase JSON + "secure": null must succeed without throwing
+        var bomJsonPath = Path.Combine(_tempDir, "bom_pascal.json");
+        var bomJson = "\uFEFF[{\"Domain\":\".youtube.com\",\"Path\":\"/\",\"Secure\":null,\"Expiration\":1900000000,\"Name\":\"SAPISID\",\"Value\":\"bom-sec\"},{\"Domain\":\".youtube.com\",\"Path\":\"/\",\"Secure\":\"true\",\"Expiration\":1900000000,\"Name\":\"LOGIN_INFO\",\"Value\":\"bom-log\"}]";
+        File.WriteAllText(bomJsonPath, bomJson, new UTF8Encoding(true));
+
+        var bomTarget = Path.Combine(_tempDir, "bom_out.txt");
+        var bomRes = await CookieService.ImportCookiesAsync(bomJsonPath, bomTarget);
+        Assert.True(bomRes.Success);
+        Assert.NotNull(YouTubeMusicSession.TryCreate(bomTarget, now: FixedNow));
+    }
+
     private sealed class StubHandler : HttpMessageHandler
     {
         private readonly Func<HttpRequestMessage, HttpResponseMessage> _responder;
