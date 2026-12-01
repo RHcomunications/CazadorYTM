@@ -175,4 +175,26 @@ public class ResultSelectionContextMenuTests
             tracksList.ContextMenu.IsOpen = false;
         });
     }
+
+    [Fact]
+    public void FocusTrackCheckBoxAt_UpdatesSelectedTrackAcrossVirtualizedItems()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var entries = Enumerable.Range(1, 30)
+                .Select(i => new DownloadEntry { Id = $"vid{i:D8}", Title = $"Track {i}", Url = $"https://youtu.be/vid{i:D8}" })
+                .ToList();
+
+            using var vm = new ResultSelectionViewModel("Search", "Results", entries);
+            var dialog = new ResultSelectionDialog { DataContext = vm };
+            var tracksList = dialog.FindName("TracksList") as ListBox;
+            Assert.NotNull(tracksList);
+            Assert.False(tracksList!.Focusable);
+
+            tracksList.ItemsSource = vm.Tracks;
+            dialog.FocusTrackCheckBoxAt(25);
+            Assert.Equal(25, tracksList.SelectedIndex);
+            Assert.Same(vm.Tracks[25], tracksList.SelectedItem);
+        });
+    }
 }

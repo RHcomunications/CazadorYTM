@@ -31,14 +31,16 @@
             <ListBox x:Name="TracksList" ItemsSource="{Binding Tracks}" 
                      SelectedItem="{Binding SelectedTrack, Mode=TwoWay}"
                      SelectionMode="Single"
+                     Focusable="False"
                      KeyboardNavigation.TabNavigation="Once"
-                     KeyboardNavigation.DirectionalNavigation="Cycle"
+                     KeyboardNavigation.DirectionalNavigation="Contained"
                      VirtualizingStackPanel.IsVirtualizing="True"
                      VirtualizingStackPanel.VirtualizationMode="Recycling"
                      ScrollViewer.CanContentScroll="True"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"
                      AutomationProperties.Name="{loc:Loc ResultsListName}"
+                     PreviewKeyDown="TracksList_PreviewKeyDown"
                      PreviewMouseRightButtonDown="TracksList_PreviewMouseRightButtonDown"
                      ContextMenuOpening="TracksList_ContextMenuOpening">
                 <ListBox.ContextMenu>

@@ -152,6 +152,14 @@ public partial class RadarView : UserControl
         }
     }
 
+    private void RadarContextMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        if (sender is ContextMenu menu)
+        {
+            ListBoxNavigationHelper.FocusFirstEnabledMenuItem(menu);
+        }
+    }
+
     private void ListRadar_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (DataContext is not RadarViewModel vm || vm.SelectedItem == null) return;

@@ -180,6 +180,70 @@ public partial class ResultSelectionDialog : Window
         }, DispatcherPriority.Input);
     }
 
+    private void TracksList_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var modifiers = Keyboard.Modifiers;
+        if ((modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift)) != 0 ||
+            e.Key is not (Key.Up or Key.Down))
+        {
+            return;
+        }
+
+        if (TracksList.Items.Count == 0)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var currentIndex = TracksList.SelectedIndex;
+        if (Keyboard.FocusedElement is DependencyObject focused &&
+            ItemsControl.ContainerFromElement(TracksList, focused) is ListBoxItem focusedContainer)
+        {
+            var idx = TracksList.ItemContainerGenerator.IndexFromContainer(focusedContainer);
+            if (idx >= 0) currentIndex = idx;
+        }
+
+        var nextIndex = e.Key == Key.Up
+            ? Math.Max(0, currentIndex < 0 ? 0 : currentIndex - 1)
+            : Math.Min(TracksList.Items.Count - 1, currentIndex < 0 ? 0 : currentIndex + 1);
+
+        FocusTrackCheckBoxAt(nextIndex);
+    }
+
+    public void FocusTrackCheckBoxAt(int index)
+    {
+        if (index < 0 || index >= TracksList.Items.Count) return;
+
+        TracksList.SelectedIndex = index;
+        var item = TracksList.Items[index];
+        TracksList.ScrollIntoView(item);
+
+        if (TracksList.ItemContainerGenerator.ContainerFromIndex(index) is ListBoxItem container)
+        {
+            var cb = FindVisualChild<CheckBox>(container);
+            if (cb != null)
+            {
+                cb.Focus();
+                Keyboard.Focus(cb);
+                return;
+            }
+        }
+
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (index < TracksList.Items.Count &&
+                TracksList.ItemContainerGenerator.ContainerFromIndex(index) is ListBoxItem retryContainer)
+            {
+                var cb = FindVisualChild<CheckBox>(retryContainer);
+                if (cb != null)
+                {
+                    cb.Focus();
+                    Keyboard.Focus(cb);
+                }
+            }
+        }, DispatcherPriority.Loaded);
+    }
+
     private void TracksList_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is not ListBox list || e.OriginalSource is not DependencyObject source)

@@ -109,4 +109,24 @@ public static class ListBoxNavigationHelper
         FocusItemContainer(listBox, downIdx);
         return true;
     }
+
+    public static void FocusFirstEnabledMenuItem(ContextMenu? menu)
+    {
+        if (menu == null) return;
+
+        menu.Dispatcher.InvokeAsync(() =>
+        {
+            if (!menu.IsOpen) return;
+            foreach (var item in menu.Items)
+            {
+                if (item is MenuItem mi && mi.IsEnabled)
+                {
+                    mi.Focus();
+                    Keyboard.Focus(mi);
+                    return;
+                }
+            }
+            menu.Focus();
+        }, DispatcherPriority.Input);
+    }
 }

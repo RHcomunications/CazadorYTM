@@ -310,7 +310,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                     <ListBox.ContextMenu>
-                        <ContextMenu>
+                        <ContextMenu Opened="RadarContextMenu_Opened">
                             <MenuItem Header="{loc:Loc RadarMenuPlay}" InputGestureText="Enter" Command="{Binding PlayItemCommand}"/>
                             <MenuItem Header="{loc:Loc RadarMenuOpenPlaylist}" InputGestureText="Right"
                                       Command="{Binding OpenPlaylistCommand}"/>

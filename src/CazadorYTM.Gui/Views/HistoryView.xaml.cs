@@ -78,6 +78,14 @@ public partial class HistoryView : UserControl
         }
     }
 
+    private void HistoryContextMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        if (sender is ContextMenu menu)
+        {
+            ListBoxNavigationHelper.FocusFirstEnabledMenuItem(menu);
+        }
+    }
+
     private void ListHistory_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (DataContext is HistoryViewModel vm)
