@@ -11,8 +11,11 @@ public static class Helpers
     private static readonly Regex BidiAndSurrogateRegex = new(@"[\ud800-\udfff\u202e\u202a-\u202d\u200e\u200f\u2066-\u2069]", RegexOptions.Compiled);
     private static readonly Regex InvalidFileCharsRegex = new(@"[\\/*?:""<>|]", RegexOptions.Compiled);
     private static readonly Regex ControlCharsRegex = new(@"[\x00-\x1f\x7f]", RegexOptions.Compiled);
-    private static readonly Regex LogUrlCredentialsRegex = new(@"(https?://[^:]+:)([^@\s]+)(@[a-zA-Z0-9.-]+)", RegexOptions.Compiled);
-    private static readonly Regex LogSensitiveParamsRegex = new(@"((?:token|key|sig|pass|password|signature|cookies)=)([^&\s#\)'\""]+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex LogUrlCredentialsRegex = new(@"((?:https?|socks4a?|socks5h?)://[^:\s]+:)([^@\s]+)(@[a-zA-Z0-9.-]+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex LogSensitiveParamsRegex = new(@"((?:token|key|sig|pass|password|signature|cookies|po_token|pot|access_token)=)([^&\s#\)'\""]+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex LogAuthHeaderRegex = new(@"(?i)\b(Cookie|Set-Cookie)\s*:\s*[^\r\n]+", RegexOptions.Compiled);
+    private static readonly Regex LogSensitiveCookiesRegex = new(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SID|HSID|SSID|LOGIN_INFO|APISID|Authorization)\s*[:=]\s*(?:(?:Bearer|Basic|Token|SAPISIDHASH)\s+)?[^\s;,""]+", RegexOptions.Compiled);
+    private static readonly Regex LogNetscapeLineRegex = new(@"(?:#HttpOnly_)?[^\s#]+\t(?:TRUE|FALSE)\t[^\t]+\t(?:TRUE|FALSE)\t\d+(?:\.\d+)?\t[^\t]+\t[^\r\n]+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly HashSet<string> ReservedDeviceNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -144,7 +147,10 @@ public static class Helpers
     {
         if (string.IsNullOrEmpty(msg)) return string.Empty;
         if (msg.Length > 16384) msg = msg[..16384] + "…";
+        msg = LogNetscapeLineRegex.Replace(msg, "<netscape-cookie-line-redacted>");
         msg = LogUrlCredentialsRegex.Replace(msg, "$1********$3");
+        msg = LogAuthHeaderRegex.Replace(msg, "$1: ********");
+        msg = LogSensitiveCookiesRegex.Replace(msg, "$1=********");
         msg = LogSensitiveParamsRegex.Replace(msg, "$1********");
         return msg;
     }

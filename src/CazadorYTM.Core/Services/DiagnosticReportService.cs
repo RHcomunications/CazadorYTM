@@ -13,19 +13,22 @@ using System.Text.RegularExpressions;
 /// </summary>
 public static partial class DiagnosticReportService
 {
-    [GeneratedRegex(@"(https?|socks5h?)://[^/\s:@]+:[^/\s@]+@", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(https?|socks4a?|socks5h?)://[^/\s:@]+:[^/\s@]+@", RegexOptions.IgnoreCase)]
     private static partial Regex ProxyCredentialsRegex();
 
-    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|SID|HSID|SSID|LOGIN_INFO|APISID|Authorization)""?\s*[:=]\s*""?(?:(?:Bearer|Basic|Token)\s+)?[^\s;,""]+", RegexOptions.None)]
+    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SID|HSID|SSID|LOGIN_INFO|APISID|Authorization)""?\s*[:=]\s*""?(?:(?:Bearer|Basic|Token|SAPISIDHASH)\s+)?[^\s;,""]+", RegexOptions.None)]
     private static partial Regex SensitiveTokenRegex();
+
+    [GeneratedRegex(@"(?i)\b(Cookie|Set-Cookie)\s*:\s*[^\r\n]+", RegexOptions.None)]
+    private static partial Regex CookieHeaderRegex();
 
     [GeneratedRegex(@"(?i)\bBearer\s+[^\s;,""]+", RegexOptions.None)]
     private static partial Regex BearerTokenRegex();
 
-    [GeneratedRegex(@"^(?:#HttpOnly_)?[^\s#]+\t(?:TRUE|FALSE)\t[^\t]+\t(?:TRUE|FALSE)\t\d+\t[^\t]+\t.+$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:#HttpOnly_)?[^\s#]+\t(?:TRUE|FALSE)\t[^\t]+\t(?:TRUE|FALSE)\t\d+(?:\.\d+)?\t[^\t]+\t[^\r\n]+", RegexOptions.IgnoreCase)]
     private static partial Regex NetscapeCookieLineRegex();
 
-    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|SID|HSID|SSID|LOGIN_INFO|APISID)\s+[^\s;,""]+", RegexOptions.None)]
+    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SID|HSID|SSID|LOGIN_INFO|APISID)\s+[^\s;,""]+", RegexOptions.None)]
     private static partial Regex WhitespaceTokenRegex();
 
     [GeneratedRegex(@"(?i)([?&])(sig|signature|key|po_token|pot|token|auth|api_key|access_token)=[^&\s""]+", RegexOptions.None)]
@@ -104,12 +107,9 @@ public static partial class DiagnosticReportService
             return string.Empty;
         }
 
-        if (NetscapeCookieLineRegex().IsMatch(text.Trim()))
-        {
-            return "<netscape-cookie-line-redacted>";
-        }
-
-        var result = ProxyCredentialsRegex().Replace(text, "$1://<redacted>@");
+        var result = NetscapeCookieLineRegex().Replace(text, "<netscape-cookie-line-redacted>");
+        result = ProxyCredentialsRegex().Replace(result, "$1://<redacted>@");
+        result = CookieHeaderRegex().Replace(result, "$1: <redacted>");
         result = SensitiveTokenRegex().Replace(result, "$1=<redacted>");
         result = WhitespaceTokenRegex().Replace(result, "$1 <redacted>");
         result = BearerTokenRegex().Replace(result, "Bearer <redacted>");

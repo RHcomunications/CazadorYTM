@@ -18,8 +18,8 @@ public sealed class YouTubeMusicClient
     private const string UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
     private const int MaxPages = 30;
 
-    private static readonly HttpClient SharedHttp = CreateHttpClient(allowAutoRedirect: true);
-    private static readonly HttpClient SharedProbeHttp = CreateHttpClient(allowAutoRedirect: false);
+    private static readonly HttpClient SharedHttp = CreateHttpClient(allowAutoRedirect: false);
+    private static readonly HttpClient SharedProbeHttp = SharedHttp;
     private static readonly SemaphoreSlim VersionLock = new(1, 1);
     private static readonly Regex ClientVersionRegex = new("\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+)\"", RegexOptions.Compiled);
     private static readonly Regex LoggedOutRegex = new(

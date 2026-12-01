@@ -265,6 +265,42 @@ public class SessionHealthServiceTests : IDisposable
         Assert.NotNull(YouTubeMusicSession.TryCreate(bomTarget, now: FixedNow));
     }
 
+    [Theory]
+    [InlineData("--netrc-cmd \"cmd /c whoami\"")]
+    [InlineData("--ppa ffmpeg:-i")]
+    [InlineData("-a cookies.txt")]
+    [InlineData("-io out.mp3")]
+    [InlineData("--print-traffic")]
+    [InlineData("-v")]
+    [InlineData("--no-check-certificates")]
+    [InlineData("--ffmpeg-location C:\\evil")]
+    public void YtDlpArgumentBuilder_BlocksDangerousRawArgsAndShortClusters(string rawArgs)
+    {
+        Assert.Throws<ArgumentException>(() =>
+            YtDlpArgumentBuilder.Build(formatType: "mp3", bitrate: "320K", rawArgs: rawArgs));
+    }
+
+    [Fact]
+    public void Sanitizers_RedactPrefixedNetscapeLines_SapisidHash_RotatingCookies_AndSocks5Credentials()
+    {
+        var logLine = "[2026-12-01 10:00:00] [INFO] .youtube.com\tTRUE\t/\tTRUE\t1900000000\tSAPISID\tSECRET_NETSCAPE_VAL";
+        var authLine = "Authorization: SAPISIDHASH 1700000000_deadbeef123456 Cookie: __Secure-1PSIDTS=SECRET_TS_VAL";
+        var proxyLine = "Error connecting to socks5://myuser:MY_SECRET_PASS@127.0.0.1:1080";
+
+        var diagLog = DiagnosticReportService.SanitizeText(logLine);
+        Assert.DoesNotContain("SECRET_NETSCAPE_VAL", diagLog);
+
+        var diagAuth = DiagnosticReportService.SanitizeText(authLine);
+        Assert.DoesNotContain("deadbeef123456", diagAuth);
+        Assert.DoesNotContain("SECRET_TS_VAL", diagAuth);
+
+        var logSanitized = CazadorYTM.Core.Helpers.SanitizeLogMessage(proxyLine + " " + authLine + " " + logLine);
+        Assert.DoesNotContain("MY_SECRET_PASS", logSanitized);
+        Assert.DoesNotContain("deadbeef123456", logSanitized);
+        Assert.DoesNotContain("SECRET_TS_VAL", logSanitized);
+        Assert.DoesNotContain("SECRET_NETSCAPE_VAL", logSanitized);
+    }
+
     private sealed class StubHandler : HttpMessageHandler
     {
         private readonly Func<HttpRequestMessage, HttpResponseMessage> _responder;

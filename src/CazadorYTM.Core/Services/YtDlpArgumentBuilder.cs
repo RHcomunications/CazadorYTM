@@ -112,13 +112,15 @@ public static class YtDlpArgumentBuilder
 
     private static readonly HashSet<string> BlockedRawOptions = new(StringComparer.OrdinalIgnoreCase)
     {
-        "--", "--config-location", "--exec", "--exec-before-download",
-        "--batch-file", "--load-info-json", "--cookies", "--cookies-from-browser",
+        "--", "--config-location", "--config-locations", "--exec", "--exec-before-download",
+        "--batch-file", "-a", "--load-info-json", "--cookies", "--cookies-from-browser",
         "--output", "-o", "--paths", "-P", "--print-to-file",
-        "--username", "-u", "--password", "-p", "--video-password", "--netrc",
-        "--client-certificate", "--ca-certificate", "--proxy",
+        "--username", "-u", "--password", "-p", "--video-password", "--netrc", "--netrc-cmd",
+        "--client-certificate", "--ca-certificate", "--no-check-certificate", "--no-check-certificates", "--proxy",
         "--downloader", "--external-downloader", "--downloader-args",
-        "--postprocessor-args", "--update", "--update-to", "--plugin-dirs"
+        "--postprocessor-args", "--ppa", "--ffmpeg-location", "--js-runtimes",
+        "--print-traffic", "--verbose", "-v", "--write-pages", "--dump-pages",
+        "--update", "--update-to", "--plugin-dirs"
     };
 
     private static List<string> SplitRawArgs(string rawArgs)
@@ -150,10 +152,15 @@ public static class YtDlpArgumentBuilder
                 throw new ArgumentException($"El argumento adicional '{option}' no está permitido.", nameof(rawArgs));
             }
 
-            if (arg.Length > 1 && arg[0] == '-' && arg[1] != '-' &&
-                "oPup".Contains(char.ToLowerInvariant(arg[1])))
+            if (arg.Length > 1 && arg[0] == '-' && arg[1] != '-')
             {
-                throw new ArgumentException($"El argumento adicional '{arg[..2]}' no está permitido.", nameof(rawArgs));
+                for (var i = 1; i < arg.Length; i++)
+                {
+                    if (arg[i] is 'o' or 'P' or 'u' or 'p' or 'a' or 'v')
+                    {
+                        throw new ArgumentException($"El argumento adicional '-{arg[i]}' no está permitido.", nameof(rawArgs));
+                    }
+                }
             }
         }
 
