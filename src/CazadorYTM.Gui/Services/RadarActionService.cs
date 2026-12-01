@@ -27,7 +27,10 @@ public sealed class RadarActionService
             : null;
         _language = config.Get("language", "es");
         _cookiesBrowser = config.Get("cookies_browser", "Ninguno");
-        IsSessionConnected = CookiesPath != null && YouTubeMusicSession.TryCreate(CookiesPath) != null;
+        var cachedHealth = CookiesPath != null ? SessionHealthService.Instance.GetCachedResult(CookiesPath) : null;
+        IsSessionConnected = CookiesPath != null &&
+                             YouTubeMusicSession.TryCreate(CookiesPath) != null &&
+                             cachedHealth?.Status != SessionHealthStatus.Expired;
     }
 
     public string? CookiesPath { get; }

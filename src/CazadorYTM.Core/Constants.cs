@@ -21,7 +21,7 @@ public static class Constants
 
     public static readonly HashSet<string> LossyCodecs = new(StringComparer.OrdinalIgnoreCase) { "mp3", "m4a", "opus" };
 
-    public static readonly string[] Browsers = { "Ninguno", "Chrome", "Firefox", "Edge", "Opera", "Brave", "Vivaldi" };
+    public static readonly string[] Browsers = { "Ninguno", "Chrome", "Firefox", "Edge", "Opera", "Brave", "Vivaldi", "Chromium" };
     public static readonly string[] SearchSources = { "YouTube Music", "YouTube (General)", "SoundCloud", "Universal (yt-dlp)" };
 
     public const int DefaultMaxConcurrent = 3;

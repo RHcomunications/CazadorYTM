@@ -155,7 +155,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            if (result.Status is SessionHealthStatus.Expired or SessionHealthStatus.MissingLoginInfo or SessionHealthStatus.ConnectedOffline)
+            if (result.Status is SessionHealthStatus.Expired or SessionHealthStatus.MissingLoginInfo or SessionHealthStatus.ConnectedOffline ||
+                (result.Status == SessionHealthStatus.NoFile && result.IsFileUnreadable))
             {
                 var browser = _config.Get("cookies_browser", "Ninguno");
                 _announce(SessionHealthTextFormatter.Format(result, browser));
@@ -342,7 +343,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         win.ShowDialog();
         _sessionHealth.Invalidate();
         DownloadVM.ReloadPreferences();
-        RadarVM.HasSessionConnected = RadarVM.CheckSessionConnected();
+        RadarVM.RefreshAfterCookiesChange();
     }
 
     [RelayCommand]
@@ -356,7 +357,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         win.ShowDialog();
         _sessionHealth.Invalidate();
         DownloadVM.ReloadPreferences();
-        RadarVM.HasSessionConnected = RadarVM.CheckSessionConnected();
+        RadarVM.RefreshAfterCookiesChange();
     }
 
     [RelayCommand]

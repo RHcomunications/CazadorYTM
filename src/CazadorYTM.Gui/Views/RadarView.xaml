@@ -167,6 +167,7 @@
                         <Style.Triggers>
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding HasSessionConnected}" Value="True" />
                                     <Condition Binding="{Binding HasError}" Value="True" />
                                     <Condition Binding="{Binding IsSessionExpired}" Value="False" />
                                 </MultiDataTrigger.Conditions>

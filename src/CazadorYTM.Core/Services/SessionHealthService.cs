@@ -64,8 +64,30 @@ public sealed class SessionHealthService
         _liveProbe = liveProbe ?? ((session, ct) => new YouTubeMusicClient(session).ProbeAccountAsync(ct));
     }
 
+    public SessionHealthResult? GetCachedResult(string? cookiesPath, int accountIndex = 0)
+    {
+        if (string.IsNullOrWhiteSpace(cookiesPath)) return null;
+        var norm = NormalizePath(cookiesPath);
+        var idx = Math.Max(0, accountIndex);
+        var now = _clock();
+
+        lock (_sync)
+        {
+            if (_cached != null &&
+                _cached.Key.NormalizedPath == norm &&
+                _cached.Key.AccountIndex == idx &&
+                now < _cached.ExpiresAtUtc)
+            {
+                return _cached.Result;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>
-    /// Evaluación local instantánea (sin red ni bloqueos): archivo, LOGIN_INFO, SAPISID y expiración por cookie.
+    /// Evaluación local instantánea (sin red ni bloqueos): archivo, LOGIN_INFO, SAPISID/__Secure-3PAPISID,
+    /// cookies de sesión primarias y expiración por cookie.
     /// </summary>
     public SessionHealthResult CheckLocal(string? cookiesPath, int accountIndex = 0, DateTimeOffset? now = null)
     {
@@ -115,6 +137,11 @@ public sealed class SessionHealthService
             }
             else
             {
+                if (forceRefresh)
+                {
+                    _generation++;
+                }
+
                 var capturedGen = _generation;
                 probeTask = RunLiveProbeAsync(session, key, capturedGen);
                 _inFlight = new InFlightEntry(key, capturedGen, probeTask);

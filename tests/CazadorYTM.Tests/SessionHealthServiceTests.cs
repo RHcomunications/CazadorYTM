@@ -301,6 +301,37 @@ public class SessionHealthServiceTests : IDisposable
         Assert.DoesNotContain("SECRET_NETSCAPE_VAL", logSanitized);
     }
 
+    [Fact]
+    public async Task CheckAsync_ForceRefreshIncrementsGeneration_SoStaleProbeCannotOverwriteCache()
+    {
+        var path = WriteCookies(
+            $"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tSAPISID\tsec1\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tLOGIN_INFO\tlog1\n");
+
+        var callNum = 0;
+        var firstGate = new TaskCompletionSource<SessionHealthResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var svc = new SessionHealthService(
+            () => FixedNow,
+            (_, _) =>
+            {
+                var n = Interlocked.Increment(ref callNum);
+                if (n == 1) return firstGate.Task;
+                return Task.FromResult(new SessionHealthResult(SessionHealthStatus.Connected, AccountName: "FreshAccount"));
+            });
+
+        var staleTask = svc.CheckAsync(path);
+        var freshResult = await svc.CheckAsync(path, forceRefresh: true);
+        Assert.Equal("FreshAccount", freshResult.AccountName);
+
+        // Now release the stale probe with Expired; cache must stay FreshAccount
+        firstGate.SetResult(new SessionHealthResult(SessionHealthStatus.Expired));
+        await staleTask;
+
+        var cached = svc.GetCachedResult(path);
+        Assert.NotNull(cached);
+        Assert.Equal(SessionHealthStatus.Connected, cached!.Status);
+        Assert.Equal("FreshAccount", cached.AccountName);
+    }
+
     private sealed class StubHandler : HttpMessageHandler
     {
         private readonly Func<HttpRequestMessage, HttpResponseMessage> _responder;

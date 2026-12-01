@@ -118,6 +118,13 @@ public partial class RadarViewModel : ObservableObject, IDisposable
             var local = _sessionHealth.CheckLocal(cookiesPath);
             if (local.Status is SessionHealthStatus.Connected or SessionHealthStatus.ConnectedOffline)
             {
+                var cached = _sessionHealth.GetCachedResult(cookiesPath);
+                if (cached?.Status == SessionHealthStatus.Expired)
+                {
+                    IsSessionExpired = true;
+                    return false;
+                }
+
                 IsSessionExpired = false;
                 return true;
             }
@@ -128,12 +135,12 @@ public partial class RadarViewModel : ObservableObject, IDisposable
                 return false;
             }
 
+            IsSessionExpired = false;
             if (local.Status == SessionHealthStatus.NoFile)
             {
                 var browser = _config.Get("cookies_browser", "Ninguno");
                 if (SessionHealthTextFormatter.HasBrowserFallback(browser))
                 {
-                    IsSessionExpired = false;
                     return true;
                 }
             }
@@ -533,8 +540,6 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            HasError = true;
-            ErrorMessage = ex.Message;
             StatusText = Format(loc["RadarErrorRating"], ex.Message);
             NotificationService.Instance.NotifyError("Radar YTM", StatusText);
             LogService.Instance.Error($"Error al valorar pista en Radar: {ex.Message}");
@@ -616,8 +621,6 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            HasError = true;
-            ErrorMessage = ex.Message;
             StatusText = Format(loc["RadarErrorAddToPlaylist"], ex.Message);
             NotificationService.Instance.NotifyError("Radar YTM", StatusText);
             LogService.Instance.Error($"Error al añadir a lista en Radar: {ex.Message}");
@@ -829,18 +832,41 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         NotificationService.Instance.Notify("Radar YTM", string.Format(LocalizationService.Instance.Get("RadarStatusSentToDownloads", "Enviado a Descargas: {0}"), item.Title), NotificationType.Info);
     }
 
+    public void RefreshAfterCookiesChange()
+    {
+        if (_disposed) return;
+
+        _sessionHealth.Invalidate();
+        _lastAnnouncedSessionMessage = null;
+        HasError = false;
+        ErrorMessage = string.Empty;
+        _sectionCache.Clear();
+        _sectionCacheAt.Clear();
+        _cachedPlaylists.Clear();
+
+        HasSessionConnected = CheckSessionConnected();
+        if (HasSessionConnected)
+        {
+            if (_hasLoadedOnce)
+            {
+                _ = LoadSectionAsync(SelectedSection, force: true);
+            }
+        }
+        else
+        {
+            AllItems.Clear();
+            FilteredItems.Clear();
+            IsEmpty = false;
+        }
+    }
+
     [RelayCommand]
     public void OpenCookiesManager()
     {
         RequestOpenCookiesManager?.Invoke();
-        _sessionHealth.Invalidate();
-        _lastAnnouncedSessionMessage = null;
-        // Verificar si la sesión se conectó después de cerrar el diálogo
-        if (CheckSessionConnected())
+        RefreshAfterCookiesChange();
+        if (HasSessionConnected && !_hasLoadedOnce)
         {
-            HasSessionConnected = true;
-            _sectionCache.Clear();
-            _sectionCacheAt.Clear();
             _ = LoadSectionAsync(SelectedSection, force: true);
         }
         _ = OnTabActivatedAsync(forceAnnounce: true);
