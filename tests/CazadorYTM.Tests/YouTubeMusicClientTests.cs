@@ -313,7 +313,7 @@ public class YouTubeMusicClientTests : IDisposable
     public void Session_MissingSapisid_ReturnsNull()
     {
         var path = Path.Combine(_tempDir, "cookies.txt");
-        File.WriteAllText(path, "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1790000000\tSID\tsid-value\n");
+        File.WriteAllText(path, "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tsid-value\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tlogin-token\n");
 
         Assert.Null(YouTubeMusicSession.TryCreate(path));
         Assert.Null(YouTubeMusicSession.TryCreate(Path.Combine(_tempDir, "missing.txt")));

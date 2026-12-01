@@ -11,6 +11,7 @@ using CazadorYTM.Gui.ViewModels;
 using CazadorYTM.Gui.Views;
 using Xunit;
 
+[Collection("WPF")]
 public class HardenedServicesAndPreferencesTests
 {
     [Fact]
