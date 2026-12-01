@@ -17,6 +17,10 @@ updates:
     ignore:
       - dependency-name: "xunit.runner.visualstudio"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "xunit"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
 
   # Actualizaciones mensuales de acciones de GitHub Actions
   - package-ecosystem: "github-actions"

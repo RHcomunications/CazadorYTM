@@ -45,7 +45,7 @@ $coreCsproj = Join-Path $repoRoot "src\CazadorYTM.Core\CazadorYTM.Core.csproj"
 $guiCsproj = Join-Path $repoRoot "src\CazadorYTM.Gui\CazadorYTM.Gui.csproj"
 
 $constantsContent = [System.IO.File]::ReadAllText($constantsFile, [System.Text.Encoding]::UTF8)
-$regexVer = [regex]'public const string AppVersion = "([0-9]+\.[0-9]+(?:\.[0-9]+)?)";'
+$regexVer = [regex]'public const string AppVersion = "([0-9]+\.[0-9]+(?:\.[0-9]+){0,2})";'
 $matchVer = $regexVer.Match($constantsContent)
 $appVersion = if ($matchVer.Success) { $matchVer.Groups[1].Value } else { "DESCONOCIDA" }
 
@@ -127,7 +127,10 @@ $elapsed = [math]::Round($sw.Elapsed.TotalSeconds, 1)
 Write-Host "`n==========================================================" -ForegroundColor Cyan
 if ($allOk) {
     Write-Host "  DIAGNOSTICO EXITOSO: El proyecto esta 100% saludable. ($($elapsed) s)" -ForegroundColor Green
+    Write-Host "==========================================================" -ForegroundColor Cyan
+    exit 0
 } else {
     Write-Host "  ATENCION: Se encontraron aspectos a revisar. ($($elapsed) s)" -ForegroundColor Red
+    Write-Host "==========================================================" -ForegroundColor Cyan
+    exit 1
 }
-Write-Host "==========================================================" -ForegroundColor Cyan

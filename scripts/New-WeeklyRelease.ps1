@@ -84,6 +84,10 @@ if ([string]::IsNullOrWhiteSpace($TargetVersion)) {
     }
 }
 
+if (-not [string]::IsNullOrWhiteSpace($TargetVersion)) {
+    $TargetVersion = $TargetVersion.Trim().TrimStart('v', 'V')
+}
+
 Write-Host "[2/6] Preparando release para: v$TargetVersion" -ForegroundColor Green
 
 # 3. Comprobar binarios locales
@@ -167,15 +171,19 @@ if (-not (Test-Path $releaseNotesFile)) {
     Write-Host "  [OK] Creada plantilla de notas: docs/releases/v$TargetVersion.md" -ForegroundColor Gray
 }
 
-# 5. Ejecutar suite de pruebas unitarias
-Write-Host "[5/6] Ejecutando pruebas unitarias en modo Release..." -ForegroundColor Yellow
+# 5. Ejecutar verificacion i18n y suite de pruebas unitarias
+Write-Host "[5/6] Verificando paridad i18n y ejecutando pruebas unitarias en modo Release..." -ForegroundColor Yellow
 Push-Location $repoRoot
 try {
+    & (Join-Path $scriptDir "Verify-I18n.ps1")
+    if ($LASTEXITCODE -ne 0) {
+        throw "La verificacion i18n fallo. Abortando release."
+    }
     dotnet test CazadorYTM.slnx --configuration Release --nologo
     if ($LASTEXITCODE -ne 0) {
         throw "Las pruebas unitarias fallaron. Abortando release para proteger la integridad del proyecto."
     }
-    Write-Host "  [OK] Todas las pruebas pasaron satisfactoriamente." -ForegroundColor Green
+    Write-Host "  [OK] i18n y pruebas unitarias pasaron satisfactoriamente." -ForegroundColor Green
 }
 finally {
     Pop-Location
@@ -186,8 +194,11 @@ Write-Host "[6/6] Creando commit y etiqueta Git v$TargetVersion..." -ForegroundC
 Push-Location $repoRoot
 try {
     git add src/CazadorYTM.Core/Constants.cs src/CazadorYTM.Core/CazadorYTM.Core.csproj src/CazadorYTM.Gui/CazadorYTM.Gui.csproj docs/releases/ README.html
+    if ($LASTEXITCODE -ne 0) { throw "git add fallo." }
     git commit -m "chore: bump version to v$TargetVersion"
+    if ($LASTEXITCODE -ne 0) { throw "git commit fallo." }
     git tag "v$TargetVersion"
+    if ($LASTEXITCODE -ne 0) { throw "git tag fallo." }
     Write-Host "  [OK] Commit y Tag v$TargetVersion creados localmente." -ForegroundColor Green
 
     $doPush = $Push
@@ -199,12 +210,13 @@ try {
     }
 
     if ($doPush) {
-        Write-Host "Subiendo a GitHub (origin main y tags)..." -ForegroundColor Cyan
-        git push origin main --tags
+        Write-Host "Subiendo a GitHub (origin HEAD y tags)..." -ForegroundColor Cyan
+        git push origin HEAD --tags
+        if ($LASTEXITCODE -ne 0) { throw "git push fallo." }
         Write-Host "[EXITO] Push completado. GitHub Actions ha iniciado la compilacion del release." -ForegroundColor Green
     } else {
         Write-Host "`nPara publicar este release en GitHub posteriormente, ejecuta:" -ForegroundColor Cyan
-        Write-Host "  git push origin main --tags" -ForegroundColor White
+        Write-Host "  git push origin HEAD --tags" -ForegroundColor White
     }
 }
 finally {
