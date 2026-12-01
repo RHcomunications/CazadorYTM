@@ -121,6 +121,15 @@
         <h1>📜 Registro de Cambios (Changelog)</h1>
         <p>Historial de evolución y mejoras de <strong>Cazador YTM</strong> desde sus primeras versiones hasta el lanzamiento actual.</p>
 
+        <h2>[Versión 1.6.1.1] — Hotfix Menú Contextual NVDA y Comprobador de Sesión YTM</h2>
+        <div class="card">
+            <h3><span class="tag tag-new">v1.6.1.1</span> Correcciones y Novedades</h3>
+            <ul>
+                <li><strong>♿ Menú contextual accesible (NVDA / teclado)</strong>: corregida la apertura con <kbd>Shift + F10</kbd>, <kbd>Tecla Apps</kbd> y clic derecho en la lista de resultados (<code>ResultSelectionDialog</code>), corrección de <kbd>F10</kbd> como tecla de sistema y opciones siempre habilitadas (<em>Copiar enlace</em> y <em>Administrador de Cookies</em>).</li>
+                <li><strong>🔐 Comprobador de salud de sesión (<code>SessionHealthService</code>)</strong>: validación local de expiración por cookie + exigencia de <code>LOGIN_INFO</code> y <code>SAPISID</code>/<code>__Secure-3PAPISID</code>, sonda en vivo ligera (<code>account/account_menu</code>, 5 s) que distingue sesión caducada de fallo de red, nombre de cuenta y botón <strong>Comprobar sesión</strong> en el Gestor de Cookies. Inspirado en <strong>KeyTune</strong> (Eduardo Ferreira, MIT).</li>
+            </ul>
+        </div>
+
         <h2>[Versión 1.6.1] — Endurecimiento Integral, Fiabilidad y Paridad Bilingüe</h2>
         <div class="card">
             <h3><span class="tag tag-new">v1.6.1</span> Correcciones y Mejoras Principales</h3>
@@ -138,7 +147,7 @@
             <ul>
                 <li><strong>⚙️ Ventana de Preferencias estilo Propiedades de Windows (Ctrl + ,)</strong>: Cuadro de diálogo modal con 4 pestañas conmutables con flechas y retorno automático a la cabecera desde <em>Cancelar</em>.</li>
                 <li><strong>♿ Jerarquía de navegación por teclado</strong>: El foco de <code>Tab</code> permanece dentro de la pestaña activa y <kbd>F6</kbd> / <kbd>Esc</kbd> regresan a la cabecera de pestañas; lista completa de atajos en <kbd>F2</kbd>.</li>
-                <li><strong>🩺 Exportar paquete de diagnóstico seguro</strong>: Nueva acción en <em>Preferencias → Registros y Diagnóstico</em> que recopila versiones de motores, configuración y logs recientes sanitizando automáticamente cookies, tokens y contraseñas de proxy.</li>
+                <li><strong>🩺 Exportar paquete de diagnóstico seguro</strong>: Nueva acción en <em>Preferencias → Registros</em> que recopila versiones de motores, configuración y logs recientes sanitizando automáticamente cookies, tokens y contraseñas de proxy.</li>
                 <li><strong>⚡ Optimizaciones de rendimiento</strong>: Localización <em>lock-free</em>, escritura de logs persistente, caché LRU de miniaturas, limpieza resiliente de temporales y comprobación paralela asíncrona de actualizaciones.</li>
                 <li><strong>🌐 Barra de tareas independiente del idioma</strong>: Indicador de progreso y error consistente en español e inglés.</li>
             </ul>

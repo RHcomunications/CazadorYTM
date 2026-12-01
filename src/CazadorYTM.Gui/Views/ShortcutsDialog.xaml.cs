@@ -72,7 +72,8 @@ public partial class ShortcutsDialog : Window
             new("Ctrl + K", loc["ScRadarManageCookies"]),
             new("Ctrl + Shift + L", loc["ScRadarLike"]),
             new("Ctrl + Shift + D", loc["ScRadarDislike"]),
-            new("Ctrl + Shift + A", loc["ScRadarAddToPlaylist"])
+            new("Ctrl + Shift + A", loc["ScRadarAddToPlaylist"]),
+            new("F5", loc["RadarMenuRefresh"])
         };
 
         LstShortcuts.ItemsSource = shortcuts;

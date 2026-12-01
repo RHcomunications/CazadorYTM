@@ -180,8 +180,9 @@
             <h3>🔐 5. Sesión y Cookies de YouTube</h3>
             <ul>
                 <li><strong>Vía 1 — Automática</strong>: extrae las cookies de Chrome, Firefox, Edge, Brave, Opera, Vivaldi o Chromium.</li>
-                <li><strong>Vía 2 — Asistente manual</strong>: pega las cookies en formato Netscape o JSON; se validan los tokens de sesión antes de guardarlas. Incluye enlaces opcionales a la extensión <em>Get cookies.txt LOCALLY</em> para Chrome/Edge y Firefox.</li>
+                <li><strong>Vía 2 — Asistente manual</strong>: pega las cookies en formato Netscape o JSON; al guardar se verifica la validez de la sesión (<code>LOGIN_INFO</code>, <code>SAPISID</code>/<code>__Secure-3PAPISID</code> y expiración). Incluye enlaces opcionales a la extensión <em>Get cookies.txt LOCALLY</em> para Chrome/Edge y Firefox.</li>
                 <li><strong>Vía 3 — Archivos</strong>: importa o exporta <code>cookies.txt</code> / <code>cookies.json</code> para respaldar o migrar tu sesión.</li>
+                <li><strong>Comprobar sesión</strong>: el banner superior muestra el estado real y la cuenta conectada de YouTube Music, con botón manual <em>Comprobar sesión</em> y soporte para modo sin red.</li>
                 <li>El archivo se guarda sin BOM y se repara automáticamente si una versión anterior lo dejó con BOM.</li>
             </ul>
         </div>
@@ -189,7 +190,7 @@
         <div class="card">
             <h3>⚙️ 6. Ventana de Preferencias y Diagnóstico (Ctrl + ,)</h3>
             <ul>
-                <li>Cuadro de diálogo modal con 4 pestañas conmutables con flechas (<em>General</em>, <em>Descargas y Cookies</em>, <em>Herramientas y Mantenimiento</em> y <em>Registros y Diagnóstico</em>).</li>
+                <li>Cuadro de diálogo modal con 4 pestañas conmutables con flechas (<em>Descargas</em>, <em>Red &amp; Apariencia</em>, <em>Herramientas</em> y <em>Registros</em>).</li>
                 <li>Carpeta de descargas, formato, calidad, descargas simultáneas, normalización, SponsorBlock, letras y monitor del portapapeles.</li>
                 <li>Idioma (Español / Inglés), tema y pestaña de inicio.</li>
                 <li>Actualizador con un botón para la aplicación y sus motores (<code>yt-dlp</code>, <code>Deno</code>, <code>FFmpeg</code>).</li>
@@ -262,19 +263,19 @@
 
         <h2>❓ Preguntas Frecuentes</h2>
         <div class="card">
-            <h3>El Radar muestra que no hay sesión conectada</h3>
-            <p>Abre el gestor de cookies (<strong>Ctrl + K</strong>) y vuelve a conectar tu cuenta. Cazador YTM comprueba que el archivo contenga los tokens necesarios (incluido <code>SAPISID</code>); un archivo vacío o incompleto ya no se considera una sesión válida.</p>
+            <h3>El Radar muestra que no hay sesión conectada o que caducó</h3>
+            <p>Abre el gestor de cookies (<strong>Ctrl + K</strong>) y pulsa <strong>Comprobar sesión</strong> o vuelve a conectar tu cuenta. Cazador YTM comprueba que el archivo contenga los tokens obligatorios vigentes (<code>LOGIN_INFO</code> y <code>SAPISID</code> o <code>__Secure-3PAPISID</code>) y valida en vivo la cuenta sin exponer jamás los valores de tus cookies.</p>
 
             <h3>No sé cómo obtener el archivo de cookies</h3>
             <p>Puedes usar la extracción automática desde tu navegador o instalar la extensión opcional <em>Get cookies.txt LOCALLY</em> (enlaces disponibles dentro del gestor de cookies). La extensión es de código abierto y no envía tus datos a ningún servidor.</p>
 
             <h3>Una descarga falló por completo</h3>
-            <p>Comprueba tu conexión y vuelve a intentarlo desde el historial con la opción <strong>Reintentar descarga</strong>. Si el problema continúa, exporta el registro de errores desde la ventana de error y compártelo con soporte.</p>
+            <p>Revisa el mensaje de estado o la notificación del sistema, comprueba tu conexión o renueva tus cookies (<strong>Ctrl + K</strong>) y vuelve a intentarlo desde la pestaña <strong>Descargas</strong>. Si el problema continúa, exporta el registro o el paquete de diagnóstico desde <em>Preferencias → Registros</em> o el menú <em>Ayuda</em>.</p>
         </div>
 
         <h2>🙏 Créditos y Agradecimientos</h2>
         <div class="card">
-            <p><strong><a href="https://github.com/Ed-Fe/KeyTune">KeyTune</a></strong>, de <strong>Eduardo Ferreira (Ed-Fe)</strong>, bajo licencia MIT. Su integración de YouTube Music mediante InnerTube y varias de sus ideas de interfaz sirvieron de referencia para el Radar YTM. Gracias por compartir el código.</p>
+            <p><strong><a href="https://github.com/Ed-Fe/KeyTune">KeyTune</a></strong>, de <strong>Eduardo Ferreira (Ed-Fe)</strong>, bajo licencia MIT. Su integración de YouTube Music mediante InnerTube, el comprobador de sesión y varias de sus ideas de interfaz sirvieron de referencia para el Radar YTM y <code>SessionHealthService</code>. Gracias por compartir el código.</p>
         </div>
 
         <div class="footer">

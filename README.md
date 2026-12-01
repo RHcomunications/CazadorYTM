@@ -75,13 +75,16 @@ Desarrollado por **narayan project's**.
 | <kbd>Ctrl</kbd> + <kbd>3</kbd> | Pestaña **Reproductor** |
 | <kbd>Ctrl</kbd> + <kbd>4</kbd> / <kbd>Ctrl</kbd> + <kbd>R</kbd> | Pestaña **Radar YTM** |
 | <kbd>Ctrl</kbd> + <kbd>W</kbd> | Cerrar la pestaña actual |
-| <kbd>Ctrl</kbd> + <kbd>O</kbd> | Cargar archivo de lista de URLs |
+| <kbd>Ctrl</kbd> + <kbd>O</kbd> | Cargar archivo de lista (`.txt`/`.csv`) o abrir audio local (en Reproductor) |
 | <kbd>Ctrl</kbd> + <kbd>S</kbd> | Abrir carpeta de descargas |
 | <kbd>Ctrl</kbd> + <kbd>,</kbd> | Preferencias y herramientas (ventana modal con pestañas) |
+| <kbd>Alt</kbd> / <kbd>F10</kbd> | Abrir / cerrar barra de menús |
+| <kbd>Shift</kbd> + <kbd>F10</kbd> / <kbd>Tecla Apps</kbd> | Menú contextual en listas y resultados |
 | <kbd>F6</kbd> / <kbd>Esc</kbd> | Volver a la cabecera de pestañas desde el contenido activo |
-| <kbd>Ctrl</kbd> + <kbd>K</kbd> | Gestor de sesión y cookies |
+| <kbd>Ctrl</kbd> + <kbd>K</kbd> | Gestor de sesión y cookies (con botón **Comprobar sesión**) |
 | <kbd>F2</kbd> | Lista completa de atajos |
-| <kbd>Ctrl</kbd> + <kbd>Espacio</kbd> | Reproducir / pausar |
+| <kbd>Ctrl</kbd> + <kbd>Espacio</kbd> / <kbd>MediaPlayPause</kbd> | Reproducir / pausar |
+| <kbd>Inicio</kbd> / <kbd>Fin</kbd> | Ir al inicio / final de la pista (en Reproductor) |
 | <kbd>Ctrl</kbd> + <kbd>L</kbd> | Mostrar / ocultar letras sincronizadas (en Reproductor) |
 | <kbd>Ctrl</kbd> + <kbd>T</kbd> | Ciclar temporizador de apagado (en Reproductor) |
 | <kbd>[</kbd> / <kbd>]</kbd> / <kbd>\</kbd> | Reducir / aumentar / restablecer velocidad (en Reproductor) |
@@ -93,7 +96,14 @@ Desarrollado por **narayan project's**.
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> / <kbd>H</kbd> | Repetir / modo aleatorio |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Detener reproducción |
 
-**En el Radar:** <kbd>Enter</kbd> reproduce, <kbd>→</kbd> abre una lista, <kbd>←</kbd> / <kbd>Retroceso</kbd> vuelve a la lista de listas y <kbd>Ctrl</kbd> + <kbd>D</kbd> envía a descargas.
+**En Biblioteca:** <kbd>Enter</kbd> reproduce, <kbd>Supr</kbd> elimina del historial y <kbd>F5</kbd> actualiza.
+**En el Radar:** <kbd>Enter</kbd> reproduce, <kbd>→</kbd> abre una lista, <kbd>←</kbd> / <kbd>Retroceso</kbd> vuelve a listas, <kbd>F5</kbd> actualiza, <kbd>Ctrl</kbd> + <kbd>D</kbd> envía a descargas y <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> / <kbd>D</kbd> / <kbd>A</kbd> valoran o añaden a lista.
+
+---
+
+## 📦 Descarga Rápida (Usuario Final)
+
+Para usar Cazador YTM **no necesitas instalar .NET ni herramientas externas**: descarga `CazadorYTM-win-x64.zip` desde [GitHub Releases](https://github.com/RHcomunications/CazadorYTM/releases), descomprímelo y ejecuta `CazadorYTM.Gui.exe` (incluye `yt-dlp`, `FFmpeg` y `Deno` llave en mano).
 
 ---
 
