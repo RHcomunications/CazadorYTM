@@ -388,16 +388,10 @@ public static class MetadataService
                     results = results.OrderByDescending(e => MetadataHelpers.Score(e)).ToList();
                 }
 
-                var title = (root.TryGetProperty("title", out var tProp) ? tProp.GetString() : null)
-                    ?? (root.TryGetProperty("album", out var aProp) ? aProp.GetString() : null)
-                    ?? (root.TryGetProperty("playlist_title", out var pltProp) ? pltProp.GetString() : null)
-                    ?? (root.TryGetProperty("playlist", out var plProp) ? plProp.GetString() : null)
-                    ?? "Lista_Descargas";
-
                 return new SearchResult
                 {
                     Type = "playlist",
-                    Title = title,
+                    Title = "Lista_Descargas",
                     Entries = results
                 };
             }

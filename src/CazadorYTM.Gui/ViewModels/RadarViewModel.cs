@@ -415,7 +415,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
 
         var cts = BeginLoad(out var token);
 
-        if (!IsViewingPlaylistDetails)
+        if (!IsViewingPlaylistDetails && SelectedSection == RadarSection.Playlists)
         {
             _cachedPlaylists.Clear();
             _cachedPlaylists.AddRange(AllItems);
@@ -629,6 +629,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
 
     private void InvalidatePlaylistCaches()
     {
+        _cachedPlaylists.Clear();
         _sectionCache.Remove(RadarSection.Playlists);
         _sectionCacheAt.Remove(RadarSection.Playlists);
     }

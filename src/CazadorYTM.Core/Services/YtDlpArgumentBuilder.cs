@@ -95,7 +95,7 @@ public static class YtDlpArgumentBuilder
                 args.AddRange(new[] { "--postprocessor-args", "ExtractAudio:-af loudnorm=I=-14:TP=-1.0:LRA=11" });
             }
         }
-        else if (formatType == "mp4")
+        else if (formatType.Equals("mp4", StringComparison.OrdinalIgnoreCase))
         {
             args.AddRange(new[] { "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/bestvideo+bestaudio/best/bestaudio/b" });
             args.AddRange(new[] { "--merge-output-format", "mp4" });

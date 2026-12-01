@@ -168,11 +168,19 @@ public static class RadarService
                         var id = el.TryGetProperty("id", out var idProp) ? idProp.GetString() ?? "" : "";
                         var uploader = el.TryGetProperty("uploader", out var uProp) ? uProp.GetString() : null;
                         var url = el.TryGetProperty("url", out var urlProp) ? urlProp.GetString() : null;
-                        var dur = el.TryGetProperty("duration", out var dProp) && dProp.TryGetInt32(out var dVal) ? (int?)dVal : null;
+                        int? dur = null;
+                        if (el.TryGetProperty("duration", out var dProp))
+                        {
+                            if (dProp.TryGetInt32(out var dInt)) dur = dInt;
+                            else if (dProp.TryGetDouble(out var dDbl) && dDbl >= 0) dur = (int)Math.Round(dDbl);
+                        }
 
+                        var isPlaylist = section is RadarSection.Playlists or RadarSection.Albums or RadarSection.Artists;
                         if (string.IsNullOrEmpty(url) && !string.IsNullOrEmpty(id))
                         {
-                            url = $"https://music.youtube.com/watch?v={id}";
+                            url = isPlaylist
+                                ? $"https://music.youtube.com/playlist?list={id}"
+                                : $"https://music.youtube.com/watch?v={id}";
                         }
 
                         if (!string.IsNullOrWhiteSpace(title))
@@ -311,7 +319,12 @@ public static class RadarService
                         var uploader = el.TryGetProperty("uploader", out var uProp) ? uProp.GetString() :
                                       (el.TryGetProperty("channel", out var cProp) ? cProp.GetString() : null);
                         var url = el.TryGetProperty("url", out var urlProp) ? urlProp.GetString() : null;
-                        var dur = el.TryGetProperty("duration", out var dProp) && dProp.TryGetInt32(out var dVal) ? (int?)dVal : null;
+                        int? dur = null;
+                        if (el.TryGetProperty("duration", out var dProp))
+                        {
+                            if (dProp.TryGetInt32(out var dInt)) dur = dInt;
+                            else if (dProp.TryGetDouble(out var dDbl) && dDbl >= 0) dur = (int)Math.Round(dDbl);
+                        }
 
                         if (string.IsNullOrEmpty(url) && !string.IsNullOrEmpty(id))
                         {

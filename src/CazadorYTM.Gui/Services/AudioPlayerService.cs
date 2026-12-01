@@ -156,7 +156,12 @@ public class AudioPlayerService : IAudioPlayerService
         _mediaPlayer.MediaFailed += async (s, e) =>
         {
             var failedPath = CurrentFilePath;
-            var ct = _playCts?.Token ?? CancellationToken.None;
+            var playCts = _playCts;
+            if (failedPath == null || playCts == null || playCts.IsCancellationRequested)
+            {
+                return;
+            }
+            var ct = playCts.Token;
             try
             {
                 if (failedPath != null && !_isFallbackAttempt && !ct.IsCancellationRequested)
@@ -224,14 +229,18 @@ public class AudioPlayerService : IAudioPlayerService
 
     public void SetQueue(IEnumerable<string> tracks, int startIndex = 0)
     {
+        var sourceList = tracks.ToList();
+        var startTrack = (startIndex >= 0 && startIndex < sourceList.Count) ? sourceList[startIndex] : null;
+
         _queue.Clear();
         _shuffleHistory.Clear();
         _shufflePlayed.Clear();
-        _queue.AddRange(tracks.Where(t => File.Exists(t) || Helpers.IsUrl(t)));
+        _queue.AddRange(sourceList.Where(t => File.Exists(t) || Helpers.IsUrl(t)));
 
         if (_queue.Count > 0)
         {
-            var idx = Math.Clamp(startIndex, 0, _queue.Count - 1);
+            var remapped = startTrack != null ? _queue.IndexOf(startTrack) : -1;
+            var idx = remapped >= 0 ? remapped : Math.Clamp(startIndex, 0, _queue.Count - 1);
             _shufflePlayed.Add(idx);
             PlayTrackAtIndex(idx);
         }
@@ -248,6 +257,8 @@ public class AudioPlayerService : IAudioPlayerService
         var currentTrack = (currentIndex >= 0 && currentIndex < sourceList.Count) ? sourceList[currentIndex] : null;
 
         _queue.Clear();
+        _shuffleHistory.Clear();
+        _shufflePlayed.Clear();
         _queue.AddRange(sourceList.Where(t => Helpers.IsUrl(t) || (Path.IsPathRooted(t) && File.Exists(t))));
 
         if (_queue.Count > 0)
@@ -256,6 +267,7 @@ public class AudioPlayerService : IAudioPlayerService
             CurrentQueueIndex = remappedIndex >= 0
                 ? remappedIndex
                 : Math.Clamp(currentIndex, 0, _queue.Count - 1);
+            _shufflePlayed.Add(CurrentQueueIndex);
             StateChanged?.Invoke();
         }
         else
