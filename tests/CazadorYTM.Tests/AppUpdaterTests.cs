@@ -57,7 +57,59 @@ public class AppUpdaterTests
         var tempRoot = "C:\\Temp\\CazadorYTM_Update";
         var script = AppUpdaterService.GenerateUpdateBatchScript(src, dst, tempRoot);
 
-        Assert.Contains("rd /s /q \\\"C:\\Temp\\CazadorYTM_Update\\\"", script);
+        Assert.Contains("rd /s /q \"C:\\Temp\\CazadorYTM_Update\"", script);
+        Assert.DoesNotContain("rd /s /q \\\"", script);
+    }
+
+    [Fact]
+    public void GenerateUpdateBatchScript_ExecutesCleanlyWithAccentsAndSpacesAndNoBom()
+    {
+        if (!System.OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var root = System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(),
+            $"CazadorYTM Actualización Músicá {System.Guid.NewGuid():N}");
+        var src = System.IO.Path.Combine(root, "origen canción");
+        var dst = System.IO.Path.Combine(root, "destino música");
+        System.IO.Directory.CreateDirectory(src);
+        System.IO.Directory.CreateDirectory(dst);
+
+        try
+        {
+            System.IO.File.WriteAllText(System.IO.Path.Combine(src, "nuevo_archivo.txt"), "actualizado-ok");
+            var script = AppUpdaterService.GenerateUpdateBatchScript(src, dst, tempRoot: null);
+            var batPath = System.IO.Path.Combine(root, "apply_update.bat");
+            System.IO.File.WriteAllText(batPath, script, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+            var bytes = System.IO.File.ReadAllBytes(batPath);
+            Assert.False(bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF);
+
+            var psi = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = $"/s /c \"\"{batPath}\"\"",
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                WorkingDirectory = root
+            };
+
+            using var proc = System.Diagnostics.Process.Start(psi)!;
+            var stdout = proc.StandardOutput.ReadToEnd();
+            var stderr = proc.StandardError.ReadToEnd();
+            Assert.True(proc.WaitForExit(15000));
+            Assert.True(proc.ExitCode == 0, $"ExitCode={proc.ExitCode}; stdout={stdout}; stderr={stderr}");
+            Assert.True(System.IO.File.Exists(System.IO.Path.Combine(dst, "nuevo_archivo.txt")));
+            Assert.Equal("actualizado-ok", System.IO.File.ReadAllText(System.IO.Path.Combine(dst, "nuevo_archivo.txt")));
+        }
+        finally
+        {
+            try { if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true); } catch { }
+        }
     }
 
     [Fact]

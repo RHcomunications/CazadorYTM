@@ -27,9 +27,8 @@ public static class BinaryUpdateHelpers
                     try { File.Delete(oldPath); }
                     catch { }
                 }
-                try { File.Move(targetPath, oldPath); }
-                catch { }
-                File.Move(sourcePath, targetPath);
+                File.Move(targetPath, oldPath, overwrite: true);
+                File.Move(sourcePath, targetPath, overwrite: true);
             }
         }
         else

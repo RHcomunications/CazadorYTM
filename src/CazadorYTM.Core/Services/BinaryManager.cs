@@ -151,9 +151,10 @@ public static class BinaryManager
             Path.Combine(resolvedBase, "internal")
         };
 
-        if (IsWindows && Path.GetFileName(resolvedBase) == "internal")
+        var trimmedBase = Path.TrimEndingDirectorySeparator(resolvedBase);
+        if (IsWindows && Path.GetFileName(trimmedBase).Equals("internal", StringComparison.OrdinalIgnoreCase))
         {
-            searchDirs.Add(Path.GetDirectoryName(resolvedBase) ?? string.Empty);
+            searchDirs.Add(Path.GetDirectoryName(trimmedBase) ?? string.Empty);
         }
 
         var exeName = IsWindows ? $"{baseName}.exe" : baseName;

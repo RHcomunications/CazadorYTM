@@ -201,11 +201,9 @@ public static class AppUpdaterService
                 "La actualización no incluye un checksum SHA-256 verificable y no se aplicará.");
         }
 
-        var tempRoot = Path.Combine(Path.GetTempPath(), "CazadorYTM_Update");
-        if (Directory.Exists(tempRoot))
-        {
-            try { Directory.Delete(tempRoot, true); } catch { }
-        }
+        EnsureDirectoryWritable(targetBaseDir);
+
+        var tempRoot = Path.Combine(Path.GetTempPath(), $"CazadorYTM_Update_{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempRoot);
 
         var tempZip = Path.Combine(tempRoot, "update_package.zip");
@@ -292,20 +290,39 @@ public static class AppUpdaterService
 
         var batPath = Path.Combine(tempRoot, "apply_update.bat");
         var batContent = GenerateUpdateBatchScript(actualSourceDir, targetBaseDir, tempRoot);
-        File.WriteAllText(batPath, batContent, Encoding.GetEncoding(65001));
+        File.WriteAllText(batPath, batContent, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
         statusCallback?.Invoke("Reiniciando Cazador YTM para completar la actualización...");
 
         var psi = new ProcessStartInfo
         {
             FileName = "cmd.exe",
-            Arguments = $"/c \"{batPath}\"",
+            Arguments = $"/s /c \"\"{batPath}\"\"",
             CreateNoWindow = true,
             UseShellExecute = false,
             WorkingDirectory = tempRoot
         };
 
         Process.Start(psi);
+    }
+
+    internal static void EnsureDirectoryWritable(string directoryPath)
+    {
+        if (string.IsNullOrWhiteSpace(directoryPath))
+        {
+            throw new ArgumentException("La carpeta de destino no es válida.", nameof(directoryPath));
+        }
+
+        Directory.CreateDirectory(directoryPath);
+        var probeFile = Path.Combine(directoryPath, $".cazador_write_probe_{Guid.NewGuid():N}.tmp");
+        try
+        {
+            File.WriteAllText(probeFile, "ok", new UTF8Encoding(false));
+        }
+        finally
+        {
+            try { if (File.Exists(probeFile)) File.Delete(probeFile); } catch { }
+        }
     }
 
     internal static void ValidateZipArchive(string zipPath, string destinationDir)
@@ -350,7 +367,14 @@ public static class AppUpdaterService
 
     public static string GenerateUpdateBatchScript(string actualSourceDir, string targetBaseDir, string? tempRoot = null)
     {
-        static string EscapeBatchPath(string path) => path.Replace("%", "%%", StringComparison.Ordinal);
+        static string EscapeBatchPath(string path)
+        {
+            if (path.IndexOfAny(new[] { '\r', '\n', '"' }) >= 0)
+            {
+                throw new ArgumentException("La ruta de actualización contiene caracteres no permitidos.", nameof(path));
+            }
+            return path.Replace("%", "%%", StringComparison.Ordinal);
+        }
 
         var safeSourceDir = EscapeBatchPath(actualSourceDir);
         var safeTargetDir = EscapeBatchPath(targetBaseDir);
@@ -387,7 +411,7 @@ public static class AppUpdaterService
         if (!string.IsNullOrEmpty(safeTempRoot))
         {
             batContent.AppendLine("cd /d \"%TEMP%\"");
-            batContent.AppendLine($"start \"\" /b cmd /c \"timeout /t 3 /nobreak >nul & rd /s /q \\\"{safeTempRoot}\\\"\"");
+            batContent.AppendLine($"start \"\" /b cmd /c ping 127.0.0.1 -n 4 ^>nul ^& rd /s /q \"{safeTempRoot}\"");
         }
         batContent.AppendLine("exit /b 0");
         batContent.AppendLine(":UPDATE_FAILED");
@@ -400,14 +424,36 @@ public static class AppUpdaterService
         var cleaned = false;
         try
         {
-            var root = tempPath ?? Path.Combine(Path.GetTempPath(), "CazadorYTM_Update");
-            if (Directory.Exists(root))
+            if (tempPath != null)
             {
-                var age = DateTime.UtcNow - Directory.GetLastWriteTimeUtc(root);
-                if (tempPath != null || age > TimeSpan.FromMinutes(2))
+                if (Directory.Exists(tempPath))
                 {
-                    Directory.Delete(root, true);
+                    Directory.Delete(tempPath, true);
                     cleaned = true;
+                }
+                return cleaned;
+            }
+
+            var tempBase = Path.GetTempPath();
+            var candidates = new List<string> { Path.Combine(tempBase, "CazadorYTM_Update") };
+            try
+            {
+                candidates.AddRange(Directory.GetDirectories(tempBase, "CazadorYTM_Update_*"));
+            }
+            catch { }
+
+            foreach (var root in candidates)
+            {
+                if (!Directory.Exists(root)) continue;
+                var age = DateTime.UtcNow - Directory.GetLastWriteTimeUtc(root);
+                if (age > TimeSpan.FromMinutes(2))
+                {
+                    try
+                    {
+                        Directory.Delete(root, true);
+                        cleaned = true;
+                    }
+                    catch { }
                 }
             }
         }
