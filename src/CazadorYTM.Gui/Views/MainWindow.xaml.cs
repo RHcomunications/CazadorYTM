@@ -28,7 +28,7 @@ public partial class MainWindow : Window
         PreviewKeyUp += MainWindow_PreviewKeyUp;
         MainMenu.LostFocus += MainMenu_LostFocus;
         MainMenu.PreviewKeyDown += MainMenu_PreviewKeyDown;
-        MainMenu.AddHandler(MenuItem.ClickEvent, new RoutedEventHandler((_, _) => HideMenu(restoreFocus: false)));
+        MainMenu.AddHandler(MenuItem.ClickEvent, new RoutedEventHandler((_, _) => HideMenuOnCommand()));
         Deactivated += (_, _) =>
         {
             _altKeyDown = false;
@@ -180,6 +180,23 @@ public partial class MainWindow : Window
                 HideMenu(restoreFocus: false);
             }
         }, DispatcherPriority.Background);
+    }
+
+    private void HideMenuOnCommand()
+    {
+        MainMenu.Visibility = Visibility.Collapsed;
+        var prev = _previousFocus;
+        _previousFocus = null;
+        if (prev != null)
+        {
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (IsActive && Keyboard.FocusedElement == null)
+                {
+                    prev.Focus();
+                }
+            }, DispatcherPriority.Background);
+        }
     }
 
     private void HideMenu(bool restoreFocus = true)

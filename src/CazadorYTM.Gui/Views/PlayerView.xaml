@@ -225,11 +225,9 @@
                            acc:LiveRegion.Announce="{Binding TrackAnnouncement}"
                            Height="1" Width="1" Opacity="0.01" Focusable="False"/>
 
-                <!-- Live Region for polite volume updates during manipulation -->
+                <!-- Volume announcements are routed globally via AccessibilityAnnouncer to prevent double reads -->
                 <TextBlock x:Name="VolumeLiveAnnouncer" 
                            Text="{Binding VolumeAnnouncement}" 
-                           AutomationProperties.LiveSetting="Polite"
-                           acc:LiveRegion.Announce="{Binding VolumeAnnouncement}"
                            Height="1" Width="1" Opacity="0.01" Focusable="False"/>
 
                 <!-- Live Region for polite sleep timer announcements -->
