@@ -10,11 +10,15 @@ using System.Windows.Threading;
 /// </summary>
 public static class ListBoxNavigationHelper
 {
-    public static void FocusListAndItem(ListBox listBox, object? item = null)
+    public static void FocusListAndItem(ListBox listBox, object? item = null, Action? fallbackWhenHidden = null)
     {
         listBox.Dispatcher.InvokeAsync(() =>
         {
-            if (listBox.Visibility != Visibility.Visible) return;
+            if (!listBox.IsVisible)
+            {
+                fallbackWhenHidden?.Invoke();
+                return;
+            }
 
             var target = item ?? listBox.SelectedItem ?? (listBox.Items.Count > 0 ? listBox.Items[0] : null);
             if (target == null)

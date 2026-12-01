@@ -48,19 +48,73 @@ public partial class RadarView : UserControl
         Unsubscribe();
         _subscribedVm = vm;
         vm.RequestOpenCookiesManager += OpenCookiesDialog;
-        vm.RequestFocusItem += FocusListAndItem;
+        vm.RequestFocusItem += OnRequestFocusItem;
     }
 
     private void Unsubscribe()
     {
         if (_subscribedVm == null) return;
         _subscribedVm.RequestOpenCookiesManager -= OpenCookiesDialog;
-        _subscribedVm.RequestFocusItem -= FocusListAndItem;
+        _subscribedVm.RequestFocusItem -= OnRequestFocusItem;
         _subscribedVm = null;
     }
 
+    private void OnRequestFocusItem(RadarItem? item)
+    {
+        if (Keyboard.FocusedElement is MenuItem || Keyboard.FocusedElement is Menu || TxtRadarFilter.IsKeyboardFocusWithin)
+        {
+            return;
+        }
+
+        FocusListAndItem(item);
+    }
+
     public void FocusListAndItem(RadarItem? item = null) =>
-        ListBoxNavigationHelper.FocusListAndItem(ListRadar, item);
+        ListBoxNavigationHelper.FocusListAndItem(ListRadar, item, () => FocusVisibleFallbackControl());
+
+    public UIElement? FocusVisibleFallbackControl()
+    {
+        FrameworkElement[] candidates =
+        {
+            BtnRadarUpdateCookies,
+            BtnRadarConnect,
+            BtnRadarRetryError,
+            BtnRadarRefreshEmpty,
+            TxtRadarFilter
+        };
+
+        foreach (var candidate in candidates)
+        {
+            if (candidate.IsEnabled && candidate.Focusable && IsEffectivelyVisible(candidate))
+            {
+                candidate.Focus();
+                Keyboard.Focus(candidate);
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private bool IsEffectivelyVisible(FrameworkElement element)
+    {
+        if (IsLoaded)
+        {
+            return element.IsVisible;
+        }
+
+        DependencyObject? current = element;
+        while (current != null && !ReferenceEquals(current, this))
+        {
+            if (current is UIElement ui && ui.Visibility != Visibility.Visible)
+            {
+                return false;
+            }
+            current = System.Windows.Media.VisualTreeHelper.GetParent(current) ?? LogicalTreeHelper.GetParent(current);
+        }
+
+        return Visibility == Visibility.Visible;
+    }
 
     private void OpenCookiesDialog()
     {

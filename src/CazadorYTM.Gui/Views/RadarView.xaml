@@ -123,7 +123,7 @@
                     <TextBlock Text="{loc:Loc RadarNoSessionDesc}"
                                TextWrapping="Wrap" TextAlignment="Center" FontSize="13" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" Margin="0,0,0,20"/>
                     <WrapPanel HorizontalAlignment="Center">
-                        <Button Content="{loc:Loc RadarBtnConnect}" Command="{Binding OpenCookiesManagerCommand}"
+                        <Button x:Name="BtnRadarConnect" Content="{loc:Loc RadarBtnConnect}" Command="{Binding OpenCookiesManagerCommand}"
                                 Style="{DynamicResource AccentButtonStyle}" Height="38" Padding="20,0" Margin="0,0,10,8"
                                 AutomationProperties.Name="{loc:Loc RadarBtnConnectHint}"/>
                         <Button Content="{loc:Loc BtnSupportTelegram}" Command="{Binding ContactSupportCommand}"
@@ -142,11 +142,9 @@
                     <TextBlock Text="{loc:Loc RadarSessionExpiredTitle}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,10"/>
                     <TextBlock Text="{loc:Loc RadarSessionExpiredDesc}"
                                TextWrapping="Wrap" TextAlignment="Center" FontSize="13" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" Margin="0,0,0,20"
-                               AutomationProperties.Name="{loc:Loc RadarSessionExpiredDesc}"
-                               AutomationProperties.LiveSetting="Assertive"
-                               acc:LiveRegion.Announce="{loc:Loc RadarSessionExpiredDesc}"/>
+                               AutomationProperties.Name="{loc:Loc RadarSessionExpiredDesc}"/>
                     <WrapPanel HorizontalAlignment="Center">
-                        <Button Content="{loc:Loc RadarBtnUpdateCookies}" Command="{Binding OpenCookiesManagerCommand}"
+                        <Button x:Name="BtnRadarUpdateCookies" Content="{loc:Loc RadarBtnUpdateCookies}" Command="{Binding OpenCookiesManagerCommand}"
                                 Style="{DynamicResource AccentButtonStyle}" Height="38" Padding="20,0" Margin="0,0,10,8"
                                 AutomationProperties.Name="{loc:Loc RadarBtnUpdateCookiesHint}"/>
                         <Button Content="{loc:Loc RadarBtnRetry}" Command="{Binding RefreshCurrentSectionCommand}"
@@ -181,11 +179,9 @@
                     <TextBlock Text="{loc:Loc RadarErrorTitle}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,8"/>
                     <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" TextAlignment="Center" FontSize="12"
                                Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" Margin="0,0,0,16"
-                               AutomationProperties.Name="{Binding ErrorMessage}"
-                               AutomationProperties.LiveSetting="Assertive"
-                               acc:LiveRegion.Announce="{Binding ErrorMessage}"/>
+                               AutomationProperties.Name="{Binding ErrorMessage}"/>
                     <WrapPanel HorizontalAlignment="Center">
-                        <Button Content="{loc:Loc RadarBtnRetry}" Command="{Binding RefreshCurrentSectionCommand}"
+                        <Button x:Name="BtnRadarRetryError" Content="{loc:Loc RadarBtnRetry}" Command="{Binding RefreshCurrentSectionCommand}"
                                 Style="{DynamicResource AccentButtonStyle}" Height="34" Padding="16,0" Margin="0,0,8,6"
                                 AutomationProperties.Name="{loc:Loc RadarBtnRetryHint}"/>
                         <Button Content="{loc:Loc RadarBtnManageCookies}" Command="{Binding OpenCookiesManagerCommand}"
@@ -210,7 +206,7 @@
                     <TextBlock Text="{loc:Loc RadarEmptyListTitle}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,8"/>
                     <TextBlock Text="{loc:Loc RadarEmptyListDesc}"
                                TextWrapping="Wrap" TextAlignment="Center" FontSize="12" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" Margin="0,0,0,16"/>
-                    <Button Content="{loc:Loc BtnRefresh}" Command="{Binding RefreshCurrentSectionCommand}"
+                    <Button x:Name="BtnRadarRefreshEmpty" Content="{loc:Loc BtnRefresh}" Command="{Binding RefreshCurrentSectionCommand}"
                             Height="34" Padding="16,0" HorizontalAlignment="Center"
                             AutomationProperties.Name="{loc:Loc RadarBtnRefreshHint}"/>
                 </StackPanel>

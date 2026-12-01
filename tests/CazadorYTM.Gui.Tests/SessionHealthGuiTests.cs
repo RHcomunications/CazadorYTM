@@ -151,4 +151,33 @@ public class SessionHealthGuiTests : IDisposable
         Assert.Single(announcementsExpired);
         Assert.Equal(LocalizationService.Instance["SessionStatusExpired"], announcementsExpired[0]);
     }
+
+    [Fact]
+    public void RadarView_FocusVisibleFallbackControl_FocusesActiveCardButtonWhenListHidden()
+    {
+        var (cfgNoSession, _, _) = CreateConfigWithCookies(null, browser: "Ninguno");
+        WpfTestHost.Run(() =>
+        {
+            using var vm = new RadarViewModel(cfgNoSession, checkSessionConnected: () => false);
+            var view = new CazadorYTM.Gui.Views.RadarView { DataContext = vm };
+            view.Measure(new System.Windows.Size(800, 600));
+            view.Arrange(new System.Windows.Rect(0, 0, 800, 600));
+            view.UpdateLayout();
+
+            // No session -> BtnRadarConnect
+            vm.HasSessionConnected = false;
+            vm.IsSessionExpired = false;
+            view.UpdateLayout();
+            var focusedNoSession = view.FocusVisibleFallbackControl() as System.Windows.FrameworkElement;
+            Assert.NotNull(focusedNoSession);
+            Assert.Equal("BtnRadarConnect", focusedNoSession!.Name);
+
+            // Expired session -> BtnRadarUpdateCookies
+            vm.IsSessionExpired = true;
+            view.UpdateLayout();
+            var focusedExpired = view.FocusVisibleFallbackControl() as System.Windows.FrameworkElement;
+            Assert.NotNull(focusedExpired);
+            Assert.Equal("BtnRadarUpdateCookies", focusedExpired!.Name);
+        });
+    }
 }
