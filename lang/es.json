@@ -631,5 +631,10 @@
   "SessionStatusConnectedGeneric": "Sesión de YouTube Music conectada.",
   "SessionStatusFileUnreadable": "No se pudo leer el archivo de cookies configurado.",
   "CookiesBtnCheckSession": "Comprobar sesión",
-  "CookiesBtnCheckSessionHint": "Comprobar ahora si la sesión de YouTube Music está activa y mostrar la cuenta conectada"
+  "CookiesBtnCheckSessionHint": "Comprobar ahora si la sesión de YouTube Music está activa y mostrar la cuenta conectada",
+  "PlayerShuffleOn": "Modo aleatorio: Activado",
+  "PlayerShuffleOff": "Modo aleatorio: Desactivado",
+  "PlayerStatusPlaying": "Reproduciendo",
+  "PlayerStatusPaused": "En pausa",
+  "PlayerStatusStopped": "Reproducción detenida"
 }

@@ -156,6 +156,7 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         _player.Volume = _volume;
         UpdateVolumeTexts(_volume);
         UpdateRepeatModeText(_repeatMode);
+        UpdateShuffleModeText(_isShuffle);
         UpdatePositionTexts(TimeSpan.Zero, TimeSpan.Zero);
         UpdateSleepTimerText();
 
@@ -172,6 +173,7 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
     {
         UpdateVolumeTexts(Volume);
         UpdateRepeatModeText(RepeatMode);
+        UpdateShuffleModeText(IsShuffle);
         UpdateQueueStatusText();
         UpdatePositionTexts(TimeSpan.FromSeconds(PositionSeconds), TimeSpan.FromSeconds(DurationSeconds));
         UpdateSleepTimerText();
@@ -358,16 +360,42 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         }
     }
 
+    [ObservableProperty]
+    private string _shuffleModeText = string.Empty;
+
+    public Action<string>? AnnounceOverride { get; set; }
+
+    private void AnnounceAction(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        if (AnnounceOverride != null)
+        {
+            AnnounceOverride(text);
+        }
+        else
+        {
+            Accessibility.AccessibilityAnnouncer.Announce(text);
+        }
+    }
+
+    private void UpdateShuffleModeText(bool isShuffle)
+    {
+        var loc = LocalizationService.Instance;
+        ShuffleModeText = isShuffle ? loc["PlayerShuffleOn"] : loc["PlayerShuffleOff"];
+    }
+
     [RelayCommand]
     public void VolumeUp()
     {
         Volume = Math.Clamp(Math.Round(Volume + 0.05, 2), 0.0, 1.0);
+        AnnounceAction(AccessibleVolumeText);
     }
 
     [RelayCommand]
     public void VolumeDown()
     {
         Volume = Math.Clamp(Math.Round(Volume - 0.05, 2), 0.0, 1.0);
+        AnnounceAction(AccessibleVolumeText);
     }
 
     [RelayCommand]
@@ -382,12 +410,14 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         {
             Volume = _previousVolume > 0.001 ? _previousVolume : 0.5;
         }
+        AnnounceAction(AccessibleVolumeText);
     }
 
     [RelayCommand]
     public void MaxVolume()
     {
         Volume = 1.0;
+        AnnounceAction(AccessibleVolumeText);
     }
 
     [RelayCommand]
@@ -397,6 +427,7 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         {
             var newPos = Math.Clamp(PositionSeconds + delta, 0.0, DurationSeconds);
             Seek(newPos);
+            AnnounceAction(AccessiblePositionText);
         }
     }
 
@@ -404,13 +435,17 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
     public void SeekToStart()
     {
         Seek(0.0);
+        AnnounceAction(AccessiblePositionText);
     }
 
     [RelayCommand]
     public void SeekToEnd()
     {
         if (DurationSeconds > 0)
+        {
             Seek(DurationSeconds);
+            AnnounceAction(AccessiblePositionText);
+        }
     }
 
     [RelayCommand]
@@ -430,9 +465,15 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         if (_player.IsPlaying)
         {
             if (_player.IsPaused)
+            {
                 _player.Resume();
+                AnnounceAction(LocalizationService.Instance["PlayerStatusPlaying"]);
+            }
             else
+            {
                 _player.Pause();
+                AnnounceAction(LocalizationService.Instance["PlayerStatusPaused"]);
+            }
         }
     }
 
@@ -443,6 +484,7 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         CurrentPositionText = "00:00";
         PositionSeconds = 0;
         AccessiblePositionText = string.Format(LocalizationService.Instance.Get("PlayerPositionStatus", "Posición: {0} de {1}"), "00:00", DurationText);
+        AnnounceAction(LocalizationService.Instance["PlayerStatusStopped"]);
     }
 
     [RelayCommand]
@@ -470,6 +512,8 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
     {
         _player.IsShuffle = !_player.IsShuffle;
         IsShuffle = _player.IsShuffle;
+        UpdateShuffleModeText(IsShuffle);
+        AnnounceAction(ShuffleModeText);
     }
 
     [RelayCommand]
@@ -483,6 +527,7 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         };
         RepeatMode = _player.RepeatMode;
         UpdateRepeatModeText(RepeatMode);
+        AnnounceAction(RepeatModeText);
     }
 
     public void PlayTrack(string filePath)
@@ -652,18 +697,21 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
     public void SpeedUp()
     {
         SpeedRatio = Math.Clamp(Math.Round(SpeedRatio + 0.25, 2), 0.75, 2.0);
+        AnnounceAction(AccessibleSpeedText);
     }
 
     [RelayCommand]
     public void SpeedDown()
     {
         SpeedRatio = Math.Clamp(Math.Round(SpeedRatio - 0.25, 2), 0.75, 2.0);
+        AnnounceAction(AccessibleSpeedText);
     }
 
     [RelayCommand]
     public void ResetSpeed()
     {
         SpeedRatio = 1.0;
+        AnnounceAction(AccessibleSpeedText);
     }
 
     [RelayCommand]
@@ -675,6 +723,7 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         else if (SpeedRatio < 1.75) SpeedRatio = 1.75;
         else if (SpeedRatio < 2.0) SpeedRatio = 2.0;
         else SpeedRatio = 0.75;
+        AnnounceAction(AccessibleSpeedText);
     }
 
     // ==========================================

@@ -180,4 +180,45 @@ public class SessionHealthGuiTests : IDisposable
             Assert.Equal("BtnRadarUpdateCookies", focusedExpired!.Name);
         });
     }
+
+    [Fact]
+    public void PlayerViewModel_ShortcutsExposeShuffleStateAndAnnounceGlobally()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var prevRepeat = AudioPlayerService.Instance.RepeatMode;
+            var prevShuffle = AudioPlayerService.Instance.IsShuffle;
+            var prevSpeed = AudioPlayerService.Instance.SpeedRatio;
+            var prevVol = AudioPlayerService.Instance.Volume;
+            try
+            {
+                AudioPlayerService.Instance.IsShuffle = false;
+                var announcements = new List<string>();
+                using var vm = new PlayerViewModel { AnnounceOverride = msg => announcements.Add(msg) };
+
+                vm.ToggleShuffle();
+                Assert.Equal(vm.ShuffleModeText, announcements[^1]);
+                Assert.Contains(LocalizationService.Instance["PlayerShuffleOn"], vm.ShuffleModeText);
+
+                vm.ToggleShuffle();
+                Assert.Contains(LocalizationService.Instance["PlayerShuffleOff"], vm.ShuffleModeText);
+
+                vm.ToggleRepeat();
+                Assert.Equal(vm.RepeatModeText, announcements[^1]);
+
+                vm.SpeedUp();
+                Assert.Equal(vm.AccessibleSpeedText, announcements[^1]);
+
+                vm.VolumeUp();
+                Assert.Equal(vm.AccessibleVolumeText, announcements[^1]);
+            }
+            finally
+            {
+                AudioPlayerService.Instance.RepeatMode = prevRepeat;
+                AudioPlayerService.Instance.IsShuffle = prevShuffle;
+                AudioPlayerService.Instance.SpeedRatio = prevSpeed;
+                AudioPlayerService.Instance.Volume = prevVol;
+            }
+        });
+    }
 }

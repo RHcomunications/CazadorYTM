@@ -81,9 +81,9 @@
                     <!-- Playback Controls (Shuffle, Prev, Play/Pause, Next, Repeat) -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
                         <!-- Shuffle -->
-                        <Button Content="🔀" Command="{Binding ToggleShuffleCommand}" Width="44" Height="40" Margin="0,0,6,0"
-                                ToolTip="{loc:Loc PlayerShuffleName}"
-                                AutomationProperties.Name="{loc:Loc PlayerShuffleName}"
+                        <Button x:Name="BtnShuffle" Content="🔀" Command="{Binding ToggleShuffleCommand}" Width="44" Height="40" Margin="0,0,6,0"
+                                ToolTip="{Binding ShuffleModeText}"
+                                AutomationProperties.Name="{Binding ShuffleModeText}"
                                 AutomationProperties.HelpText="{loc:Loc PlayerShuffleHelp}"/>
 
                         <!-- Previous -->
