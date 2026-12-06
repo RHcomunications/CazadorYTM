@@ -532,7 +532,6 @@ public partial class RadarViewModel : ObservableObject, IDisposable
                 _ => Format(loc["RadarStatusRatingRemoved"], item.Title)
             };
             HasError = false;
-            NotificationService.Instance.Notify("Radar YTM", StatusText, NotificationType.Success);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -541,7 +540,6 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             StatusText = Format(loc["RadarErrorRating"], ex.Message);
-            NotificationService.Instance.NotifyError("Radar YTM", StatusText);
             LogService.Instance.Error($"Error al valorar pista en Radar: {ex.Message}");
         }
     }
@@ -613,7 +611,6 @@ public partial class RadarViewModel : ObservableObject, IDisposable
             }
 
             HasError = false;
-            NotificationService.Instance.Notify("Radar YTM", StatusText, NotificationType.Success);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -622,7 +619,6 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             StatusText = Format(loc["RadarErrorAddToPlaylist"], ex.Message);
-            NotificationService.Instance.NotifyError("Radar YTM", StatusText);
             LogService.Instance.Error($"Error al añadir a lista en Radar: {ex.Message}");
         }
     }
@@ -713,7 +709,6 @@ public partial class RadarViewModel : ObservableObject, IDisposable
             else
             {
                 StatusText = string.Format(LocalizationService.Instance.Get("RadarStatusNoTracksInPlaylist", "No se encontraron canciones en la lista '{0}'."), playlistItem.Title);
-                NotificationService.Instance.NotifyError("Radar YTM", StatusText);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -800,7 +795,6 @@ public partial class RadarViewModel : ObservableObject, IDisposable
             else
             {
                 StatusText = string.Format(LocalizationService.Instance.Get("RadarStatusCannotGetStream", "No se pudo obtener el stream para {0}."), item.Title);
-                NotificationService.Instance.NotifyError("Radar YTM", StatusText);
             }
         }
         catch (OperationCanceledException)
@@ -810,7 +804,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         {
             if (_disposed || token.IsCancellationRequested) return;
             StatusText = $"Error al obtener stream: {ex.Message}";
-            NotificationService.Instance.NotifyError(LocalizationService.Instance.Get("TitleStreamError", "Error de Stream"), ex.Message);
+            LogService.Instance.Error($"Error al obtener stream en Radar: {ex.Message}");
         }
         finally
         {

@@ -114,10 +114,8 @@
             </StatusBarItem>
             <Separator/>
             <StatusBarItem>
-                <TextBlock Text="{Binding DownloadVM.StatusText}" FontSize="12"
-                           AutomationProperties.Name="{Binding DownloadVM.StatusText}"
-                           AutomationProperties.LiveSetting="Polite"
-                           acc:LiveRegion.Announce="{Binding DownloadVM.StatusText}"/>
+                <TextBlock Text="{Binding DownloadVM.StatusText}" FontSize="12" TextTrimming="CharacterEllipsis"
+                           AutomationProperties.Name="{Binding DownloadVM.StatusText}"/>
             </StatusBarItem>
             <StatusBarItem>
                 <TextBlock x:Name="AppLiveAnnouncer" Width="1" Height="1" Opacity="0.01"

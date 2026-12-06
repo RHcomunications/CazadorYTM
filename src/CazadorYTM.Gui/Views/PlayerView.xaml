@@ -54,6 +54,7 @@
                     <Slider x:Name="SldPosition" Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds, Mode=TwoWay}"
                             TickFrequency="1" IsSnapToTickEnabled="False" HorizontalAlignment="Stretch" Margin="0,0,0,6"
                             SmallChange="5" LargeChange="30"
+                            AutomationProperties.LabeledBy="{Binding ElementName=LblSeek}"
                             AutomationProperties.HelpText="{loc:Loc PlayerSeekHelp}"/>
                     <Grid>
                         <TextBlock Text="{Binding CurrentPositionText}" HorizontalAlignment="Left" FontSize="12" 
@@ -122,6 +123,7 @@
                         <Label x:Name="LblVol" Target="{Binding ElementName=SldVolume}" Content="{loc:Loc VolumeLabel}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                         <Slider x:Name="SldVolume" Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay}" Width="100" VerticalAlignment="Center"
                                 SmallChange="0.05" LargeChange="0.1"
+                                AutomationProperties.LabeledBy="{Binding ElementName=LblVol}"
                                 AutomationProperties.HelpText="{loc:Loc PlayerVolumeHelp}"/>
                     </StackPanel>
                 </Grid>

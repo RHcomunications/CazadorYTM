@@ -265,9 +265,8 @@ public partial class HistoryViewModel : ObservableObject, IDisposable
             return;
         }
 
-        // Iniciar reproducción de la pista seleccionada de inmediato
+        // Iniciar reproducción de la pista seleccionada de inmediato (PlayerViewModel anuncia el cambio de pista globalmente)
         AudioPlayerService.Instance.Play(realPath);
-        NotificationService.Instance.Notify(LocalizationService.Instance["TitlePlayer"], string.Format(LocalizationService.Instance["MsgPlayingTrack"], target.Title), NotificationType.Info);
 
         // Construir la cola completa en segundo plano sin bloquear la interfaz
         FlushPendingFilter();
@@ -342,7 +341,6 @@ public partial class HistoryViewModel : ObservableObject, IDisposable
         }
 
         AudioPlayerService.Instance.SetQueue(allTracks, 0);
-        NotificationService.Instance.Notify(LocalizationService.Instance["TitlePlayer"], string.Format(LocalizationService.Instance["MsgPlayingAllLibrary"], allTracks.Count), NotificationType.Info);
     }
 
     public void PlayAll() => _ = PlayAllAsync();

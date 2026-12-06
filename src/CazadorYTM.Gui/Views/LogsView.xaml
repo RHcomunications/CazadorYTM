@@ -33,7 +33,7 @@
                    Content="{loc:Loc LogsFilterLabel}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
             <ComboBox x:Name="CmbLogFilter" Grid.Column="1" ItemsSource="{Binding FilterOptions}" SelectedItem="{Binding SelectedFilter}"
                       Height="36"
-                      AutomationProperties.Name="{loc:Loc LogsFilterHint}"
+                      AutomationProperties.HelpText="{loc:Loc LogsFilterHint}"
                       AutomationProperties.LabeledBy="{Binding ElementName=LblLogFilter}"/>
 
             <Button Grid.Column="3" Content="{loc:Loc LogsBtnCopy}" Command="{Binding CopyLogsCommand}" 

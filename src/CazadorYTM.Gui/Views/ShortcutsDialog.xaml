@@ -61,7 +61,7 @@
         <DockPanel Grid.Row="2" Margin="0,16,0,0" LastChildFill="False">
             <Button Content="{loc:Loc ScBtnClose}" Width="150" Height="36" DockPanel.Dock="Right" 
                     IsDefault="True" IsCancel="True" Click="OnCloseClicked"
-                    AutomationProperties.Name="{loc:Loc ScBtnCloseHint}"/>
+                    AutomationProperties.HelpText="{loc:Loc ScBtnCloseHint}"/>
         </DockPanel>
     </Grid>
 </Window>

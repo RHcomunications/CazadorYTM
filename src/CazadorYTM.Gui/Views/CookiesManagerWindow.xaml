@@ -78,7 +78,9 @@
 
                         <TextBlock Text="{Binding AutoExtractStatus}" TextWrapping="Wrap" FontSize="12" FontWeight="Medium"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                                   AutomationProperties.Name="{Binding AutoExtractStatus}"/>
+                                   AutomationProperties.Name="{Binding AutoExtractStatus}"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   acc:LiveRegion.Announce="{Binding AutoExtractStatus}"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -139,7 +141,9 @@
 
                         <TextBlock Text="{Binding ManualStatus}" TextWrapping="Wrap" FontSize="12" FontWeight="Medium"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                                   AutomationProperties.Name="{Binding ManualStatus}"/>
+                                   AutomationProperties.Name="{Binding ManualStatus}"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   acc:LiveRegion.Announce="{Binding ManualStatus}"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
