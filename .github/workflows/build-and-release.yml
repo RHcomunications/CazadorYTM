@@ -31,6 +31,37 @@ jobs:
       shell: pwsh
       run: ./scripts/Verify-I18n.ps1
 
+    - name: Validate Release Tag, Versions and Notes
+      if: startsWith(github.ref, 'refs/tags/')
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $tag = "${{ github.ref_name }}"
+        $expectedVer = $tag.TrimStart('v', 'V')
+
+        $notesPath = "docs/releases/$tag.md"
+        if (-not (Test-Path -LiteralPath $notesPath)) {
+          throw "No se encontraron las notas de versión esperadas: $notesPath"
+        }
+
+        $constants = Get-Content -LiteralPath "src/CazadorYTM.Core/Constants.cs" -Raw
+        $coreCsproj = Get-Content -LiteralPath "src/CazadorYTM.Core/CazadorYTM.Core.csproj" -Raw
+        $guiCsproj = Get-Content -LiteralPath "src/CazadorYTM.Gui/CazadorYTM.Gui.csproj" -Raw
+        $manifest = Get-Content -LiteralPath "src/CazadorYTM.Gui/app.manifest" -Raw
+
+        $constVer = [regex]::Match($constants, 'AppVersion\s*=\s*"([^"]+)"').Groups[1].Value
+        $coreVer = [regex]::Match($coreCsproj, '<Version>([^<]+)</Version>').Groups[1].Value
+        $guiVer = [regex]::Match($guiCsproj, '<Version>([^<]+)</Version>').Groups[1].Value
+        $manifestVer = [regex]::Match($manifest, '<assemblyIdentity\s+version="([^"]+)"').Groups[1].Value
+
+        $parts = $expectedVer.Split('.')
+        $expectedManifestVer = if ($parts.Length -eq 3) { "$expectedVer.0" } else { $expectedVer }
+
+        if ($constVer -ne $expectedVer -or $coreVer -ne $expectedVer -or $guiVer -ne $expectedVer -or $manifestVer -ne $expectedManifestVer) {
+          throw "Discrepancia de versión para tag '$tag': Constants=$constVer, Core=$coreVer, Gui=$guiVer, Manifest=$manifestVer (esperado $expectedVer / $expectedManifestVer)"
+        }
+        Write-Host "[OK] Tag $tag validado contra Constants, csproj, app.manifest y $notesPath."
+
     - name: Publish Self-Contained Win-x64
       run: |
         dotnet publish src/CazadorYTM.Gui/CazadorYTM.Gui.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:PublishReadyToRun=true -o publish/
@@ -96,6 +127,16 @@ jobs:
       run: |
         $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath "CazadorYTM-win-x64.zip").Hash.ToLowerInvariant()
         "$hash  CazadorYTM-win-x64.zip" | Set-Content -LiteralPath "CazadorYTM-win-x64.zip.sha256" -Encoding ascii
+
+    - name: Upload Build Artifact (Manual Dispatch)
+      uses: actions/upload-artifact@v4
+      if: github.event_name == 'workflow_dispatch'
+      with:
+        name: CazadorYTM-win-x64
+        path: |
+          CazadorYTM-win-x64.zip
+          CazadorYTM-win-x64.zip.sha256
+        retention-days: 7
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4

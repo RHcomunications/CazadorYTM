@@ -20,9 +20,11 @@ public partial class DownloadFormatDialog : Window
 
         var loc = LocalizationService.Instance;
         HeaderText.Text = loc["DownloadFormatHeader"].Replace("{0}", trackTitle);
+        System.Windows.Automation.AutomationProperties.SetHelpText(this, HeaderText.Text);
         RbDefault.Content = loc["DownloadFormatUseDefault"]
             .Replace("{0}", defaultFormat)
             .Replace("{1}", defaultBitrate);
+        System.Windows.Automation.AutomationProperties.SetHelpText(RbDefault, HeaderText.Text);
 
         CmbFormat.ItemsSource = Constants.FormatsDisplay;
         CmbBitrate.ItemsSource = Constants.Bitrates;

@@ -34,6 +34,7 @@ Write-Host "==================================================" -ForegroundColor
 $constantsFile = Join-Path $repoRoot "src\CazadorYTM.Core\Constants.cs"
 $coreCsproj = Join-Path $repoRoot "src\CazadorYTM.Core\CazadorYTM.Core.csproj"
 $guiCsproj = Join-Path $repoRoot "src\CazadorYTM.Gui\CazadorYTM.Gui.csproj"
+$appManifest = Join-Path $repoRoot "src\CazadorYTM.Gui\app.manifest"
 
 $constantsContent = [System.IO.File]::ReadAllText($constantsFile, [System.Text.Encoding]::UTF8)
 $regexVer = [regex]'public const string AppVersion = "([0-9]+\.[0-9]+(?:\.[0-9]+){0,2})";'
@@ -104,20 +105,40 @@ foreach ($bin in $binaries) {
 }
 
 if ($DryRun) {
-    Write-Host "`n[DryRun] Validando ejecucion de pruebas unitarias en Release..." -ForegroundColor Magenta
+    Write-Host "`n[DryRun] Validando i18n y pruebas unitarias en Release..." -ForegroundColor Magenta
     Push-Location $repoRoot
     try {
+        & (Join-Path $scriptDir "Verify-I18n.ps1")
+        if ($LASTEXITCODE -ne 0) {
+            throw "La verificacion i18n fallo en modo DryRun."
+        }
         dotnet test CazadorYTM.slnx --configuration Release --nologo
         if ($LASTEXITCODE -ne 0) {
             throw "Las pruebas unitarias fallaron en modo DryRun."
         }
-        Write-Host "  [OK] Pruebas unitarias pasaron satisfactoriamente." -ForegroundColor Green
+        Write-Host "  [OK] i18n y pruebas unitarias pasaron satisfactoriamente." -ForegroundColor Green
     }
     finally {
         Pop-Location
     }
     Write-Host "[DryRun] Completado. No se modificaron archivos ni Git." -ForegroundColor Magenta
     exit 0
+}
+
+# Verificar arbol de trabajo limpio y que el tag destino no exista
+Push-Location $repoRoot
+try {
+    $dirtyStatus = git status --porcelain
+    if (-not [string]::IsNullOrWhiteSpace($dirtyStatus)) {
+        throw "El arbol de trabajo tiene cambios sin confirmar. Haz commit o stash antes de ejecutar New-WeeklyRelease.ps1."
+    }
+    $targetTagCheck = git tag -l "v$TargetVersion"
+    if (-not [string]::IsNullOrWhiteSpace($targetTagCheck)) {
+        throw "La etiqueta Git 'v$TargetVersion' ya existe. Elige una version diferente."
+    }
+}
+finally {
+    Pop-Location
 }
 
 # 4. Actualizar version en codigo fuente y proyectos
@@ -136,6 +157,17 @@ $newCoreContent = [System.Text.RegularExpressions.Regex]::Replace($coreContent, 
 $guiContent = [System.IO.File]::ReadAllText($guiCsproj, [System.Text.Encoding]::UTF8)
 $newGuiContent = [System.Text.RegularExpressions.Regex]::Replace($guiContent, '<Version>[^<]+</Version>', "<Version>$TargetVersion</Version>")
 [System.IO.File]::WriteAllText($guiCsproj, $newGuiContent, [System.Text.Encoding]::UTF8)
+
+# Actualizar app.manifest (formato Win32 de 4 segmentos)
+if (Test-Path $appManifest) {
+    $verParts = $TargetVersion.Split('.')
+    $manifestVersion = if ($verParts.Length -eq 3) { "$TargetVersion.0" } else { $TargetVersion }
+    $manifestContent = [System.IO.File]::ReadAllText($appManifest, [System.Text.Encoding]::UTF8)
+    $newManifestContent = [System.Text.RegularExpressions.Regex]::Replace($manifestContent, '<assemblyIdentity\s+version="[^"]+"', "<assemblyIdentity version=`"$manifestVersion`"")
+    $utf8NoBomManifest = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($appManifest, $newManifestContent, $utf8NoBomManifest)
+    Write-Host "  [OK] app.manifest sincronizado a $manifestVersion" -ForegroundColor Gray
+}
 
 # Sincronizar la version visible en la guia incluida en el paquete (README.html)
 $readmeHtmlFile = Join-Path $repoRoot "README.html"
@@ -193,10 +225,15 @@ finally {
 Write-Host "[6/6] Creando commit y etiqueta Git v$TargetVersion..." -ForegroundColor Yellow
 Push-Location $repoRoot
 try {
-    git add src/CazadorYTM.Core/Constants.cs src/CazadorYTM.Core/CazadorYTM.Core.csproj src/CazadorYTM.Gui/CazadorYTM.Gui.csproj docs/releases/ README.html
+    git add src/CazadorYTM.Core/Constants.cs src/CazadorYTM.Core/CazadorYTM.Core.csproj src/CazadorYTM.Gui/CazadorYTM.Gui.csproj src/CazadorYTM.Gui/app.manifest docs/releases/ README.html CHANGELOG.html
     if ($LASTEXITCODE -ne 0) { throw "git add fallo." }
-    git commit -m "chore: bump version to v$TargetVersion"
-    if ($LASTEXITCODE -ne 0) { throw "git commit fallo." }
+    $stagedDiff = git diff --cached --name-only
+    if (-not [string]::IsNullOrWhiteSpace($stagedDiff)) {
+        git commit -m "chore: bump version to v$TargetVersion"
+        if ($LASTEXITCODE -ne 0) { throw "git commit fallo." }
+    } else {
+        Write-Host "  [INFO] Las versiones ya estaban sincronizadas; no se requirio commit adicional." -ForegroundColor Gray
+    }
     git tag "v$TargetVersion"
     if ($LASTEXITCODE -ne 0) { throw "git tag fallo." }
     Write-Host "  [OK] Commit y Tag v$TargetVersion creados localmente." -ForegroundColor Green

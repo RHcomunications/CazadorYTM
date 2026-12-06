@@ -43,6 +43,7 @@ Write-Host "`n[2/5] Comprobando coherencia de version en el proyecto..." -Foregr
 $constantsFile = Join-Path $repoRoot "src\CazadorYTM.Core\Constants.cs"
 $coreCsproj = Join-Path $repoRoot "src\CazadorYTM.Core\CazadorYTM.Core.csproj"
 $guiCsproj = Join-Path $repoRoot "src\CazadorYTM.Gui\CazadorYTM.Gui.csproj"
+$appManifest = Join-Path $repoRoot "src\CazadorYTM.Gui\app.manifest"
 
 $constantsContent = [System.IO.File]::ReadAllText($constantsFile, [System.Text.Encoding]::UTF8)
 $regexVer = [regex]'public const string AppVersion = "([0-9]+\.[0-9]+(?:\.[0-9]+){0,2})";'
@@ -51,16 +52,20 @@ $appVersion = if ($matchVer.Success) { $matchVer.Groups[1].Value } else { "DESCO
 
 $coreContent = [System.IO.File]::ReadAllText($coreCsproj, [System.Text.Encoding]::UTF8)
 $guiContent = [System.IO.File]::ReadAllText($guiCsproj, [System.Text.Encoding]::UTF8)
+$manifestContent = if (Test-Path $appManifest) { [System.IO.File]::ReadAllText($appManifest, [System.Text.Encoding]::UTF8) } else { "" }
 $coreVerMatch = [regex]::Match($coreContent, '<Version>([^<]+)</Version>')
 $guiVerMatch = [regex]::Match($guiContent, '<Version>([^<]+)</Version>')
+$manifestVerMatch = [regex]::Match($manifestContent, '<assemblyIdentity\s+version="([^"]+)"')
 
 $coreVer = if ($coreVerMatch.Success) { $coreVerMatch.Groups[1].Value } else { "N/A" }
 $guiVer = if ($guiVerMatch.Success) { $guiVerMatch.Groups[1].Value } else { "N/A" }
+$manifestVer = if ($manifestVerMatch.Success) { $manifestVerMatch.Groups[1].Value } else { "N/A" }
+$expectedManifestVer = if ($appVersion.Split('.').Length -eq 3) { "$appVersion.0" } else { $appVersion }
 
-if ($appVersion -eq $coreVer -and $appVersion -eq $guiVer) {
-    Write-Host "  [OK] Versión sincronizada en Core y GUI: v$appVersion" -ForegroundColor Green
+if ($appVersion -eq $coreVer -and $appVersion -eq $guiVer -and $manifestVer -eq $expectedManifestVer) {
+    Write-Host "  [OK] Versión sincronizada en Core, GUI y app.manifest: v$appVersion" -ForegroundColor Green
 } else {
-    Write-Host "  [FALLO] Discrepancia de versión: Constants=$appVersion, Core=$coreVer, Gui=$guiVer" -ForegroundColor Red
+    Write-Host "  [FALLO] Discrepancia de versión: Constants=$appVersion, Core=$coreVer, Gui=$guiVer, Manifest=$manifestVer (esperado $expectedManifestVer)" -ForegroundColor Red
     $allOk = $false
 }
 

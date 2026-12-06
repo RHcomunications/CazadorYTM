@@ -37,27 +37,27 @@
                              IsChecked="{Binding SelectedSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:RadarSection.History}}"
                              GroupName="RadarSec" Height="32" Margin="0,0,12,6" FontWeight="SemiBold"
                              PreviewKeyDown="Category_PreviewKeyDown"
-                             AutomationProperties.Name="{loc:Loc RadarCatHistoryHint}"/>
+                             AutomationProperties.HelpText="{loc:Loc RadarCatHistoryHint}"/>
                 <RadioButton x:Name="RbLiked" Content="{loc:Loc RadarCatLiked}"
                              IsChecked="{Binding SelectedSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:RadarSection.LikedSongs}}"
                              GroupName="RadarSec" Height="32" Margin="0,0,12,6" FontWeight="SemiBold"
                              PreviewKeyDown="Category_PreviewKeyDown"
-                             AutomationProperties.Name="{loc:Loc RadarCatLikedHint}"/>
+                             AutomationProperties.HelpText="{loc:Loc RadarCatLikedHint}"/>
                 <RadioButton x:Name="RbPlaylists" Content="{loc:Loc RadarCatPlaylists}"
                              IsChecked="{Binding SelectedSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:RadarSection.Playlists}}"
                              GroupName="RadarSec" Height="32" Margin="0,0,12,6" FontWeight="SemiBold"
                              PreviewKeyDown="Category_PreviewKeyDown"
-                             AutomationProperties.Name="{loc:Loc RadarCatPlaylistsHint}"/>
+                             AutomationProperties.HelpText="{loc:Loc RadarCatPlaylistsHint}"/>
                 <RadioButton x:Name="RbAlbums" Content="{loc:Loc RadarCatAlbums}"
                              IsChecked="{Binding SelectedSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:RadarSection.Albums}}"
                              GroupName="RadarSec" Height="32" Margin="0,0,12,6" FontWeight="SemiBold"
                              PreviewKeyDown="Category_PreviewKeyDown"
-                             AutomationProperties.Name="{loc:Loc RadarCatAlbumsHint}"/>
+                             AutomationProperties.HelpText="{loc:Loc RadarCatAlbumsHint}"/>
                 <RadioButton x:Name="RbArtists" Content="{loc:Loc RadarCatArtists}"
                              IsChecked="{Binding SelectedSection, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter={x:Static models:RadarSection.Artists}}"
                              GroupName="RadarSec" Height="32" Margin="0,0,12,6" FontWeight="SemiBold"
                              PreviewKeyDown="Category_PreviewKeyDown"
-                             AutomationProperties.Name="{loc:Loc RadarCatArtistsHint}"/>
+                             AutomationProperties.HelpText="{loc:Loc RadarCatArtistsHint}"/>
             </WrapPanel>
 
             <!-- Breadcrumb Navigation Bar (when inspecting playlist tracks) -->
@@ -66,7 +66,7 @@
                 <Button Content="{loc:Loc RadarBackToPlaylists}"
                         Command="{Binding BackToPlaylistsCommand}"
                         Height="32" Padding="12,0" Margin="0,0,12,0"
-                        AutomationProperties.Name="{loc:Loc RadarBackToPlaylistsHint}"/>
+                        AutomationProperties.HelpText="{loc:Loc RadarBackToPlaylistsHint}"/>
                 <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
                            Text="{loc:Loc RadarPlaylistLabel}"/>
                 <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Margin="4,0,0,0"
@@ -77,10 +77,10 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="{loc:Loc BtnRefresh}" Command="{Binding RefreshCurrentSectionCommand}"
                         Height="32" Padding="12,0" Margin="0,0,8,0"
-                        AutomationProperties.Name="{loc:Loc RadarBtnRefreshHint}"/>
+                        AutomationProperties.HelpText="{loc:Loc RadarBtnRefreshHint}"/>
                 <Button Content="{loc:Loc RadarBtnSession}" Command="{Binding OpenCookiesManagerCommand}"
                         Height="32" Padding="12,0"
-                        AutomationProperties.Name="{loc:Loc RadarBtnSessionHint}"/>
+                        AutomationProperties.HelpText="{loc:Loc RadarBtnSessionHint}"/>
             </StackPanel>
         </Grid>
 
@@ -367,22 +367,22 @@
                         Visibility="{Binding HasSessionConnected, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <Button Content="{loc:Loc RadarBtnOpenPlaylist}" Command="{Binding OpenPlaylistCommand}"
                         Height="34" Margin="0,0,8,0" Padding="14,0"
-                        AutomationProperties.Name="{loc:Loc RadarBtnOpenPlaylistHint}"/>
+                        AutomationProperties.HelpText="{loc:Loc RadarBtnOpenPlaylistHint}"/>
                 <Button Content="{loc:Loc BtnPlay}" Command="{Binding PlayItemCommand}"
                         Height="34" Margin="0,0,8,0" Padding="16,0"
-                        AutomationProperties.Name="{loc:Loc RadarBtnPlayHint}"/>
+                        AutomationProperties.HelpText="{loc:Loc RadarBtnPlayHint}"/>
                 <Button Content="{loc:Loc RadarBtnLike}" Command="{Binding LikeSelectedCommand}"
                         Height="34" Margin="0,0,8,0" Padding="12,0"
-                        AutomationProperties.Name="{loc:Loc RadarBtnLikeHint}"/>
+                        AutomationProperties.HelpText="{loc:Loc RadarBtnLikeHint}"/>
                 <Button Content="{loc:Loc RadarBtnDislike}" Command="{Binding DislikeSelectedCommand}"
                         Height="34" Margin="0,0,8,0" Padding="12,0"
-                        AutomationProperties.Name="{loc:Loc RadarBtnDislikeHint}"/>
+                        AutomationProperties.HelpText="{loc:Loc RadarBtnDislikeHint}"/>
                 <Button Content="{loc:Loc RadarBtnAddToPlaylist}" Command="{Binding AddToPlaylistCommand}"
                         Height="34" Margin="0,0,8,0" Padding="12,0"
-                        AutomationProperties.Name="{loc:Loc RadarBtnAddToPlaylistHint}"/>
+                        AutomationProperties.HelpText="{loc:Loc RadarBtnAddToPlaylistHint}"/>
                 <Button Content="{loc:Loc RadarBtnDownloadTrack}" Command="{Binding SendToDownloadCommand}"
                         Height="34" Padding="16,0"
-                        AutomationProperties.Name="{loc:Loc RadarBtnDownloadTrackHint}"/>
+                        AutomationProperties.HelpText="{loc:Loc RadarBtnDownloadTrackHint}"/>
             </StackPanel>
         </Grid>
     </Grid>

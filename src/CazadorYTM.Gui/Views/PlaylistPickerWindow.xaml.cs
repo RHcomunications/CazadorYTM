@@ -16,8 +16,17 @@ public partial class PlaylistPickerWindow : Window
 
         HeaderText.Text = LocalizationService.Instance["AddToPlaylistHeader"]
             .Replace("{0}", trackTitle);
+        System.Windows.Automation.AutomationProperties.SetHelpText(this, HeaderText.Text);
+
         LstPlaylists.ItemsSource = playlists;
-        EmptyText.Visibility = playlists.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var hasPlaylists = playlists.Count > 0;
+        EmptyText.Visibility = hasPlaylists ? Visibility.Collapsed : Visibility.Visible;
+        LstPlaylists.IsTabStop = hasPlaylists;
+        LstPlaylists.Focusable = hasPlaylists;
+        if (hasPlaylists)
+        {
+            System.Windows.Automation.AutomationProperties.SetHelpText(LstPlaylists, HeaderText.Text);
+        }
 
         UpdateButtons();
         Loaded += OnLoaded;

@@ -45,7 +45,7 @@
                             AutomationProperties.HelpText="{loc:Loc CookiesBtnCheckSessionHint}"/>
                     <Button Content="{loc:Loc OpenFolder}" Command="{Binding OpenCookiesFolderCommand}"
                             Height="28" Padding="10,0" VerticalAlignment="Center"
-                            AutomationProperties.Name="{loc:Loc CookiesBtnOpenFolderHint}"/>
+                            AutomationProperties.HelpText="{loc:Loc CookiesBtnOpenFolderHint}"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -71,7 +71,7 @@
                         <Button Content="{loc:Loc CookiesBtnExtract}" Command="{Binding ExtractFromBrowserCommand}"
                                 Style="{DynamicResource AccentButtonStyle}" Height="38" Padding="20,0" HorizontalAlignment="Left" Margin="0,0,0,12"
                                 IsEnabled="{Binding IsExtracting, Converter={StaticResource InverseBooleanConverter}}"
-                                AutomationProperties.Name="{loc:Loc CookiesBtnExtractHint}"/>
+                                AutomationProperties.HelpText="{loc:Loc CookiesBtnExtractHint}"/>
 
                         <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,8" Visibility="{Binding IsExtracting, Converter={StaticResource BooleanToVisibilityConverter}}"
                                      AutomationProperties.Name="{loc:Loc CookiesExtractingProgressName}"/>
@@ -110,21 +110,21 @@
                                 <WrapPanel>
                                     <Button Content="{loc:Loc CookiesBtnExtChrome}" Command="{Binding OpenCookiesExtensionChromeCommand}"
                                             Height="32" Padding="12,0" Margin="0,0,8,6"
-                                            AutomationProperties.Name="{loc:Loc CookiesBtnExtChromeHint}"/>
+                                            AutomationProperties.HelpText="{loc:Loc CookiesBtnExtChromeHint}"/>
                                     <Button Content="{loc:Loc CookiesBtnExtFirefox}" Command="{Binding OpenCookiesExtensionFirefoxCommand}"
                                             Height="32" Padding="12,0" Margin="0,0,8,6"
-                                            AutomationProperties.Name="{loc:Loc CookiesBtnExtFirefoxHint}"/>
+                                            AutomationProperties.HelpText="{loc:Loc CookiesBtnExtFirefoxHint}"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
 
                         <WrapPanel Margin="0,0,0,10">
                             <Button Content="{loc:Loc CookiesBtnRobots}" Command="{Binding OpenRobotsUrlCommand}" Height="32" Padding="12,0" Margin="0,0,8,6"
-                                    AutomationProperties.Name="{loc:Loc CookiesBtnRobotsHint}"/>
+                                    AutomationProperties.HelpText="{loc:Loc CookiesBtnRobotsHint}"/>
                             <Button Content="{loc:Loc CookiesBtnPaste}" Command="{Binding PasteClipboardCommand}" Height="32" Padding="12,0" Margin="0,0,8,6"
-                                    AutomationProperties.Name="{loc:Loc CookiesBtnPasteHint}"/>
+                                    AutomationProperties.HelpText="{loc:Loc CookiesBtnPasteHint}"/>
                             <Button Content="{loc:Loc CookiesBtnClearText}" Command="{Binding ClearManualTextCommand}" Height="32" Padding="12,0" Margin="0,0,8,6"
-                                    AutomationProperties.Name="{loc:Loc CookiesBtnClearTextHint}"/>
+                                    AutomationProperties.HelpText="{loc:Loc CookiesBtnClearTextHint}"/>
                         </WrapPanel>
 
                         <TextBox Text="{Binding ManualCookiesText, UpdateSourceTrigger=PropertyChanged}"
@@ -135,7 +135,7 @@
 
                         <Button Content="{loc:Loc CookiesBtnSaveManual}" Command="{Binding SaveManualCookiesCommand}"
                                 Style="{DynamicResource AccentButtonStyle}" Height="36" Padding="18,0" HorizontalAlignment="Left" Margin="0,0,0,8"
-                                AutomationProperties.Name="{loc:Loc CookiesBtnSaveManualHint}"/>
+                                AutomationProperties.HelpText="{loc:Loc CookiesBtnSaveManualHint}"/>
 
                         <TextBlock Text="{Binding ManualStatus}" TextWrapping="Wrap" FontSize="12" FontWeight="Medium"
                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
@@ -159,7 +159,7 @@
                                            TextWrapping="Wrap" Margin="0,0,0,10"/>
                                 <Button Content="{loc:Loc CookiesBtnExport}" Command="{Binding ExportCookiesCommand}" Height="36" Padding="16,0" HorizontalAlignment="Left"
                                         IsEnabled="{Binding HasActiveCookies}"
-                                        AutomationProperties.Name="{loc:Loc CookiesBtnExportHint}"/>
+                                        AutomationProperties.HelpText="{loc:Loc CookiesBtnExportHint}"/>
                             </StackPanel>
                         </GroupBox>
 
@@ -169,14 +169,14 @@
                                 <TextBlock Text="{loc:Loc CookiesImportDesc}"
                                            TextWrapping="Wrap" Margin="0,0,0,10"/>
                                 <Button Content="{loc:Loc CookiesBtnImport}" Command="{Binding ImportCookiesCommand}" Height="36" Padding="16,0" HorizontalAlignment="Left"
-                                        AutomationProperties.Name="{loc:Loc CookiesBtnImportHint}"/>
+                                        AutomationProperties.HelpText="{loc:Loc CookiesBtnImportHint}"/>
                             </StackPanel>
                         </GroupBox>
 
                         <!-- Delete button -->
                         <Button Content="{loc:Loc CookiesBtnDelete}" Command="{Binding DeleteCookiesCommand}" Height="34" Padding="14,0" HorizontalAlignment="Left"
                                 IsEnabled="{Binding HasActiveCookies}"
-                                AutomationProperties.Name="{loc:Loc CookiesBtnDeleteHint}"/>
+                                AutomationProperties.HelpText="{loc:Loc CookiesBtnDeleteHint}"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -187,9 +187,9 @@
         <Grid Grid.Row="2">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                 <Button Content="{loc:Loc BtnExportLogs}" Command="{Binding ExportLogsCommand}" Height="36" Padding="12,0" Margin="0,0,8,0"
-                        AutomationProperties.Name="{loc:Loc BtnExportLogsHint}"/>
+                        AutomationProperties.HelpText="{loc:Loc BtnExportLogsHint}"/>
                 <Button Content="{loc:Loc BtnSupportTelegram}" Command="{Binding ContactSupportCommand}" Height="36" Padding="12,0"
-                        AutomationProperties.Name="{loc:Loc BtnSupportTelegramHint}"/>
+                        AutomationProperties.HelpText="{loc:Loc BtnSupportTelegramHint}"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="{loc:Loc Close}" IsCancel="True" Command="{Binding CloseCommand}" Width="100" Height="36"/>
