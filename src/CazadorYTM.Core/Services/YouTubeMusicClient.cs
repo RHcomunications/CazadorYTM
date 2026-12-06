@@ -634,7 +634,8 @@ public sealed class YouTubeMusicClient
             PooledConnectionLifetime = TimeSpan.FromMinutes(10),
             ConnectTimeout = TimeSpan.FromSeconds(15),
             AutomaticDecompression = System.Net.DecompressionMethods.All,
-            AllowAutoRedirect = allowAutoRedirect
+            AllowAutoRedirect = allowAutoRedirect,
+            UseCookies = false
         };
         var client = new HttpClient(handler)
         {

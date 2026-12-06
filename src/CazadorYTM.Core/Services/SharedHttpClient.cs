@@ -33,7 +33,8 @@ public static class SharedHttpClient
             PooledConnectionLifetime = TimeSpan.FromMinutes(10),
             ConnectTimeout = connectTimeout,
             AllowAutoRedirect = true,
-            AutomaticDecompression = DecompressionMethods.All
+            AutomaticDecompression = DecompressionMethods.All,
+            UseCookies = false
         };
 
         var client = new HttpClient(handler)

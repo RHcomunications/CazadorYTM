@@ -15,10 +15,10 @@ public static class YtDlpArgumentBuilder
             args.Add("--cookies");
             args.Add(cookiesPath);
         }
-        else if (!string.IsNullOrEmpty(cookiesBrowser) && !cookiesBrowser.Equals("ninguno", StringComparison.OrdinalIgnoreCase))
+        else if (CookieService.IsAllowedBrowser(cookiesBrowser))
         {
             args.Add("--cookies-from-browser");
-            args.Add(cookiesBrowser.ToLowerInvariant());
+            args.Add(cookiesBrowser!.ToLowerInvariant());
         }
     }
     public static List<string> Build(string formatType = "mp3", string bitrate = "320k", bool sponsorblock = false,

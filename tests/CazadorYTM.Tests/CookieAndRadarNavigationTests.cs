@@ -64,9 +64,10 @@ public class CookieAndRadarNavigationTests : IDisposable
     public async Task CookieService_SaveCookiesFromTextAsync_Netscape_DetectsAuthCookies()
     {
         var targetFile = Path.Combine(_tempDir, "cookies.txt");
+        var futureExp = DateTimeOffset.UtcNow.AddDays(30).ToUnixTimeSeconds();
         var rawNetscape = "# Netscape HTTP Cookie File\n" +
-                          ".youtube.com\tTRUE\t/\tTRUE\t1790000000\tSID\tabc123\n" +
-                          ".youtube.com\tTRUE\t/\tTRUE\t1790000000\tLOGIN_INFO\txyz789\n";
+                          $".youtube.com\tTRUE\t/\tTRUE\t{futureExp}\tSID\tabc123\n" +
+                          $".youtube.com\tTRUE\t/\tTRUE\t{futureExp}\tLOGIN_INFO\txyz789\n";
 
         var result = await CookieService.SaveCookiesFromTextAsync(rawNetscape, targetFile, asJson: true);
 

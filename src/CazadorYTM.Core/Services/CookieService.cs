@@ -41,10 +41,114 @@ public static class CookieService
 
     private static readonly string[] AuthCookieKeys = new[]
     {
-        "SID", "HSID", "SSID", "LOGIN_INFO", "SAPISID", "APISID", "__Secure-3PSID", "__Secure-1PSID"
+        "SID", "HSID", "SSID", "LOGIN_INFO", "SAPISID", "APISID", "__Secure-3PSID", "__Secure-1PSID", "__Secure-3PAPISID"
+    };
+
+    private static readonly HashSet<string> AllowedBrowsers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "chrome", "firefox", "edge", "opera", "brave", "vivaldi", "chromium"
     };
 
     private static readonly UTF8Encoding Utf8NoBom = new(false);
+
+    /// <summary>Valida que el navegador pertenezca a la lista blanca estricta para --cookies-from-browser.</summary>
+    public static bool IsAllowedBrowser(string? browser)
+    {
+        if (string.IsNullOrEmpty(browser))
+        {
+            return false;
+        }
+
+        // Sin espacios, rutas, perfiles (:), keyrings (+) ni flags (-)
+        return AllowedBrowsers.Contains(browser);
+    }
+
+    /// <summary>Permite solo dominios de YouTube/Google necesarios para sesiones y yt-dlp.</summary>
+    public static bool IsAllowedCookieDomain(string? domain)
+    {
+        if (string.IsNullOrWhiteSpace(domain))
+        {
+            return false;
+        }
+
+        var host = domain.Trim().TrimStart('.').ToLowerInvariant();
+        if (host.Length == 0)
+        {
+            return false;
+        }
+
+        return host is "youtube.com" or "google.com" or "googlevideo.com"
+            || host.EndsWith(".youtube.com", StringComparison.Ordinal)
+            || host.EndsWith(".google.com", StringComparison.Ordinal)
+            || host.EndsWith(".googlevideo.com", StringComparison.Ordinal);
+    }
+
+    /// <summary>Filtra un texto Netscape reteniendo únicamente cookies de dominios YouTube/Google válidos.</summary>
+    public static string FilterAllowedDomainsNetscape(string netscapeText)
+    {
+        if (string.IsNullOrWhiteSpace(netscapeText))
+        {
+            return string.Empty;
+        }
+
+        var sb = new StringBuilder();
+        sb.AppendLine("# Netscape HTTP Cookie File");
+        sb.AppendLine("# https://curl.se/docs/http-cookies.html");
+        sb.AppendLine();
+
+        foreach (var rawLine in netscapeText.Split('\n'))
+        {
+            var line = rawLine.TrimStart('\uFEFF').TrimEnd('\r');
+            var trimmed = line.Trim();
+            if (trimmed.Length == 0)
+            {
+                continue;
+            }
+
+            var hasHttpOnly = trimmed.StartsWith("#HttpOnly_", StringComparison.Ordinal);
+            if (!hasHttpOnly && trimmed.StartsWith("#", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var parseLine = hasHttpOnly ? trimmed.Substring("#HttpOnly_".Length) : trimmed;
+            var parts = parseLine.Split('\t');
+            if (parts.Length < 7)
+            {
+                continue;
+            }
+
+            var domain = parts[0].Trim();
+            var name = parts[5].Trim();
+            var value = parts[6].Trim();
+            if (name.Length == 0 ||
+                string.IsNullOrWhiteSpace(value) ||
+                value.Equals("deleted", StringComparison.OrdinalIgnoreCase) ||
+                !IsAllowedCookieDomain(domain))
+            {
+                continue;
+            }
+
+            sb.AppendLine(trimmed);
+        }
+
+        return sb.ToString();
+    }
+
+    private static void DeleteResidualJsonIfExists(string targetPath)
+    {
+        try
+        {
+            var jsonPath = Path.ChangeExtension(targetPath, ".json");
+            if (!string.IsNullOrEmpty(jsonPath) &&
+                !jsonPath.Equals(targetPath, StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(jsonPath))
+            {
+                File.Delete(jsonPath);
+            }
+        }
+        catch { }
+    }
 
     /// <summary>Cuenta entradas Netscape válidas sin tocar el disco.</summary>
     private static int CountNetscapeEntries(string netscapeText)
@@ -59,7 +163,8 @@ public static class CookieService
             if (parts.Length >= 7 &&
                 !string.IsNullOrWhiteSpace(parts[0]) &&
                 !string.IsNullOrWhiteSpace(parts[5]) &&
-                !string.IsNullOrWhiteSpace(parts[6]))
+                !string.IsNullOrWhiteSpace(parts[6]) &&
+                !parts[6].Trim().Equals("deleted", StringComparison.OrdinalIgnoreCase))
             {
                 count++;
             }
@@ -315,10 +420,13 @@ public static class CookieService
                 return info;
             }
 
+            var nowUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             var detected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var entry in parsed)
             {
-                if (AuthCookieKeys.Contains(entry.Name, StringComparer.OrdinalIgnoreCase))
+                if (IsYouTubeSessionDomain(entry.Domain) &&
+                    !IsCookieExpired(entry, nowUnix) &&
+                    AuthCookieKeys.Contains(entry.Name, StringComparer.OrdinalIgnoreCase))
                 {
                     detected.Add(entry.Name);
                 }
@@ -352,7 +460,7 @@ public static class CookieService
                     return (false, "No se encontró el ejecutable yt-dlp en el sistema.");
                 }
 
-                if (string.IsNullOrWhiteSpace(browser) || browser.Equals("ninguno", StringComparison.OrdinalIgnoreCase))
+                if (!IsAllowedBrowser(browser))
                 {
                     return (false, "Debes seleccionar un navegador válido.");
                 }
@@ -404,15 +512,25 @@ public static class CookieService
                     }
 
                     var rawNetscape = File.ReadAllText(tempCookiesTxt, Encoding.UTF8);
+                    var filteredNetscape = FilterAllowedDomainsNetscape(rawNetscape);
+
+                    if (CountNetscapeEntries(filteredNetscape) == 0)
+                    {
+                        return (false, $"No se encontraron cookies válidas de YouTube/Google en {browser}. Asegúrate de haber iniciado sesión en YouTube.");
+                    }
 
                     if (asJson)
                     {
-                        var jsonContent = NetscapeToJson(rawNetscape);
+                        var jsonContent = NetscapeToJson(filteredNetscape);
                         var jsonPath = Path.ChangeExtension(targetPath, ".json");
                         WriteAllTextAtomic(jsonPath, jsonContent);
                     }
+                    else
+                    {
+                        DeleteResidualJsonIfExists(targetPath);
+                    }
 
-                    WriteAllTextAtomic(targetPath, rawNetscape);
+                    WriteAllTextAtomic(targetPath, filteredNetscape);
 
                     var status = GetCookiesStatus(targetPath);
                     var authNote = status.HasYouTubeAuthCookies
@@ -463,6 +581,7 @@ public static class CookieService
                     netscapeContent = EnsureNetscapeHeader(trimmed);
                 }
 
+                netscapeContent = FilterAllowedDomainsNetscape(netscapeContent);
                 var entryCount = CountNetscapeEntries(netscapeContent);
                 if (entryCount == 0)
                 {
@@ -476,6 +595,10 @@ public static class CookieService
                     var jsonPath = Path.ChangeExtension(targetPath, ".json");
                     var jsonContent = NetscapeToJson(netscapeContent);
                     WriteAllTextAtomic(jsonPath, jsonContent);
+                }
+                else
+                {
+                    DeleteResidualJsonIfExists(targetPath);
                 }
 
                 var status = GetCookiesStatus(targetPath);
@@ -569,6 +692,7 @@ public static class CookieService
                     netscapeContent = EnsureNetscapeHeader(trimmed);
                 }
 
+                netscapeContent = FilterAllowedDomainsNetscape(netscapeContent);
                 var entryCount = CountNetscapeEntries(netscapeContent);
                 if (entryCount == 0)
                 {
@@ -576,6 +700,7 @@ public static class CookieService
                 }
 
                 WriteAllTextAtomic(destinationPath, netscapeContent);
+                DeleteResidualJsonIfExists(destinationPath);
 
                 var status = GetCookiesStatus(destinationPath);
                 return (true, $"Cookies importadas correctamente: {status.EstimatedCookieCount} entradas registradas.");
