@@ -179,7 +179,8 @@ public partial class LogsViewModel : ObservableObject, IDisposable
         {
             try
             {
-                File.WriteAllText(path, LogText, Encoding.UTF8);
+                var sanitized = DiagnosticReportService.SanitizeText(LogText);
+                File.WriteAllText(path, sanitized, Encoding.UTF8);
                 DialogService.Instance.ShowMessage(LocalizationService.Instance["LogsMsgExportDone"], LocalizationService.Instance["TitleSuccess"]);
             }
             catch (Exception ex)

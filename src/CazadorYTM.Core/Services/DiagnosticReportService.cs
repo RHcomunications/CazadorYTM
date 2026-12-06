@@ -16,7 +16,7 @@ public static partial class DiagnosticReportService
     [GeneratedRegex(@"(https?|socks4a?|socks5h?)://[^/\s:@]+:[^/\s@]+@", RegexOptions.IgnoreCase)]
     private static partial Regex ProxyCredentialsRegex();
 
-    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SID|HSID|SSID|LOGIN_INFO|APISID|Authorization)""?\s*[:=]\s*""?(?:(?:Bearer|Basic|Token|SAPISIDHASH)\s+)?[^\s;,""]+", RegexOptions.None)]
+    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SIDCC|OSID|__Secure-OSID|LSID|__Host-1PLSID|__Host-3PLSID|VISITOR_INFO1_LIVE|SID|HSID|SSID|LOGIN_INFO|APISID|Authorization)""?\s*[:=]\s*""?(?:(?:Bearer|Basic|Token|SAPISIDHASH)\s+)?[^\s;,""]+", RegexOptions.None)]
     private static partial Regex SensitiveTokenRegex();
 
     [GeneratedRegex(@"(?i)\b(Cookie|Set-Cookie)\s*:\s*[^\r\n]+", RegexOptions.None)]
@@ -25,13 +25,13 @@ public static partial class DiagnosticReportService
     [GeneratedRegex(@"(?i)\bBearer\s+[^\s;,""]+", RegexOptions.None)]
     private static partial Regex BearerTokenRegex();
 
-    [GeneratedRegex(@"(?:#HttpOnly_)?[^\s#]+\t(?:TRUE|FALSE)\t[^\t]+\t(?:TRUE|FALSE)\t\d+(?:\.\d+)?\t[^\t]+\t[^\r\n]+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?:#HttpOnly_)?[^\s#]+\t(?:TRUE|FALSE)\t[^\t]+\t(?:TRUE|FALSE)\t-?\d+(?:\.\d+)?\t[^\t]+\t[^\r\n]+", RegexOptions.IgnoreCase)]
     private static partial Regex NetscapeCookieLineRegex();
 
-    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SID|HSID|SSID|LOGIN_INFO|APISID)\s+[^\s;,""]+", RegexOptions.None)]
+    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SIDCC|OSID|__Secure-OSID|LSID|__Host-1PLSID|__Host-3PLSID|VISITOR_INFO1_LIVE|SID|HSID|SSID|LOGIN_INFO|APISID)\s+[^\s;,""]+", RegexOptions.None)]
     private static partial Regex WhitespaceTokenRegex();
 
-    [GeneratedRegex(@"(?i)([?&])(sig|signature|key|po_token|pot|token|auth|api_key|access_token)=[^&\s""]+", RegexOptions.None)]
+    [GeneratedRegex(@"(?i)([?&])(cookie|cookies|sig|signature|key|po_token|pot|token|auth|api_key|access_token)=[^&\s""]+", RegexOptions.None)]
     private static partial Regex SensitiveQueryParamRegex();
 
     public static string BuildReport(

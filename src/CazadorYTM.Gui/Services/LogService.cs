@@ -164,7 +164,7 @@ public class LogService
     {
         try
         {
-            var content = GetAllLogsText();
+            var content = CazadorYTM.Core.Services.DiagnosticReportService.SanitizeText(GetAllLogsText());
             var dir = Path.GetDirectoryName(destinationPath);
             if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
             {
