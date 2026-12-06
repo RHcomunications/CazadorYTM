@@ -121,6 +121,17 @@
         <h1>📜 Registro de Cambios (Changelog)</h1>
         <p>Historial de evolución y mejoras de <strong>Cazador YTM</strong> desde sus primeras versiones hasta el lanzamiento actual.</p>
 
+        <h2>[Versión 1.6.3] — Errores de Descarga Entendibles, Accesibilidad NVDA y Navegación por Teclado</h2>
+        <div class="card">
+            <h3><span class="tag tag-new">v1.6.3</span> Correcciones y Mejoras Principales</h3>
+            <ul>
+                <li><strong>💬 Errores de descarga comprensibles (<code>DownloadErrorClassifier</code>)</strong>: clasifica el <code>stderr</code> de <code>yt-dlp</code>/<code>FFmpeg</code> (sustituyendo <em>"Código de salida: 1"</em>) en 8 causas claras con acción recomendada y botón accesible <strong>Ver detalles</strong> con diagnóstico sanitizado sin rutas ni cookies.</li>
+                <li><strong>♿ Anuncios NVDA sin duplicados y nombres accesibles</strong>: eliminados los dobles anuncios en Radar YTM (#75), barra de estado de descargas y Biblioteca; regiones activas en Gestor de Cookies; lectura limpia del combo <em>Pestaña inicial al abrir</em> (<code>StartupTabOption</code>); <code>LabeledBy</code> en deslizadores del Reproductor y cumplimiento de WCAG 2.5.3.</li>
+                <li><strong>⌨️ Foco y navegación con teclado mejorados</strong>: ciclo completo <kbd>Tab</kbd> / <kbd>Shift + Tab</kbd> en Preferencias (<em>Pestañas → Contenido → Guardar → Cancelar</em>), cambio circular de pestañas con <kbd>Ctrl + Tab</kbd> / <kbd>Ctrl + Shift + Tab</kbd> en Preferencias, Ventana Principal y Gestor de Cookies, recuperación de foco en todas las vistas/diálogos y mejoras en <code>ResultSelectionDialog</code>.</li>
+                <li><strong>🎨 Layout y estabilidad de pruebas</strong>: bordes visibles en temas Claro, Oscuro y Alto Contraste (<code>SystemControlForegroundBaseLowBrush</code>), corrección de desbordamientos en Reproductor/Radar y suite GUI aislada contra teclas modificadoras físicas (<strong>439 pruebas</strong> en Release, <strong>651 claves</strong> i18n).</li>
+            </ul>
+        </div>
+
         <h2>[Versión 1.6.2] — Auditoría Integral de Accesibilidad NVDA, Privacidad de Cookies y Endurecimiento</h2>
         <div class="card">
             <h3><span class="tag tag-new">v1.6.2</span> Correcciones y Mejoras Principales</h3>
