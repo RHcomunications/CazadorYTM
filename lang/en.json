@@ -635,5 +635,19 @@
   "PlayerShuffleOff": "Shuffle: Off",
   "PlayerStatusPlaying": "Playing",
   "PlayerStatusPaused": "Paused",
-  "PlayerStatusStopped": "Playback stopped"
+  "PlayerStatusStopped": "Playback stopped",
+  "DownloadErrUnavailable": "This video is unavailable, removed, or private. Check the link or choose another track.",
+  "DownloadErrAgeOrLogin": "YouTube requires sign-in or age confirmation for this track. Connect or renew your cookies in the Cookies Manager (Ctrl+K).",
+  "DownloadErrCookiesExpired": "Your YouTube cookies expired or could not be read. Renew your cookies in the Cookies Manager (Ctrl+K).",
+  "DownloadErrNetwork": "Could not connect to YouTube or the connection dropped. Check your internet connection or proxy and try again.",
+  "DownloadErrFfmpeg": "FFmpeg is missing or audio conversion failed. Verify or update the engines in Preferences → Tools.",
+  "DownloadErrDiskOrPath": "Could not save the file (disk full, permission denied, or invalid folder). Check free space and the destination folder.",
+  "DownloadErrYtDlpOutdated": "YouTube blocked extraction or changed its format. Update yt-dlp in Preferences → Tools and try again.",
+  "DownloadErrGeoBlocked": "This track is geo-restricted and not available in your country.",
+  "DownloadErrUnknown": "Could not complete the download. Technical detail: {0}",
+  "DownloadErrExitCodeFormat": "Exit code: {0}",
+  "DownloadErrNoStderr": "No additional engine detail.",
+  "DownloadErrorDetailsTitle": "Download error technical details",
+  "BtnViewErrorDetails": "View details",
+  "BtnViewErrorDetailsHelp": "Shows the sanitized technical detail and exit code for the last download error"
 }

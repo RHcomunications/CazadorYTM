@@ -89,6 +89,27 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private DownloadTaskPhase _currentPhase = DownloadTaskPhase.Idle;
 
+    [ObservableProperty]
+    private string _lastErrorTechnicalDetail = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasErrorDetails = false;
+
+    [RelayCommand]
+    private void ShowErrorDetails()
+    {
+        if (string.IsNullOrWhiteSpace(LastErrorTechnicalDetail))
+        {
+            return;
+        }
+
+        var loc = LocalizationService.Instance;
+        DialogService.Instance.ShowMessage(
+            LastErrorTechnicalDetail,
+            loc["DownloadErrorDetailsTitle"],
+            MessageBoxImage.Information);
+    }
+
     public ObservableCollection<string> Formats { get; } = new(Constants.FormatsDisplay);
     public ObservableCollection<string> Bitrates { get; } = new(Constants.Bitrates);
     public ObservableCollection<int> ConcurrencyOptions { get; } = new(Constants.MaxConcurrentValues);
@@ -457,6 +478,8 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         ProgressPercentage = 0;
         CurrentPhase = DownloadTaskPhase.Downloading;
         ProgressDetail = loc["DownloadDetailStarting"];
+        LastErrorTechnicalDetail = string.Empty;
+        HasErrorDetails = false;
 
         try
         {
@@ -546,9 +569,14 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
             else
             {
                 CurrentPhase = DownloadTaskPhase.Error;
-                StatusText = string.Format(loc["DownloadErrorStatus"], result.ErrorMessage ?? loc["DownloadErrorGeneric"]);
-                LogService.Instance.Error($"Fallo de descarga: {result.ErrorMessage}");
-                NotificationService.Instance.NotifyError(loc["TitleDownloadError"], result.ErrorMessage ?? loc["DownloadErrorGeneric"]);
+                var friendlyMsg = result.ErrorMessage ?? loc["DownloadErrorGeneric"];
+                StatusText = string.Format(loc["DownloadErrorStatus"], friendlyMsg);
+                LastErrorTechnicalDetail = result.TechnicalDetail ?? string.Empty;
+                HasErrorDetails = !string.IsNullOrWhiteSpace(LastErrorTechnicalDetail);
+                LogService.Instance.Error(HasErrorDetails
+                    ? $"Fallo de descarga: {friendlyMsg} | {LastErrorTechnicalDetail}"
+                    : $"Fallo de descarga: {friendlyMsg}");
+                NotificationService.Instance.NotifyError(loc["TitleDownloadError"], friendlyMsg);
             }
         }
         catch (OperationCanceledException)
@@ -560,9 +588,12 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             CurrentPhase = DownloadTaskPhase.Error;
-            StatusText = string.Format(loc["DownloadErrorStatus"], ex.Message);
-            LogService.Instance.Error($"Error en proceso de descarga: {ex.Message}");
-            NotificationService.Instance.NotifyError(LocalizationService.Instance["TitleDownloadError"], ex.Message);
+            var classified = DownloadErrorClassifier.Classify(ex.Message, -1);
+            StatusText = string.Format(loc["DownloadErrorStatus"], classified.FriendlyMessage);
+            LastErrorTechnicalDetail = classified.TechnicalDetail;
+            HasErrorDetails = !string.IsNullOrWhiteSpace(LastErrorTechnicalDetail);
+            LogService.Instance.Error($"Error en proceso de descarga: {classified.FriendlyMessage} | {classified.TechnicalDetail}");
+            NotificationService.Instance.NotifyError(LocalizationService.Instance["TitleDownloadError"], classified.FriendlyMessage);
         }
         finally
         {
@@ -608,6 +639,8 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         StatusText = string.Format(loc["DownloadBatchStarting"], total, Path.GetFileName(batchTargetFolder));
         ProgressPercentage = 0;
         ProgressDetail = string.Format(loc["DownloadBatchProgressInit"], total);
+        LastErrorTechnicalDetail = string.Empty;
+        HasErrorDetails = false;
         LogService.Instance.Info($"Carpeta de destino para la lista: {batchTargetFolder}");
 
         var slotPool = new System.Collections.Concurrent.ConcurrentQueue<int>(Enumerable.Range(0, batchConcurrent));
@@ -729,6 +762,15 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                             Format = useFormat,
                             Status = "OK",
                             Timestamp = DateTime.Now
+                        });
+                    }
+                    else if (!string.IsNullOrWhiteSpace(res.TechnicalDetail))
+                    {
+                        var detail = res.TechnicalDetail;
+                        _ = Application.Current?.Dispatcher.InvokeAsync(() =>
+                        {
+                            LastErrorTechnicalDetail = detail;
+                            HasErrorDetails = true;
                         });
                     }
 

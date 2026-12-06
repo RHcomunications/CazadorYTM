@@ -8,5 +8,8 @@ public class DownloadResult
     public int Total { get; set; } = 1;
     public string? Error { get; set; }
     public string? ErrorMessage { get => Error; set => Error = value; }
+    public string? TechnicalDetail { get; set; }
+    public int ExitCode { get; set; }
+    public Services.DownloadErrorCategory ErrorCategory { get; set; } = Services.DownloadErrorCategory.Unknown;
     public bool Success { get => Status == "completed" && string.IsNullOrEmpty(Error); set => Status = value ? "completed" : "error"; }
 }

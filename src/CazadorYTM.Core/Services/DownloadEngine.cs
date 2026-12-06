@@ -189,7 +189,7 @@ public static class DownloadEngine
     {
         return DownloadUrlCore(url, outputTemplate, formatType, bitrate, sponsorblock, cookiesBrowser,
             playlistItems, rawArgs, loggerCallback, progressCallback, ffmpegLocation, proxy,
-            normalize, embedLyrics, cancelEvent, trimSilence, lyricsApiFallback, cookiesPath, out _);
+            normalize, embedLyrics, cancelEvent, trimSilence, lyricsApiFallback, cookiesPath, out _, out _);
     }
 
     private static int DownloadUrlCore(string url, string outputTemplate, string formatType, string bitrate,
@@ -199,9 +199,10 @@ public static class DownloadEngine
         string? ffmpegLocation, string? proxy, bool normalize,
         bool embedLyrics, CancellationToken? cancelEvent,
         bool trimSilence, bool lyricsApiFallback, string? cookiesPath,
-        out string resolvedFilePath)
+        out string resolvedFilePath, out string capturedStderr)
     {
         resolvedFilePath = string.Empty;
+        capturedStderr = string.Empty;
         CheckCancelled(cancelEvent);
 
         var exe = BinaryManager.GetYtDlpPath();
@@ -224,10 +225,20 @@ public static class DownloadEngine
         var lastLogPct = -10;
         var nonRetryableFound = false;
         var lastErrorLine = string.Empty;
+        var stderrLines = new List<string>();
         var lineLock = new object();
         double lastDispatchedPct = -1;
 
-        void ProcessLine(string? line)
+        void CaptureErrorLine(string cleanLine)
+        {
+            if (stderrLines.Count >= 30)
+            {
+                stderrLines.RemoveAt(0);
+            }
+            stderrLines.Add(cleanLine);
+        }
+
+        void ProcessLineCore(string? line, bool isStderr)
         {
             if (string.IsNullOrEmpty(line)) return;
 
@@ -239,6 +250,11 @@ public static class DownloadEngine
 
             lock (lineLock)
             {
+                if (isStderr || cleanLine.StartsWith("ERROR:", StringComparison.OrdinalIgnoreCase))
+                {
+                    CaptureErrorLine(cleanLine);
+                }
+
                 var extracted = TryExtractFilePathFromLine(cleanLine);
                 if (!string.IsNullOrEmpty(extracted))
                 {
@@ -308,8 +324,20 @@ public static class DownloadEngine
             args,
             timeoutMs: DownloadTimeoutMs,
             cancellationToken: cancelEvent ?? CancellationToken.None,
-            outputLineCallback: ProcessLine,
-            errorLineCallback: ProcessLine).GetAwaiter().GetResult();
+            outputLineCallback: line => ProcessLineCore(line, isStderr: false),
+            errorLineCallback: line => ProcessLineCore(line, isStderr: true)).GetAwaiter().GetResult();
+
+        lock (lineLock)
+        {
+            if (stderrLines.Count > 0)
+            {
+                capturedStderr = string.Join("\n", stderrLines);
+            }
+            else if (!string.IsNullOrWhiteSpace(runResult.StandardError))
+            {
+                capturedStderr = runResult.StandardError;
+            }
+        }
 
         if (runResult.Canceled)
         {
@@ -397,7 +425,7 @@ public static class DownloadEngine
     {
         return SearchAndDownloadCore(query, outputTemplate, formatType, bitrate, sponsorblock, cookiesBrowser,
             playlistItems, rawArgs, loggerCallback, progressCallback, ffmpegLocation, proxy,
-            normalize, embedLyrics, cancelEvent, trimSilence, lyricsApiFallback, cookiesPath, searchSource, out _);
+            normalize, embedLyrics, cancelEvent, trimSilence, lyricsApiFallback, cookiesPath, searchSource, out _, out _);
     }
 
     private static int SearchAndDownloadCore(string query, string outputTemplate, string formatType, string bitrate,
@@ -407,9 +435,10 @@ public static class DownloadEngine
         string? ffmpegLocation, string? proxy, bool normalize,
         bool embedLyrics, CancellationToken? cancelEvent,
         bool trimSilence, bool lyricsApiFallback, string? cookiesPath,
-        string searchSource, out string resolvedFilePath)
+        string searchSource, out string resolvedFilePath, out string capturedStderr)
     {
         resolvedFilePath = string.Empty;
+        capturedStderr = string.Empty;
         CheckCancelled(cancelEvent);
 
         loggerCallback?.Invoke(Helpers.SanitizeLogMessage($"[SISTEMA] Buscando en {searchSource} para: {query}"));
@@ -438,7 +467,7 @@ public static class DownloadEngine
             sponsorblock, cookiesBrowser, playlistItems, rawArgs,
             loggerCallback, progressCallback, ffmpegLocation, proxy,
             normalize, embedLyrics, cancelEvent, trimSilence, lyricsApiFallback,
-            cookiesPath: cookiesPath, out resolvedFilePath);
+            cookiesPath: cookiesPath, out resolvedFilePath, out capturedStderr);
     }
 
     public static bool DownloadWithRetry(DownloadOperation downloadFunc,
@@ -562,30 +591,41 @@ public static class DownloadEngine
             var resolvedPath = string.Empty;
             var exitCode = -1;
             string? lastFailureReason = null;
+            string? lastStderr = null;
 
             var ok = DownloadWithRetry((ct, log, prog) =>
             {
                 try
                 {
+                    string attemptStderr;
                     if (isSearch || !Helpers.IsUrl(queryOrUrl))
                     {
                         exitCode = SearchAndDownloadCore(queryOrUrl, outputTemplate, formatType, bitrate,
                             sponsorblock, cookiesBrowser, playlistItems, rawArgs, log,
                             prog, ffmpegLocation, proxy, normalize, embedLyrics, ct,
-                            trimSilence, lyricsApiFallback, cookiesPath, searchSource, out resolvedPath);
+                            trimSilence, lyricsApiFallback, cookiesPath, searchSource, out resolvedPath, out attemptStderr);
                     }
                     else
                     {
                         exitCode = DownloadUrlCore(queryOrUrl, outputTemplate, formatType, bitrate,
                             sponsorblock, cookiesBrowser, playlistItems, rawArgs, log,
                             prog, ffmpegLocation, proxy, normalize, embedLyrics, ct,
-                            trimSilence, lyricsApiFallback, cookiesPath, out resolvedPath);
+                            trimSilence, lyricsApiFallback, cookiesPath, out resolvedPath, out attemptStderr);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(attemptStderr))
+                    {
+                        lastStderr = attemptStderr;
                     }
                     return exitCode;
                 }
                 catch (Exception ex)
                 {
                     lastFailureReason = ex.Message;
+                    if (string.IsNullOrWhiteSpace(lastStderr) && !string.IsNullOrWhiteSpace(ex.Message))
+                    {
+                        lastStderr = ex.Message;
+                    }
                     throw;
                 }
             }, cancelEvent, loggerCallback, progressCallback);
@@ -594,25 +634,55 @@ public static class DownloadEngine
             var succeeded = ok && exitCode == 0 && hasVerifiedFile;
             var finalPath = hasVerifiedFile ? resolvedPath! : targetFolder;
 
-            return new Models.DownloadResult
+            if (succeeded)
             {
-                Success = succeeded,
-                TargetFolder = targetFolder,
-                FilePath = finalPath,
-                ErrorMessage = succeeded
-                    ? null
-                    : (lastFailureReason ?? (ok && exitCode == 0 && !hasVerifiedFile
-                        ? "Archivo no encontrado tras la descarga."
-                        : $"Código de salida: {exitCode}"))
-            };
-        }
-        catch (Exception ex)
-        {
+                return new Models.DownloadResult
+                {
+                    Success = true,
+                    TargetFolder = targetFolder,
+                    FilePath = finalPath,
+                    ExitCode = 0
+                };
+            }
+
+            if (ok && exitCode == 0 && !hasVerifiedFile && string.IsNullOrWhiteSpace(lastStderr) && string.IsNullOrWhiteSpace(lastFailureReason))
+            {
+                return new Models.DownloadResult
+                {
+                    Success = false,
+                    TargetFolder = targetFolder,
+                    FilePath = finalPath,
+                    ExitCode = exitCode,
+                    ErrorMessage = "Archivo no encontrado tras la descarga."
+                };
+            }
+
+            var diagnosticSource = !string.IsNullOrWhiteSpace(lastStderr) ? lastStderr : lastFailureReason;
+            var classified = DownloadErrorClassifier.Classify(diagnosticSource, exitCode);
+            loggerCallback?.Invoke(Helpers.SanitizeLogMessage($"[ERROR] Diagnóstico: {classified.Category} | {classified.TechnicalDetail}"));
+
             return new Models.DownloadResult
             {
                 Success = false,
                 TargetFolder = targetFolder,
-                ErrorMessage = ex.Message
+                FilePath = finalPath,
+                ExitCode = exitCode,
+                ErrorCategory = classified.Category,
+                ErrorMessage = classified.FriendlyMessage,
+                TechnicalDetail = classified.TechnicalDetail
+            };
+        }
+        catch (Exception ex)
+        {
+            var classified = DownloadErrorClassifier.Classify(ex.Message, -1);
+            return new Models.DownloadResult
+            {
+                Success = false,
+                TargetFolder = targetFolder,
+                ExitCode = -1,
+                ErrorCategory = classified.Category,
+                ErrorMessage = classified.FriendlyMessage,
+                TechnicalDetail = classified.TechnicalDetail
             };
         }
     }

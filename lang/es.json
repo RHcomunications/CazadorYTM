@@ -635,5 +635,19 @@
   "PlayerShuffleOff": "Modo aleatorio: Desactivado",
   "PlayerStatusPlaying": "Reproduciendo",
   "PlayerStatusPaused": "En pausa",
-  "PlayerStatusStopped": "Reproducción detenida"
+  "PlayerStatusStopped": "Reproducción detenida",
+  "DownloadErrUnavailable": "El video no está disponible, fue eliminado o es privado. Comprueba el enlace o elige otra pista.",
+  "DownloadErrAgeOrLogin": "YouTube exige iniciar sesión o confirmar la edad para esta pista. Conecta o renueva tus cookies en el Gestor de Cookies (Ctrl+K).",
+  "DownloadErrCookiesExpired": "Tus cookies de YouTube caducaron o no se pudieron leer. Renueva tus cookies en el Gestor de Cookies (Ctrl+K).",
+  "DownloadErrNetwork": "No se pudo conectar con YouTube o la conexión se interrumpió. Revisa tu conexión a internet o proxy e inténtalo de nuevo.",
+  "DownloadErrFfmpeg": "Falta FFmpeg o falló la conversión de audio. Verifica o actualiza los motores en Preferencias → Herramientas.",
+  "DownloadErrDiskOrPath": "No se pudo guardar el archivo (disco lleno, sin permisos o carpeta inválida). Comprueba el espacio libre y la carpeta de destino.",
+  "DownloadErrYtDlpOutdated": "YouTube bloqueó la extracción o cambió su formato. Actualiza yt-dlp en Preferencias → Herramientas y vuelve a intentarlo.",
+  "DownloadErrGeoBlocked": "Esta pista tiene bloqueo regional y no está disponible en tu país.",
+  "DownloadErrUnknown": "No se pudo completar la descarga. Detalle técnico: {0}",
+  "DownloadErrExitCodeFormat": "Código de salida: {0}",
+  "DownloadErrNoStderr": "Sin detalle adicional del motor.",
+  "DownloadErrorDetailsTitle": "Detalles técnicos del error de descarga",
+  "BtnViewErrorDetails": "Ver detalles",
+  "BtnViewErrorDetailsHelp": "Muestra el detalle técnico sanitizado y el código de salida del último error de descarga"
 }
