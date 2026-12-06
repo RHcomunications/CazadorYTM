@@ -22,6 +22,7 @@ public partial class CookiesManagerWindow : Window
 
         Closed += (_, _) => vm.PropertyChanged -= OnViewModelPropertyChanged;
         CookiesTabs.PreviewKeyDown += CookiesTabs_PreviewKeyDown;
+        PreviewKeyDown += OnWindowPreviewKeyDown;
         AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, args) =>
         {
             if (args.NewFocus is Button btn)
@@ -65,6 +66,18 @@ public partial class CookiesManagerWindow : Window
                 item.Focus();
             }
         }, DispatcherPriority.Input);
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var modifiers = Accessibility.ListBoxNavigationHelper.GetEffectiveModifiers(e);
+        if (e.Key == Key.Tab && (modifiers & ModifierKeys.Control) != 0 && (modifiers & ModifierKeys.Alt) == 0)
+        {
+            if (Accessibility.ListBoxNavigationHelper.CycleTabControl(CookiesTabs, backwards: (modifiers & ModifierKeys.Shift) != 0))
+            {
+                e.Handled = true;
+            }
+        }
     }
 
     private void CookiesTabs_PreviewKeyDown(object sender, KeyEventArgs e)

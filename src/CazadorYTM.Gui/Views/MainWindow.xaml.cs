@@ -83,6 +83,19 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Ctrl+Tab / Ctrl+Shift+Tab switches open tabs circularly from anywhere in MainWindow
+        if (e.Key == Key.Tab &&
+            (modifiers & ModifierKeys.Control) != 0 &&
+            (modifiers & ModifierKeys.Alt) == 0 &&
+            MainMenu.Visibility == Visibility.Collapsed)
+        {
+            if (Accessibility.ListBoxNavigationHelper.CycleTabControl(MainTabs, backwards: (modifiers & ModifierKeys.Shift) != 0))
+            {
+                e.Handled = true;
+                return;
+            }
+        }
+
         // Ctrl+O in Player tab opens local audio even when focus is on the TabItem header
         if (e.Key == Key.O &&
             modifiers == ModifierKeys.Control &&

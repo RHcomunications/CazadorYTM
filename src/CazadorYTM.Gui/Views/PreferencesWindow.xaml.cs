@@ -66,6 +66,15 @@ public partial class PreferencesWindow : Window
     {
         var modifiers = ListBoxNavigationHelper.GetEffectiveModifiers(e);
 
+        if (e.Key == Key.Tab && (modifiers & ModifierKeys.Control) != 0 && (modifiers & ModifierKeys.Alt) == 0)
+        {
+            if (ListBoxNavigationHelper.CycleTabControl(PrefTabs, backwards: (modifiers & ModifierKeys.Shift) != 0))
+            {
+                e.Handled = true;
+                return;
+            }
+        }
+
         if (e.Key == Key.Tab && (modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == 0)
         {
             var nextTarget = ComputeNextTabTarget(Keyboard.FocusedElement as DependencyObject, modifiers);

@@ -1,6 +1,7 @@
 namespace CazadorYTM.Gui.Accessibility;
 
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -136,5 +137,40 @@ public static class ListBoxNavigationHelper
             }
             menu.Focus();
         }, DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// Cambia circularmente a la pestaña siguiente o anterior de un <see cref="TabControl"/>
+    /// (Ctrl+Tab / Ctrl+Shift+Tab), enfocando la nueva cabecera y notificando a UIA/NVDA.
+    /// </summary>
+    public static bool CycleTabControl(TabControl tabControl, bool backwards)
+    {
+        var count = tabControl.Items.Count;
+        if (count <= 1)
+        {
+            return false;
+        }
+
+        var current = tabControl.SelectedIndex;
+        var next = current < 0
+            ? 0
+            : backwards
+                ? (current - 1 + count) % count
+                : (current + 1) % count;
+
+        tabControl.SelectedIndex = next;
+
+        var tabItem = tabControl.SelectedItem as TabItem
+                      ?? tabControl.ItemContainerGenerator.ContainerFromIndex(next) as TabItem;
+        if (tabItem != null)
+        {
+            tabItem.Focus();
+            Keyboard.Focus(tabItem);
+            var peer = UIElementAutomationPeer.FromElement(tabItem)
+                       ?? UIElementAutomationPeer.CreatePeerForElement(tabItem);
+            peer?.RaiseAutomationEvent(AutomationEvents.SelectionItemPatternOnElementSelected);
+        }
+
+        return true;
     }
 }

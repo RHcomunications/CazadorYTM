@@ -79,4 +79,99 @@ public class PreferencesWindowTabNavigationTests
             }
         });
     }
+
+    [Fact]
+    public void CtrlTab_And_CtrlShiftTab_CycleTabsCircularly_InPreferencesCookiesAndMainWindow()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var previousOverride = CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.ModifiersOverride;
+            try
+            {
+                // 1. PreferencesWindow (4 tabs)
+                var prefWindow = new PreferencesWindow();
+                try
+                {
+                    var prefTabs = Assert.IsType<TabControl>(prefWindow.FindName("PrefTabs"));
+                    prefTabs.SelectedIndex = 0;
+
+                    SendTabKey(prefWindow, ModifierKeys.Control);
+                    Assert.Equal(1, prefTabs.SelectedIndex);
+                    SendTabKey(prefWindow, ModifierKeys.Control);
+                    Assert.Equal(2, prefTabs.SelectedIndex);
+                    SendTabKey(prefWindow, ModifierKeys.Control);
+                    Assert.Equal(3, prefTabs.SelectedIndex);
+                    SendTabKey(prefWindow, ModifierKeys.Control);
+                    Assert.Equal(0, prefTabs.SelectedIndex);
+
+                    SendTabKey(prefWindow, ModifierKeys.Control | ModifierKeys.Shift);
+                    Assert.Equal(3, prefTabs.SelectedIndex);
+                }
+                finally
+                {
+                    (prefWindow.DataContext as IDisposable)?.Dispose();
+                }
+
+                // 2. CookiesManagerWindow (3 tabs)
+                var cookiesWindow = new CookiesManagerWindow();
+                var cookiesTabs = Assert.IsType<TabControl>(cookiesWindow.FindName("CookiesTabs"));
+                cookiesTabs.SelectedIndex = 0;
+
+                SendTabKey(cookiesWindow, ModifierKeys.Control);
+                Assert.Equal(1, cookiesTabs.SelectedIndex);
+                SendTabKey(cookiesWindow, ModifierKeys.Control);
+                Assert.Equal(2, cookiesTabs.SelectedIndex);
+                SendTabKey(cookiesWindow, ModifierKeys.Control);
+                Assert.Equal(0, cookiesTabs.SelectedIndex);
+                SendTabKey(cookiesWindow, ModifierKeys.Control | ModifierKeys.Shift);
+                Assert.Equal(2, cookiesTabs.SelectedIndex);
+
+                // 3. MainWindow (multiple open tabs)
+                var mainVm = new CazadorYTM.Gui.ViewModels.MainViewModel();
+                var mainWindow = new MainWindow { DataContext = mainVm };
+                try
+                {
+                    mainVm.OpenOrFocusTab(CazadorYTM.Gui.ViewModels.MainTabType.History);
+                    mainVm.OpenOrFocusTab(CazadorYTM.Gui.ViewModels.MainTabType.Player);
+                    var root = (FrameworkElement)mainWindow.Content;
+                    root.Measure(new Size(1080, 780));
+                    root.Arrange(new Rect(0, 0, 1080, 780));
+                    root.UpdateLayout();
+                    var mainTabs = Assert.IsType<TabControl>(mainWindow.FindName("MainTabs"));
+                    Assert.True(mainTabs.Items.Count >= 3);
+                    mainTabs.SelectedIndex = 0;
+
+                    SendTabKey(mainWindow, ModifierKeys.Control);
+                    Assert.Equal(1, mainTabs.SelectedIndex);
+                    SendTabKey(mainWindow, ModifierKeys.Control | ModifierKeys.Shift);
+                    Assert.Equal(0, mainTabs.SelectedIndex);
+                    SendTabKey(mainWindow, ModifierKeys.Control | ModifierKeys.Shift);
+                    Assert.Equal(mainTabs.Items.Count - 1, mainTabs.SelectedIndex);
+                }
+                finally
+                {
+                    mainVm.Dispose();
+                }
+            }
+            finally
+            {
+                CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.ModifiersOverride = previousOverride;
+            }
+        });
+    }
+
+    private static void SendTabKey(UIElement target, ModifierKeys modifiers)
+    {
+        CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.ModifiersOverride = () => modifiers;
+        var args = new KeyEventArgs(
+            Keyboard.PrimaryDevice,
+            WpfTestHost.PresentationSource,
+            0,
+            Key.Tab)
+        {
+            RoutedEvent = Keyboard.PreviewKeyDownEvent
+        };
+        target.RaiseEvent(args);
+        Assert.True(args.Handled);
+    }
 }
