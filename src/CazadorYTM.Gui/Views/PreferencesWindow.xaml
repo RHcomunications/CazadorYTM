@@ -28,7 +28,7 @@
                     AutomationProperties.Name="{loc:Loc PrefTabsName}">
             <!-- Tab 1: General & Descargas -->
             <TabItem Header="{loc:Loc PrefDownloadsTab}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,12,0,0">
                     <StackPanel>
                         <!-- Destination Folder -->
                         <Label x:Name="LblPrefDest" Target="{Binding ElementName=TxtPrefDest}" Content="{loc:Loc PrefDestFolder}" FontWeight="SemiBold" Margin="0,0,0,4"/>
@@ -64,7 +64,7 @@
 
             <!-- Tab 2: Red y Personalización -->
             <TabItem Header="{loc:Loc PrefNetworkTab}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,12,0,0">
                     <StackPanel>
                         <!-- Language -->
                         <Label x:Name="LblPrefLang" Target="{Binding ElementName=CmbPrefLang}" Content="{loc:Loc PrefLanguage}" FontWeight="SemiBold" Margin="0,0,0,4"/>
@@ -112,7 +112,7 @@
 
             <!-- Tab 3: Herramientas y Mantenimiento -->
             <TabItem Header="{loc:Loc PrefToolsTab}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,12,0,0">
                     <StackPanel>
                         <!-- Updater -->
                         <GroupBox Header="{loc:Loc PrefUpdaterHeader}" Margin="0,0,0,14">

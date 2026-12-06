@@ -44,10 +44,26 @@ public partial class PreferencesWindow : Window
 
         PrefTabs.PreviewKeyDown += (s, e) =>
         {
-            if (e.Key is Key.Down or Key.Enter && Keyboard.FocusedElement is TabItem)
+            var modifiers = Accessibility.ListBoxNavigationHelper.GetEffectiveModifiers(e);
+            var isForwardTab = e.Key == Key.Tab && (modifiers & ModifierKeys.Shift) == 0;
+            if ((e.Key is Key.Down or Key.Enter || isForwardTab) && Keyboard.FocusedElement is TabItem)
             {
-                e.Handled = true;
-                (PrefTabs.SelectedContent as UIElement)?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+                if (FocusFirstControlInSelectedTab())
+                {
+                    e.Handled = true;
+                }
+            }
+        };
+
+        BtnSave.PreviewKeyDown += (s, e) =>
+        {
+            var modifiers = Accessibility.ListBoxNavigationHelper.GetEffectiveModifiers(e);
+            if (e.Key == Key.Tab && (modifiers & ModifierKeys.Shift) != 0)
+            {
+                if (FocusLastControlInSelectedTab())
+                {
+                    e.Handled = true;
+                }
             }
         };
 
@@ -80,6 +96,18 @@ public partial class PreferencesWindow : Window
                 e.Handled = true;
             }
         };
+    }
+
+    public bool FocusFirstControlInSelectedTab()
+    {
+        return PrefTabs.SelectedContent is UIElement content &&
+               content.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+    }
+
+    public bool FocusLastControlInSelectedTab()
+    {
+        return PrefTabs.SelectedContent is UIElement content &&
+               content.MoveFocus(new TraversalRequest(FocusNavigationDirection.Last));
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
