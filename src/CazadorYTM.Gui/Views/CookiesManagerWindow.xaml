@@ -26,7 +26,7 @@
         <!-- Header / Status Banner -->
         <Border Grid.Row="0" Margin="0,0,0,14" Padding="14,10" CornerRadius="6"
                 Background="{DynamicResource SystemControlBackgroundAltMediumLowBrush}"
-                BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}" BorderThickness="1">
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -94,7 +94,7 @@
                                    TextWrapping="Wrap" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" Margin="0,0,0,12"/>
 
                         <!-- Step by Step -->
-                        <Border Padding="12" CornerRadius="4" Background="{DynamicResource SystemControlBackgroundAltHighBrush}" BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}" BorderThickness="1" Margin="0,0,0,12">
+                        <Border Padding="12" CornerRadius="4" Background="{DynamicResource SystemControlBackgroundAltHighBrush}" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="{loc:Loc CookiesStepsHeader}" FontWeight="SemiBold" Margin="0,0,0,6"/>
                                 <TextBlock Text="{loc:Loc CookiesStep1}" TextWrapping="Wrap" Margin="0,0,0,4"/>
@@ -104,7 +104,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Padding="12" CornerRadius="4" Background="{DynamicResource SystemControlBackgroundAltHighBrush}" BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}" BorderThickness="1" Margin="0,0,0,12">
+                        <Border Padding="12" CornerRadius="4" Background="{DynamicResource SystemControlBackgroundAltHighBrush}" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="{loc:Loc CookiesExtTitle}" FontWeight="SemiBold" Margin="0,0,0,6"/>
                                 <TextBlock Text="{loc:Loc CookiesExtDesc}" TextWrapping="Wrap"

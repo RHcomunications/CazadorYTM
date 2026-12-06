@@ -6,6 +6,7 @@
         xmlns:acc="clr-namespace:CazadorYTM.Gui.Accessibility"
         Title="{Binding Title}"
         Width="720" Height="560"
+        MinWidth="540" MinHeight="380"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         ResizeMode="CanResizeWithGrip"
@@ -22,12 +23,12 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <TextBlock Grid.Row="0" Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,4"/>
-        <TextBlock Grid.Row="1" Text="{Binding TypeDescription}" FontSize="13" 
+        <TextBlock Grid.Row="0" Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+        <TextBlock Grid.Row="1" Text="{Binding TypeDescription}" FontSize="13" TextWrapping="Wrap"
                    Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" Margin="0,0,0,12"/>
 
         <!-- List of Tracks with Direct Accessible CheckBoxes and UI Virtualization -->
-        <Border Grid.Row="2" BorderThickness="1" BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}" Background="{DynamicResource SystemControlBackgroundAltHighBrush}" CornerRadius="8" ClipToBounds="True">
+        <Border Grid.Row="2" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" Background="{DynamicResource SystemControlBackgroundAltHighBrush}" CornerRadius="8" ClipToBounds="True">
             <ListBox x:Name="TracksList" ItemsSource="{Binding Tracks}" 
                      SelectedItem="{Binding SelectedTrack, Mode=TwoWay}"
                      SelectionMode="Single"

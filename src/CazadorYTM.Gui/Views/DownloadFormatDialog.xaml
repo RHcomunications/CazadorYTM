@@ -11,6 +11,7 @@
         ui:WindowHelper.UseModernWindowStyle="True"
         AutomationProperties.Name="{loc:Loc DownloadFormatWindowTitle}">
 
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -42,14 +43,14 @@
             <StackPanel Grid.Column="0">
                 <Label x:Name="LblFormat" Target="{Binding ElementName=CmbFormat}"
                        Content="{loc:Loc FormatLabel}" FontWeight="SemiBold" Padding="0" Margin="0,0,0,4"/>
-                <ComboBox x:Name="CmbFormat" Height="36"
+                <ComboBox x:Name="CmbFormat" Height="36" HorizontalAlignment="Stretch"
                           AutomationProperties.LabeledBy="{Binding ElementName=LblFormat}"/>
             </StackPanel>
 
             <StackPanel Grid.Column="2">
                 <Label x:Name="LblBitrate" Target="{Binding ElementName=CmbBitrate}"
                        Content="{loc:Loc QualityLabel}" FontWeight="SemiBold" Padding="0" Margin="0,0,0,4"/>
-                <ComboBox x:Name="CmbBitrate" Height="36"
+                <ComboBox x:Name="CmbBitrate" Height="36" HorizontalAlignment="Stretch"
                           AutomationProperties.LabeledBy="{Binding ElementName=LblBitrate}"/>
             </StackPanel>
         </Grid>
@@ -66,4 +67,5 @@
                     Height="34" Padding="18,0"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

@@ -118,7 +118,7 @@
                                     <Button Content="{loc:Loc PrefCheckUpdates}" Command="{Binding CheckUpdatesCommand}" Height="36" Padding="14,0" Margin="0,0,8,6"
                                             IsEnabled="{Binding IsCheckingUpdates, Converter={StaticResource InverseBooleanConverter}}"/>
                                 </WrapPanel>
-                                <TextBlock Text="{Binding UpdateStatusText}" FontWeight="Medium" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                <TextBlock Text="{Binding UpdateStatusText}" TextWrapping="Wrap" FontWeight="Medium" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                                            AutomationProperties.Name="{Binding UpdateStatusText}"
                                            AutomationProperties.LiveSetting="Polite"
                                            acc:LiveRegion.Announce="{Binding UpdateStatusText}"/>
@@ -129,9 +129,9 @@
                         <GroupBox Header="{loc:Loc PrefVerifierHeader}" Margin="0,0,0,14">
                             <StackPanel Margin="10">
                                 <TextBlock Text="{loc:Loc PrefVerifierDesc}" TextWrapping="Wrap" Margin="0,0,0,10"/>
-                                <Button Content="{loc:Loc PrefVerifyBtn}" Command="{Binding RunVerifyCommand}" Height="36" Width="260" HorizontalAlignment="Left" Margin="0,0,0,8"
+                                <Button Content="{loc:Loc PrefVerifyBtn}" Command="{Binding RunVerifyCommand}" Height="36" MinWidth="200" Padding="14,0" HorizontalAlignment="Left" Margin="0,0,0,8"
                                         IsEnabled="{Binding IsVerifying, Converter={StaticResource InverseBooleanConverter}}"/>
-                                <TextBlock Text="{Binding VerifyStatusText}" FontWeight="Medium" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                <TextBlock Text="{Binding VerifyStatusText}" TextWrapping="Wrap" FontWeight="Medium" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                                            AutomationProperties.Name="{Binding VerifyStatusText}"
                                            AutomationProperties.LiveSetting="Polite"
                                            acc:LiveRegion.Announce="{Binding VerifyStatusText}"/>
@@ -163,14 +163,14 @@
                                  AutomationProperties.Name="{loc:Loc PrefLogsTextBoxName}"/>
                     </Border>
 
-                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
-                        <Button Content="{loc:Loc PrefCopyLogs}" Command="{Binding CopyLogsCommand}" Height="34" Margin="0,0,8,0"/>
-                        <Button Content="{loc:Loc PrefExportLogs}" Command="{Binding ExportLogsCommand}" Height="34" Margin="0,0,8,0"/>
-                        <Button Content="{loc:Loc PrefExportDiagnostics}" Command="{Binding ExportDiagnosticsCommand}" Height="34" Margin="0,0,8,0"
+                    <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="{loc:Loc PrefCopyLogs}" Command="{Binding CopyLogsCommand}" Height="34" Margin="0,0,8,4"/>
+                        <Button Content="{loc:Loc PrefExportLogs}" Command="{Binding ExportLogsCommand}" Height="34" Margin="0,0,8,4"/>
+                        <Button Content="{loc:Loc PrefExportDiagnostics}" Command="{Binding ExportDiagnosticsCommand}" Height="34" Margin="0,0,8,4"
                                 AutomationProperties.Name="{loc:Loc PrefExportDiagnostics}"
                                 AutomationProperties.HelpText="{loc:Loc PrefExportDiagnosticsHelp}"/>
-                        <Button Content="{loc:Loc PrefClearLogs}" Command="{Binding ClearLogsCommand}" Height="34"/>
-                    </StackPanel>
+                        <Button Content="{loc:Loc PrefClearLogs}" Command="{Binding ClearLogsCommand}" Height="34" Margin="0,0,0,4"/>
+                    </WrapPanel>
                 </Grid>
             </TabItem>
         </TabControl>

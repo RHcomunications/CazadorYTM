@@ -22,7 +22,7 @@
         <StackPanel Grid.Row="0" Margin="0,0,0,16">
             <TextBlock Text="{loc:Loc ScHeader}" FontSize="20" FontWeight="Bold" 
                        Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" Margin="0,0,0,4"/>
-            <TextBlock Text="{loc:Loc ScHeaderDesc}" 
+            <TextBlock Text="{loc:Loc ScHeaderDesc}" TextWrapping="Wrap"
                        FontSize="13" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
         </StackPanel>
 

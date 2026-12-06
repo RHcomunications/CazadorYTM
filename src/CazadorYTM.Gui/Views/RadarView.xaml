@@ -102,7 +102,7 @@
 
             <!-- 1. Prompt when session is not connected and not expired -->
             <Border Background="{DynamicResource SystemControlBackgroundAltMediumLowBrush}"
-                    BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="28" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="620">
                 <Border.Style>
                     <Style TargetType="Border">
@@ -136,7 +136,7 @@
             <!-- 2. Session Expired / Revoked Card -->
             <Border Visibility="{Binding IsSessionExpired, Converter={StaticResource BooleanToVisibilityConverter}}"
                     Background="{DynamicResource SystemControlBackgroundAltMediumLowBrush}"
-                    BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="28" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="620">
                 <StackPanel HorizontalAlignment="Center">
                     <TextBlock Text="{loc:Loc RadarSessionExpiredTitle}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,10"/>
@@ -159,7 +159,7 @@
 
             <!-- 3. Error Banner / Card when a general error occurs -->
             <Border Background="{DynamicResource SystemControlBackgroundAltMediumLowBrush}"
-                    BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="24" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="600">
                 <Border.Style>
                     <Style TargetType="Border">
@@ -201,7 +201,7 @@
             <!-- 4. Empty State Banner when connected and 0 items -->
             <Border Visibility="{Binding IsEmpty, Converter={StaticResource BooleanToVisibilityConverter}}"
                     Background="{DynamicResource SystemControlBackgroundAltMediumLowBrush}"
-                    BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="28" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="500">
                 <StackPanel HorizontalAlignment="Center">
                     <TextBlock Text="{loc:Loc RadarEmptyListTitle}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,8"/>
@@ -238,7 +238,7 @@
 
                 <!-- Column Headers Bar -->
                 <Border Grid.Row="0" Background="{DynamicResource SystemControlBackgroundAltMediumLowBrush}"
-                        BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}"
+                        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                         BorderThickness="1,1,1,0" CornerRadius="6,6,0,0" Padding="14,8,18,8">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -270,7 +270,7 @@
                          ScrollViewer.CanContentScroll="True"
                          ScrollViewer.VerticalScrollBarVisibility="Auto"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         BorderThickness="1" BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}"
+                         BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                          Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
                          ui:ControlHelper.CornerRadius="0,0,6,6"
                          AutomationProperties.Name="{loc:Loc RadarGridHint}"
@@ -336,7 +336,7 @@
             <!-- 4. Loading overlay -->
             <Border Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}"
                     Background="{DynamicResource SystemControlBackgroundAltMediumHighBrush}"
-                    BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="24,18"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     AutomationProperties.LiveSetting="Polite">
@@ -356,33 +356,33 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <TextBlock Grid.Column="0" Text="{Binding StatusText}" VerticalAlignment="Center" FontSize="12"
+            <TextBlock Grid.Column="0" Text="{Binding StatusText}" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" Margin="0,0,10,0"
                        Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                        AutomationProperties.Name="{Binding StatusText}"
                        AutomationProperties.LiveSetting="Polite"
                        acc:LiveRegion.Announce="{Binding StatusText}"/>
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal"
-                        Visibility="{Binding HasSessionConnected, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
+                       Visibility="{Binding HasSessionConnected, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <Button Content="{loc:Loc RadarBtnOpenPlaylist}" Command="{Binding OpenPlaylistCommand}"
-                        Height="34" Margin="0,0,8,0" Padding="14,0"
+                        Height="34" Margin="0,0,8,4" Padding="14,0"
                         AutomationProperties.HelpText="{loc:Loc RadarBtnOpenPlaylistHint}"/>
                 <Button Content="{loc:Loc BtnPlay}" Command="{Binding PlayItemCommand}"
-                        Height="34" Margin="0,0,8,0" Padding="16,0"
+                        Height="34" Margin="0,0,8,4" Padding="16,0"
                         AutomationProperties.HelpText="{loc:Loc RadarBtnPlayHint}"/>
                 <Button Content="{loc:Loc RadarBtnLike}" Command="{Binding LikeSelectedCommand}"
-                        Height="34" Margin="0,0,8,0" Padding="12,0"
+                        Height="34" Margin="0,0,8,4" Padding="12,0"
                         AutomationProperties.HelpText="{loc:Loc RadarBtnLikeHint}"/>
                 <Button Content="{loc:Loc RadarBtnDislike}" Command="{Binding DislikeSelectedCommand}"
-                        Height="34" Margin="0,0,8,0" Padding="12,0"
+                        Height="34" Margin="0,0,8,4" Padding="12,0"
                         AutomationProperties.HelpText="{loc:Loc RadarBtnDislikeHint}"/>
                 <Button Content="{loc:Loc RadarBtnAddToPlaylist}" Command="{Binding AddToPlaylistCommand}"
-                        Height="34" Margin="0,0,8,0" Padding="12,0"
+                        Height="34" Margin="0,0,8,4" Padding="12,0"
                         AutomationProperties.HelpText="{loc:Loc RadarBtnAddToPlaylistHint}"/>
                 <Button Content="{loc:Loc RadarBtnDownloadTrack}" Command="{Binding SendToDownloadCommand}"
-                        Height="34" Padding="16,0"
+                        Height="34" Margin="0,0,0,4" Padding="16,0"
                         AutomationProperties.HelpText="{loc:Loc RadarBtnDownloadTrackHint}"/>
-            </StackPanel>
+            </WrapPanel>
         </Grid>
     </Grid>
 </UserControl>

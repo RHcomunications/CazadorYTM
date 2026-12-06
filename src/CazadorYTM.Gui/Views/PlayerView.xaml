@@ -32,10 +32,11 @@
         <KeyBinding Key="End" Command="{Binding SeekToEndCommand}"/>
     </UserControl.InputBindings>
 
-    <Grid Margin="32">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <Grid Margin="24">
         <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}" 
-                BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}" 
-                BorderThickness="1" CornerRadius="12" Padding="32" MaxWidth="720" VerticalAlignment="Center">
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" 
+                BorderThickness="1" CornerRadius="12" Padding="28" MaxWidth="820" VerticalAlignment="Center">
             <StackPanel HorizontalAlignment="Stretch">
 
                 <!-- Header / Track Details -->
@@ -130,24 +131,28 @@
 
                 <!-- Auxiliary Controls Bar: Speed, Sleep Timer, Lyrics Toggle -->
                 <Grid Margin="0,0,0,12">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <WrapPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                         <!-- Playback Speed Control -->
                         <Label Target="{Binding ElementName=BtnSpeed}" Content="{loc:Loc PlayerSpeed}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                         <Button x:Name="BtnSpeed" Content="{Binding SpeedRatioText}" Command="{Binding CycleSpeedCommand}"
-                                Height="32" Padding="12,0" Margin="0,0,10,0"
+                                Height="32" Padding="12,0" Margin="0,0,10,4"
                                 ToolTip="{loc:Loc PlayerSpeedToolTip}"
                                 AutomationProperties.Name="{Binding AccessibleSpeedText}"
                                 AutomationProperties.HelpText="{loc:Loc PlayerSpeedHelp}"/>
 
                         <!-- Sleep Timer Control -->
                         <Button x:Name="BtnSleepTimer" Content="{Binding SleepTimerText}" Command="{Binding CycleSleepTimerCommand}"
-                                Height="32" Padding="12,0"
+                                Height="32" Padding="12,0" Margin="0,0,8,4"
                                 ToolTip="{Binding SleepTimerText}"
                                 AutomationProperties.Name="{Binding SleepTimerAccessibleName}"
                                 AutomationProperties.HelpText="{loc:Loc PlayerSleepTimerHelp}"/>
-                    </StackPanel>
+                    </WrapPanel>
 
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <!-- Lyrics Toggle Button -->
                         <Button x:Name="BtnLyricsToggle" Content="{loc:Loc BtnLyrics}" Command="{Binding ToggleLyricsCommand}"
                                 Height="32" Padding="14,0"
@@ -168,7 +173,7 @@
                 <Border x:Name="LyricsCard" 
                         Visibility="{Binding IsLyricsVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
                         Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
-                        BorderBrush="{DynamicResource SystemControlStrokeColorCardStrokeBrush}"
+                        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                         BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,8,0,8">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -178,13 +183,17 @@
 
                         <!-- Header -->
                         <Grid Grid.Row="0" Margin="0,0,0,10">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
                                 <TextBlock Text="{loc:Loc PlayerLyricsPanelTitle}" FontWeight="SemiBold" FontSize="14" Margin="0,0,10,0"/>
-                                <TextBlock Text="{Binding LyricsStatusText}" FontSize="12" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" VerticalAlignment="Center"
+                                <TextBlock Text="{Binding LyricsStatusText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}" VerticalAlignment="Center"
                                            AutomationProperties.LiveSetting="Polite"
                                            acc:LiveRegion.Announce="{Binding LyricsStatusText}"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            </WrapPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Button Content="🔄" Command="{Binding RefreshLyricsCommand}" Width="32" Height="30" Margin="0,0,6,0"
                                         ToolTip="{loc:Loc PlayerLyricsRefreshToolTip}"
                                         AutomationProperties.Name="{loc:Loc PlayerLyricsRefreshToolTip}"
@@ -236,4 +245,5 @@
             </StackPanel>
         </Border>
     </Grid>
+    </ScrollViewer>
 </UserControl>
