@@ -25,18 +25,7 @@ public partial class ResultSelectionDialog : Window
     {
         if (TracksList.Items.Count > 0)
         {
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (TracksList.ItemContainerGenerator.ContainerFromIndex(0) is ListBoxItem container)
-                {
-                    var cb = FindVisualChild<CheckBox>(container);
-                    cb?.Focus();
-                }
-                else
-                {
-                    TracksList.Focus();
-                }
-            }, DispatcherPriority.Input);
+            Dispatcher.InvokeAsync(() => FocusTrackCheckBoxAt(0), DispatcherPriority.Input);
         }
     }
 
@@ -163,6 +152,8 @@ public partial class ResultSelectionDialog : Window
 
         menu.PlacementTarget = TracksList;
         menu.DataContext = DataContext;
+        menu.Closed -= OnTrackContextMenuClosed;
+        menu.Closed += OnTrackContextMenuClosed;
         menu.IsOpen = true;
 
         Dispatcher.InvokeAsync(() =>
@@ -180,11 +171,33 @@ public partial class ResultSelectionDialog : Window
         }, DispatcherPriority.Input);
     }
 
+    private void OnTrackContextMenuClosed(object sender, RoutedEventArgs e)
+    {
+        if (sender is ContextMenu menu)
+        {
+            menu.Closed -= OnTrackContextMenuClosed;
+        }
+
+        if (!IsLoaded || TracksList.Items.Count == 0)
+        {
+            return;
+        }
+
+        var targetIndex = TracksList.SelectedIndex >= 0 ? TracksList.SelectedIndex : 0;
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (IsLoaded && (Keyboard.FocusedElement == null || Keyboard.FocusedElement is MenuItem || ReferenceEquals(Keyboard.FocusedElement, this)))
+            {
+                FocusTrackCheckBoxAt(targetIndex);
+            }
+        }, DispatcherPriority.Input);
+    }
+
     private void TracksList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var modifiers = Keyboard.Modifiers;
         if ((modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift)) != 0 ||
-            e.Key is not (Key.Up or Key.Down))
+            e.Key is not (Key.Up or Key.Down or Key.Home or Key.End or Key.PageUp or Key.PageDown))
         {
             return;
         }
@@ -203,9 +216,18 @@ public partial class ResultSelectionDialog : Window
             if (idx >= 0) currentIndex = idx;
         }
 
-        var nextIndex = e.Key == Key.Up
-            ? Math.Max(0, currentIndex < 0 ? 0 : currentIndex - 1)
-            : Math.Min(TracksList.Items.Count - 1, currentIndex < 0 ? 0 : currentIndex + 1);
+        var count = TracksList.Items.Count;
+        const int pageStep = 10;
+        var nextIndex = e.Key switch
+        {
+            Key.Up => Math.Max(0, currentIndex < 0 ? 0 : currentIndex - 1),
+            Key.Down => Math.Min(count - 1, currentIndex < 0 ? 0 : currentIndex + 1),
+            Key.Home => 0,
+            Key.End => count - 1,
+            Key.PageUp => Math.Max(0, (currentIndex < 0 ? 0 : currentIndex) - pageStep),
+            Key.PageDown => Math.Min(count - 1, (currentIndex < 0 ? 0 : currentIndex) + pageStep),
+            _ => Math.Max(0, currentIndex)
+        };
 
         FocusTrackCheckBoxAt(nextIndex);
     }

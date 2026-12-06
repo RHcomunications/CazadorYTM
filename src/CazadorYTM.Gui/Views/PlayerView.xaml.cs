@@ -78,7 +78,9 @@ public partial class PlayerView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(PlayerViewModel.CurrentLyricIndex) && DataContext is PlayerViewModel vm)
+        if (DataContext is not PlayerViewModel vm) return;
+
+        if (e.PropertyName == nameof(PlayerViewModel.CurrentLyricIndex))
         {
             if (vm.CurrentLyricIndex >= 0 && vm.CurrentLyricIndex < vm.Lyrics.Count)
             {
@@ -92,6 +94,32 @@ public partial class PlayerView : UserControl
                     }
                 }, System.Windows.Threading.DispatcherPriority.Background);
             }
+        }
+        else if (e.PropertyName == nameof(PlayerViewModel.IsLyricsVisible) && !vm.IsLyricsVisible)
+        {
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (!IsLoaded) return;
+                if ((LyricsCard.IsKeyboardFocusWithin || Keyboard.FocusedElement == null) &&
+                    BtnLyricsToggle.IsVisible && BtnLyricsToggle.IsEnabled)
+                {
+                    BtnLyricsToggle.Focus();
+                    Keyboard.Focus(BtnLyricsToggle);
+                }
+            }, System.Windows.Threading.DispatcherPriority.Input);
+        }
+        else if ((e.PropertyName == nameof(PlayerViewModel.HasPrevious) && !vm.HasPrevious) ||
+                 (e.PropertyName == nameof(PlayerViewModel.HasNext) && !vm.HasNext))
+        {
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (!IsLoaded || Keyboard.FocusedElement != null) return;
+                if (BtnPlayPause.IsVisible && BtnPlayPause.IsEnabled)
+                {
+                    BtnPlayPause.Focus();
+                    Keyboard.Focus(BtnPlayPause);
+                }
+            }, System.Windows.Threading.DispatcherPriority.Input);
         }
     }
 }

@@ -40,10 +40,10 @@
                     </TextBox.InputBindings>
                 </TextBox>
 
-                <Button Grid.Column="1" Content="{loc:Loc BtnSearch}" Height="40" Width="160" Margin="0,0,10,0"
+                <Button x:Name="BtnSearch" Grid.Column="1" Content="{loc:Loc BtnSearch}" Height="40" Width="160" Margin="0,0,10,0"
                         Command="{Binding SearchAndAnalyzeCommand}"/>
 
-                <Button Grid.Column="2" Content="{loc:Loc BtnLoadList}" Height="40" Width="140"
+                <Button x:Name="BtnLoadList" Grid.Column="2" Content="{loc:Loc BtnLoadList}" Height="40" Width="140"
                         Command="{Binding LoadListFileCommand}"/>
             </Grid>
 
@@ -83,11 +83,11 @@
                             AutomationProperties.HelpText="{loc:Loc BtnViewErrorDetailsHelp}"/>
                 </StackPanel>
 
-                <Button Grid.Column="1" Content="{loc:Loc BtnCancel}" Width="130" Height="42" Margin="0,0,10,0"
+                <Button x:Name="BtnCancel" Grid.Column="1" Content="{loc:Loc BtnCancel}" Width="130" Height="42" Margin="0,0,10,0"
                         Command="{Binding CancelDownloadCommand}"
                         Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
-                <Button Grid.Column="2" Content="{loc:Loc BtnDownload}" Style="{DynamicResource AccentButtonStyle}"
+                <Button x:Name="BtnDownload" Grid.Column="2" Content="{loc:Loc BtnDownload}" Style="{DynamicResource AccentButtonStyle}"
                         Width="180" Height="42"
                         Command="{Binding StartDownloadCommand}"
                         IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}"/>

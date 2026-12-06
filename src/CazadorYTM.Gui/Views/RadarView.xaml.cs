@@ -18,6 +18,22 @@ public partial class RadarView : UserControl
         DataContextChanged += RadarView_DataContextChanged;
         Loaded += RadarView_Loaded;
         Unloaded += RadarView_Unloaded;
+        ListRadar.IsVisibleChanged += ListRadar_IsVisibleChanged;
+    }
+
+    private void ListRadar_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is false && IsLoaded)
+        {
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (!IsLoaded) return;
+                if (Keyboard.FocusedElement == null || ListRadar.IsKeyboardFocusWithin)
+                {
+                    FocusVisibleFallbackControl();
+                }
+            }, System.Windows.Threading.DispatcherPriority.Input);
+        }
     }
 
     private void RadarView_Loaded(object sender, RoutedEventArgs e)

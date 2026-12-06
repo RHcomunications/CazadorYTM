@@ -73,6 +73,18 @@ public partial class HistoryView : UserControl
             {
                 vm.DeleteSelected(target);
                 e.Handled = true;
+                Dispatcher.InvokeAsync(() =>
+                {
+                    if (!IsLoaded) return;
+                    if (ListHistory.Items.Count > 0)
+                    {
+                        FocusListAndItem(ListHistory.SelectedItem as DownloadEntry);
+                    }
+                    else
+                    {
+                        TxtSearchHistory.Focus();
+                    }
+                }, System.Windows.Threading.DispatcherPriority.Input);
             }
         }
         else if (e.Key == Key.F5)

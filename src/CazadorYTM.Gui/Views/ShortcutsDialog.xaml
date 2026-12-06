@@ -28,6 +28,7 @@
 
         <!-- List of Shortcuts -->
         <ListView x:Name="LstShortcuts" Grid.Row="1" 
+                  KeyboardNavigation.TabNavigation="Once"
                   SelectionMode="Single"
                   FocusVisualStyle="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}"
                   AutomationProperties.Name="{loc:Loc ScListName}">

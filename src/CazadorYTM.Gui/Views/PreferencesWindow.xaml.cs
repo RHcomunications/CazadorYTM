@@ -9,6 +9,8 @@ using CazadorYTM.Gui.ViewModels;
 
 public partial class PreferencesWindow : Window
 {
+    private Button? _lastActionButton;
+
     public PreferencesWindow()
     {
         InitializeComponent();
@@ -16,8 +18,21 @@ public partial class PreferencesWindow : Window
         var vm = new PreferencesViewModel();
         DataContext = vm;
         vm.RequestClose += () => Close();
+        vm.PropertyChanged += OnViewModelPropertyChanged;
 
-        Closed += (s, e) => vm.Dispose();
+        AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, args) =>
+        {
+            if (args.NewFocus is Button btn)
+            {
+                _lastActionButton = btn;
+            }
+        }));
+
+        Closed += (s, e) =>
+        {
+            vm.PropertyChanged -= OnViewModelPropertyChanged;
+            vm.Dispose();
+        };
 
         Loaded += (s, e) => Dispatcher.InvokeAsync(() =>
         {
@@ -65,5 +80,32 @@ public partial class PreferencesWindow : Window
                 e.Handled = true;
             }
         };
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(PreferencesViewModel.IsCheckingUpdates)
+            or nameof(PreferencesViewModel.IsVerifying)))
+        {
+            return;
+        }
+
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (!IsLoaded) return;
+            if (Keyboard.FocusedElement != null && !ReferenceEquals(Keyboard.FocusedElement, this))
+            {
+                return;
+            }
+
+            if (_lastActionButton != null && _lastActionButton.IsVisible && _lastActionButton.IsEnabled)
+            {
+                _lastActionButton.Focus();
+            }
+            else if (PrefTabs.SelectedItem is TabItem item)
+            {
+                item.Focus();
+            }
+        }, DispatcherPriority.Input);
     }
 }

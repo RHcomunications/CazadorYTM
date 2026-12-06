@@ -237,9 +237,20 @@ public partial class MainWindow : Window
         MainMenu.Visibility = Visibility.Collapsed;
         var prev = _previousFocus;
         _previousFocus = null;
-        if (restoreFocus && prev != null)
+        if (!restoreFocus)
         {
-            prev.Focus();
+            return;
+        }
+
+        if (prev is UIElement ui && (!ui.IsVisible || !ui.IsEnabled || !ui.Focusable))
+        {
+            FocusSelectedTab();
+            return;
+        }
+
+        if (prev == null || !prev.Focus())
+        {
+            FocusSelectedTab();
         }
     }
 
@@ -310,6 +321,11 @@ public partial class MainWindow : Window
 
     private static bool IsInsideOpenComboBox(DependencyObject? element)
     {
+        if (element is ComboBoxItem)
+        {
+            return true;
+        }
+
         while (element != null)
         {
             if (element is ComboBox combo && combo.IsDropDownOpen)

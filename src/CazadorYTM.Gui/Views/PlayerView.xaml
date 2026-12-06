@@ -87,7 +87,7 @@
                                 AutomationProperties.HelpText="{loc:Loc PlayerShuffleHelp}"/>
 
                         <!-- Previous -->
-                        <Button Content="⏮" Command="{Binding PlayPreviousCommand}" Width="48" Height="40" Margin="0,0,6,0"
+                        <Button x:Name="BtnPrevious" Content="⏮" Command="{Binding PlayPreviousCommand}" Width="48" Height="40" Margin="0,0,6,0"
                                 IsEnabled="{Binding HasPrevious}"
                                 ToolTip="{loc:Loc PlayerPrevTrack}"
                                 AutomationProperties.Name="{loc:Loc PlayerPrevTrack}"
@@ -100,7 +100,7 @@
                                 AutomationProperties.HelpText="{loc:Loc PlayerPlayPauseHelp}"/>
 
                         <!-- Next -->
-                        <Button Content="⏭" Command="{Binding PlayNextCommand}" Width="48" Height="40" Margin="0,0,6,0"
+                        <Button x:Name="BtnNext" Content="⏭" Command="{Binding PlayNextCommand}" Width="48" Height="40" Margin="0,0,6,0"
                                 IsEnabled="{Binding HasNext}"
                                 ToolTip="{loc:Loc PlayerNextTrack}"
                                 AutomationProperties.Name="{loc:Loc PlayerNextTrack}"
@@ -202,6 +202,7 @@
                                  MaxHeight="220"
                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 KeyboardNavigation.TabNavigation="Once"
                                  KeyboardNavigation.DirectionalNavigation="Contained"
                                  AutomationProperties.Name="{loc:Loc PlayerLyricsPanelTitle}"
                                  AutomationProperties.HelpText="{loc:Loc PlayerLyricsListHelp}">
