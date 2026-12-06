@@ -240,12 +240,42 @@ public class RadarGridAccessibilityTests
     {
         return new KeyEventArgs(
             Keyboard.PrimaryDevice,
-            new System.Windows.Interop.HwndSource(0, 0, 0, 0, 0, "", IntPtr.Zero),
+            WpfTestHost.PresentationSource,
             0,
             key)
         {
             RoutedEvent = Keyboard.PreviewKeyDownEvent
         };
+    }
+
+    [Fact]
+    public void ListBoxNavigationHelper_ModifiersOverride_IsolatesFromPhysicalModifiers()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var list = new ListBox();
+            list.Items.Add("Item 1");
+            list.Items.Add("Item 2");
+            list.SelectedIndex = 0;
+
+            var previous = CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.ModifiersOverride;
+            try
+            {
+                CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.ModifiersOverride = () => ModifierKeys.Control;
+                var ctrlDown = CreatePreviewKeyDownArgs(Key.Down);
+                Assert.False(CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.HandleUpDownKey(list, ctrlDown));
+                Assert.Equal(0, list.SelectedIndex);
+
+                CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.ModifiersOverride = () => ModifierKeys.None;
+                var plainDown = CreatePreviewKeyDownArgs(Key.Down);
+                Assert.True(CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.HandleUpDownKey(list, plainDown));
+                Assert.Equal(1, list.SelectedIndex);
+            }
+            finally
+            {
+                CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.ModifiersOverride = previous;
+            }
+        });
     }
 
     [Fact]

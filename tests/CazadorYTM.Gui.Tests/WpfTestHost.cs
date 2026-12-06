@@ -12,6 +12,16 @@ internal static class WpfTestHost
 {
     private static readonly object StartLock = new();
     private static Dispatcher? _dispatcher;
+    private static HwndSource? _presentationSource;
+
+    public static PresentationSource PresentationSource
+    {
+        get
+        {
+            EnsureStarted();
+            return _presentationSource!;
+        }
+    }
 
     public static void Run(Action action)
     {
@@ -45,6 +55,8 @@ internal static class WpfTestHost
 
                 DialogService.Instance.MessageHandler = (_, _, _) => { };
                 DialogService.Instance.ConfirmationHandler = (_, _) => true;
+                CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.ModifiersOverride = () => System.Windows.Input.ModifierKeys.None;
+                _presentationSource = new HwndSource(0, 0, 0, 0, 0, "", IntPtr.Zero);
 
                 _dispatcher = Dispatcher.CurrentDispatcher;
                 ready.Set();
@@ -65,6 +77,7 @@ internal static class WpfTestHost
                 {
                     if (_dispatcher != null && !_dispatcher.HasShutdownStarted)
                     {
+                        _dispatcher.Invoke(() => _presentationSource?.Dispose());
                         _dispatcher.InvokeShutdown();
                     }
                 }

@@ -46,7 +46,7 @@ public partial class HistoryView : UserControl
 
         if (ListBoxNavigationHelper.HandleUpDownKey(ListHistory, e)) return;
 
-        var modifiers = Keyboard.Modifiers;
+        var modifiers = ListBoxNavigationHelper.GetEffectiveModifiers(e);
         var hasNavigationModifier =
             (modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift)) != 0;
 

@@ -72,8 +72,10 @@ public partial class MainWindow : Window
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        var modifiers = Accessibility.ListBoxNavigationHelper.GetEffectiveModifiers(e);
+
         // Immediate close on Alt+F4
-        if (e.SystemKey == Key.F4 || (e.Key == Key.F4 && (Keyboard.Modifiers & ModifierKeys.Alt) != 0))
+        if (e.SystemKey == Key.F4 || (e.Key == Key.F4 && (modifiers & ModifierKeys.Alt) != 0))
         {
             _otherKeyPressedWhileAlt = true;
             e.Handled = true;
@@ -83,7 +85,7 @@ public partial class MainWindow : Window
 
         // Ctrl+O in Player tab opens local audio even when focus is on the TabItem header
         if (e.Key == Key.O &&
-            Keyboard.Modifiers == ModifierKeys.Control &&
+            modifiers == ModifierKeys.Control &&
             DataContext is MainViewModel activeVm &&
             activeVm.SelectedTab?.TabType == MainTabType.Player)
         {
@@ -94,7 +96,7 @@ public partial class MainWindow : Window
 
         // F10 immediately toggles main menu
         if ((e.Key == Key.F10 || e.SystemKey == Key.F10) &&
-            (Keyboard.Modifiers & (ModifierKeys.Shift | ModifierKeys.Alt)) == 0)
+            (modifiers & (ModifierKeys.Shift | ModifierKeys.Alt)) == 0)
         {
             _otherKeyPressedWhileAlt = true;
             ToggleMenu();
@@ -103,7 +105,7 @@ public partial class MainWindow : Window
         }
 
         // F6 (or Esc inside tab content when menu/dropdowns are closed) returns focus to the active tab header
-        if (e.Key == Key.F6 && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift)) == 0)
+        if (e.Key == Key.F6 && (modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift)) == 0)
         {
             e.Handled = true;
             if (MainMenu.Visibility == Visibility.Visible)

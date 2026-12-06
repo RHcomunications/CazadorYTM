@@ -67,10 +67,11 @@ public partial class ResultSelectionDialog : Window
 
     private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (IsContextMenuShortcut(e.Key, e.SystemKey, Keyboard.Modifiers) &&
+        var modifiers = Accessibility.ListBoxNavigationHelper.GetEffectiveModifiers(e);
+        if (IsContextMenuShortcut(e.Key, e.SystemKey, modifiers) &&
             TracksList.IsKeyboardFocusWithin)
         {
-            if (ShouldOpenContextMenuOnKeyDown(e.Key, e.SystemKey, Keyboard.Modifiers, e.IsRepeat))
+            if (ShouldOpenContextMenuOnKeyDown(e.Key, e.SystemKey, modifiers, e.IsRepeat))
             {
                 TryOpenTrackContextMenuIfClosed();
             }
@@ -195,7 +196,7 @@ public partial class ResultSelectionDialog : Window
 
     private void TracksList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        var modifiers = Keyboard.Modifiers;
+        var modifiers = Accessibility.ListBoxNavigationHelper.GetEffectiveModifiers(e);
         if ((modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift)) != 0 ||
             e.Key is not (Key.Up or Key.Down or Key.Home or Key.End or Key.PageUp or Key.PageDown))
         {

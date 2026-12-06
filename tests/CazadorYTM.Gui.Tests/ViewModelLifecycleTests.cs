@@ -82,6 +82,10 @@ public class ViewModelLifecycleTests
         WpfTestHost.Run(() =>
         {
             var vm = new HistoryViewModel();
+            // Aislar del historial real en %AppData% para no abrir SaveFileDialog nativo
+            vm.FilteredEntries.Clear();
+            vm.SelectedEntry = null;
+
             Assert.NotNull(vm.PlayAllCommand);
             Assert.NotNull(vm.PlaySelectedCommand);
             Assert.NotNull(vm.ExportPlaylistM3U8Command);

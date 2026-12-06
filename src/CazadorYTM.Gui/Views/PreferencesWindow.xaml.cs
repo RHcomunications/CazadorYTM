@@ -53,7 +53,7 @@ public partial class PreferencesWindow : Window
 
         BtnCancel.PreviewKeyDown += (s, e) =>
         {
-            if (e.Key == Key.Tab && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+            if (e.Key == Key.Tab && (Accessibility.ListBoxNavigationHelper.GetEffectiveModifiers(e) & ModifierKeys.Shift) == 0)
             {
                 if (PrefTabs.SelectedItem is TabItem item)
                 {

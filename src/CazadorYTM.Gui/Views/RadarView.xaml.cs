@@ -206,7 +206,7 @@ public partial class RadarView : UserControl
 
         if (ListBoxNavigationHelper.HandleUpDownKey(ListRadar, e)) return;
 
-        var modifiers = Keyboard.Modifiers;
+        var modifiers = ListBoxNavigationHelper.GetEffectiveModifiers(e);
         var hasNavigationModifier =
             (modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift)) != 0;
 

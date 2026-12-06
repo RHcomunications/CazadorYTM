@@ -10,6 +10,14 @@ using System.Windows.Threading;
 /// </summary>
 public static class ListBoxNavigationHelper
 {
+    /// <summary>
+    /// Hook opcional para pruebas deterministas de teclado sin depender del estado físico global de <see cref="Keyboard.Modifiers"/>.
+    /// </summary>
+    public static Func<ModifierKeys>? ModifiersOverride { get; set; }
+
+    public static ModifierKeys GetEffectiveModifiers(KeyEventArgs? e = null) =>
+        ModifiersOverride?.Invoke() ?? e?.KeyboardDevice?.Modifiers ?? Keyboard.Modifiers;
+
     public static void FocusListAndItem(ListBox listBox, object? item = null, Action? fallbackWhenHidden = null)
     {
         listBox.Dispatcher.InvokeAsync(() =>
@@ -75,7 +83,7 @@ public static class ListBoxNavigationHelper
 
     public static bool HandleUpDownKey(ListBox listBox, KeyEventArgs e)
     {
-        var modifiers = Keyboard.Modifiers;
+        var modifiers = GetEffectiveModifiers(e);
         var hasNavigationModifier =
             (modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift)) != 0;
 
