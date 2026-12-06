@@ -6,12 +6,20 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
+/// <summary>
+/// Estados posibles de salud de la sesión de YouTube Music.
+/// </summary>
 public enum SessionHealthStatus
 {
+    /// <summary>No existe archivo de cookies configurado o accesible.</summary>
     NoFile,
+    /// <summary>El archivo existe pero carece de los tokens mínimos de autenticación (<c>LOGIN_INFO</c> / <c>SAPISID</c>).</summary>
     MissingLoginInfo,
+    /// <summary>Las cookies de sesión han caducado localmente o fueron rechazadas por la sonda en vivo.</summary>
     Expired,
+    /// <summary>Las cookies son válidas localmente pero la sonda en vivo falló por red o portal cautivo.</summary>
     ConnectedOffline,
+    /// <summary>Sesión autenticada verificada localmente y mediante sonda en vivo.</summary>
     Connected
 }
 
@@ -19,6 +27,12 @@ public enum SessionHealthStatus
 /// Resultado inmutable y libre de secretos de una comprobación de sesión de YouTube Music.
 /// Nunca almacena valores de cookies ni cabeceras de autenticación.
 /// </summary>
+/// <param name="Status">Estado resultante de la comprobación de sesión.</param>
+/// <param name="AccountName">Nombre de cuenta detectado por la sonda en vivo, si está disponible.</param>
+/// <param name="ExpiredAuthCookies">Nombres de las cookies de autenticación expiradas, si las hubiera.</param>
+/// <param name="LiveProbeHttpStatus">Código HTTP devuelto por la sonda en vivo, si se ejecutó.</param>
+/// <param name="IsLocalExpiration">Indica si la caducidad se determinó localmente sin consulta de red.</param>
+/// <param name="IsFileUnreadable">Indica si el archivo de cookies no pudo leerse o excedió el límite de tamaño.</param>
 public sealed record SessionHealthResult(
     SessionHealthStatus Status,
     string? AccountName = null,
@@ -37,6 +51,7 @@ public sealed class SessionHealthService
     private static readonly TimeSpan OnlineCacheTtl = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan OfflineCacheTtl = TimeSpan.FromSeconds(30);
 
+    /// <summary>Instancia compartida por defecto del servicio de salud de sesión.</summary>
     public static SessionHealthService Instance { get; } = new();
 
     private readonly Func<DateTimeOffset> _clock;
@@ -51,11 +66,15 @@ public sealed class SessionHealthService
     private sealed record CacheEntry(CacheKey Key, SessionHealthResult Result, DateTimeOffset ExpiresAtUtc);
     private sealed record InFlightEntry(CacheKey Key, long Generation, Task<SessionHealthResult> Task);
 
+    /// <summary>Inicializa el servicio usando el reloj del sistema y la sonda HTTP por defecto.</summary>
     public SessionHealthService()
         : this(null, null)
     {
     }
 
+    /// <summary>Inicializa el servicio con reloj y sonda en vivo inyectables (útil para pruebas).</summary>
+    /// <param name="clock">Proveedor de hora UTC opcional.</param>
+    /// <param name="liveProbe">Delegado de sonda en vivo opcional.</param>
     public SessionHealthService(
         Func<DateTimeOffset>? clock,
         Func<YouTubeMusicSession, CancellationToken, Task<SessionHealthResult>>? liveProbe)
@@ -64,6 +83,10 @@ public sealed class SessionHealthService
         _liveProbe = liveProbe ?? ((session, ct) => new YouTubeMusicClient(session).ProbeAccountAsync(ct));
     }
 
+    /// <summary>Devuelve el resultado en caché vigente para la ruta e índice de cuenta indicados, o <see langword="null"/> si expiró o no existe.</summary>
+    /// <param name="cookiesPath">Ruta al archivo de cookies en formato Netscape.</param>
+    /// <param name="accountIndex">Índice de cuenta de Google (por defecto 0).</param>
+    /// <returns>Resultado almacenado en caché o <see langword="null"/>.</returns>
     public SessionHealthResult? GetCachedResult(string? cookiesPath, int accountIndex = 0)
     {
         if (string.IsNullOrWhiteSpace(cookiesPath)) return null;
@@ -89,6 +112,10 @@ public sealed class SessionHealthService
     /// Evaluación local instantánea (sin red ni bloqueos): archivo, LOGIN_INFO, SAPISID/__Secure-3PAPISID,
     /// cookies de sesión primarias y expiración por cookie.
     /// </summary>
+    /// <param name="cookiesPath">Ruta al archivo de cookies Netscape.</param>
+    /// <param name="accountIndex">Índice de cuenta de Google (por defecto 0).</param>
+    /// <param name="now">Marca de tiempo UTC opcional para evaluación determinista.</param>
+    /// <returns>Resultado local de salud de la sesión.</returns>
     public SessionHealthResult CheckLocal(string? cookiesPath, int accountIndex = 0, DateTimeOffset? now = null)
     {
         var effectiveNow = now ?? _clock();
@@ -99,6 +126,11 @@ public sealed class SessionHealthService
     /// Evaluación completa: validación local + sonda en vivo con caché TTL (5 min conectado/caducado, 30 s sin red)
     /// y deduplicación single-flight por contenido (SHA-256).
     /// </summary>
+    /// <param name="cookiesPath">Ruta al archivo de cookies Netscape.</param>
+    /// <param name="accountIndex">Índice de cuenta de Google (por defecto 0).</param>
+    /// <param name="forceRefresh">Si es <see langword="true"/>, ignora el caché vigente y fuerza una sonda nueva.</param>
+    /// <param name="cancellationToken">Token de cancelación para la sonda en vivo.</param>
+    /// <returns>Resultado completo de salud de la sesión.</returns>
     public async Task<SessionHealthResult> CheckAsync(
         string? cookiesPath,
         int accountIndex = 0,

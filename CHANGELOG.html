@@ -121,6 +121,17 @@
         <h1>📜 Registro de Cambios (Changelog)</h1>
         <p>Historial de evolución y mejoras de <strong>Cazador YTM</strong> desde sus primeras versiones hasta el lanzamiento actual.</p>
 
+        <h2>[Versión 1.6.2] — Auditoría Integral de Accesibilidad NVDA, Privacidad de Cookies y Endurecimiento</h2>
+        <div class="card">
+            <h3><span class="tag tag-new">v1.6.2</span> Correcciones y Mejoras Principales</h3>
+            <ul>
+                <li><strong>♿ Accesibilidad NVDA y Teclado (WCAG 2.2 AA)</strong>: anuncios globales de cambio de pista, volumen y temporizador desde cualquier pestaña sin lecturas duplicadas; búsqueda por teclado en el deslizador de posición (<code>SldPosition</code>) con nombres accesibles estáticos; restauración de foco en <code>MainWindow</code> al cerrar diálogos modales abiertos desde <kbd>Alt</kbd>/<kbd>F10</kbd>; menús contextuales accesibles (<kbd>Shift + F10</kbd> / <kbd>Tecla Apps</kbd>) en Biblioteca, Radar y Resultados; cumplimiento de <em>WCAG 2.5.3 Label in Name</em> en Gestor de Cookies y Radar, y mejoras de lectura en <code>PlaylistPickerWindow</code> y <code>DownloadFormatDialog</code>.</li>
+                <li><strong>🔐 Seguridad y Privacidad de Cookies</strong>: filtrado estricto a dominios de YouTube/Google al extraer, guardar o importar cookies (evitando volcar sesiones de otros sitios), lista blanca estricta de navegadores para <code>--cookies-from-browser</code>, desactivación del contenedor automático de cookies (<code>UseCookies = false</code>) en clientes HTTP compartidos, eliminación de <code>cookies.json</code> residual y corrección del round-trip JSON en <code>CookieService</code>.</li>
+                <li><strong>🩺 Privacidad en Logs</strong>: sanitización automática al exportar registros (<code>LogService.ExportLogs</code> / <code>LogsViewModel</code>) y ampliación de reglas de redacción para tokens JSON, <code>Bearer</code>, cookies adicionales (<code>SIDCC</code>, <code>OSID</code>, <code>LSID</code>, <code>VISITOR_INFO1_LIVE</code>), expiraciones negativas y rutas de <code>%USERPROFILE%</code>.</li>
+                <li><strong>🔄 Actualizador y Empaquetado</strong>: corrección de comillas y codificación sin BOM en <code>apply_update.bat</code>, sincronización de <code>app.manifest</code>, validación de etiquetas/versiones/notas en CI y actualización completa de <code>README.html</code>, <code>README.md</code> y documentación técnica.</li>
+            </ul>
+        </div>
+
         <h2>[Versión 1.6.1.1] — Hotfix Menú Contextual NVDA y Comprobador de Sesión YTM</h2>
         <div class="card">
             <h3><span class="tag tag-new">v1.6.1.1</span> Correcciones y Novedades</h3>

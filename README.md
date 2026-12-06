@@ -42,7 +42,7 @@ Desarrollado por **narayan project's**.
 
 ### 🔐 Gestión de sesión y cookies
 - **Extracción automática** desde Chrome, Firefox, Edge, Brave, Opera, Vivaldi o Chromium (con detección de restricciones DPAPI).
-- **Asistente manual** con validación de tokens (`SID`, `HSID`, `LOGIN_INFO`, `SAPISID`), compatible con formato Netscape y JSON.
+- **Asistente manual** con validación real de tokens de YouTube Music (`LOGIN_INFO`, `SAPISID` / `__Secure-3PAPISID`, cookies primarias y expiración), compatible con formato Netscape y JSON, filtrando automáticamente dominios ajenos.
 - Enlaces opcionales a la extensión de código abierto **Get cookies.txt LOCALLY** para Chrome/Edge y Firefox.
 - **Importación y exportación** de `cookies.txt` / `cookies.json` para respaldo o migración.
 - Reparación automática de archivos con BOM UTF-8 y comprobación real de la sesión antes de consultar el Radar.
