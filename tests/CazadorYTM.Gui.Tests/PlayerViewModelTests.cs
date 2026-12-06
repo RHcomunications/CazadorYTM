@@ -388,4 +388,76 @@ public class PlayerViewModelTests
             Assert.Contains("80", vm.AccessibleVolumeText);
         });
     }
+
+    [Fact]
+    public void SleepTimer_AnnouncesGlobally_WithoutMutatingAccessibleNameOnTick()
+    {
+        WpfTestHost.Run(() =>
+        {
+            using var vm = new PlayerViewModel();
+            var announcements = new System.Collections.Generic.List<string>();
+            vm.AnnounceOverride = announcements.Add;
+
+            vm.SetSleepTimer("15");
+            Assert.Single(announcements);
+            Assert.Contains("15", announcements[0]);
+
+            var initialAccessibleName = vm.SleepTimerAccessibleName;
+            var deadlineField = typeof(PlayerViewModel).GetField("_sleepDeadlineUtc", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var tickMethod = typeof(PlayerViewModel).GetMethod("OnSleepTimerTick", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+            deadlineField?.SetValue(vm, DateTime.UtcNow.AddMinutes(10));
+            tickMethod?.Invoke(vm, new object?[] { null, EventArgs.Empty });
+
+            Assert.Equal(initialAccessibleName, vm.SleepTimerAccessibleName);
+            Assert.Single(announcements);
+
+            // Firing timer should announce fired message once (not "Off" + "Fired")
+            deadlineField?.SetValue(vm, DateTime.UtcNow.AddSeconds(-1));
+            tickMethod?.Invoke(vm, new object?[] { null, EventArgs.Empty });
+
+            Assert.Equal(2, announcements.Count);
+            Assert.Equal(vm.SleepTimerAnnouncement, announcements[1]);
+        });
+    }
+
+    [Fact]
+    public void PositionSeconds_UserChange_TriggersSeekAndUpdatesTexts()
+    {
+        WpfTestHost.Run(() =>
+        {
+            using var vm = new PlayerViewModel();
+            vm.DurationSeconds = 120;
+
+            vm.PositionSeconds = 45;
+
+            Assert.Equal("00:45", vm.CurrentPositionText);
+            Assert.Contains("00:45", vm.AccessiblePositionText);
+        });
+    }
+
+    [Fact]
+    public void PlayerView_SlidersUseStaticLabelName_AndLiveAnnouncersDoNotDuplicateGlobalChannel()
+    {
+        WpfTestHost.Run(() =>
+        {
+            using var vm = new PlayerViewModel();
+            var view = new CazadorYTM.Gui.Views.PlayerView { DataContext = vm };
+            view.Measure(new System.Windows.Size(800, 600));
+            view.Arrange(new System.Windows.Rect(0, 0, 800, 600));
+            view.UpdateLayout();
+
+            var sldPosition = Assert.IsType<System.Windows.Controls.Slider>(view.FindName("SldPosition"));
+            var sldVolume = Assert.IsType<System.Windows.Controls.Slider>(view.FindName("SldVolume"));
+            Assert.True(string.IsNullOrEmpty(System.Windows.Automation.AutomationProperties.GetName(sldPosition)));
+            Assert.True(string.IsNullOrEmpty(System.Windows.Automation.AutomationProperties.GetName(sldVolume)));
+
+            var trackAnnouncer = Assert.IsType<System.Windows.Controls.TextBlock>(view.FindName("TrackLiveAnnouncer"));
+            var sleepAnnouncer = Assert.IsType<System.Windows.Controls.TextBlock>(view.FindName("SleepTimerLiveAnnouncer"));
+            Assert.Equal(System.Windows.Automation.AutomationLiveSetting.Off,
+                System.Windows.Automation.AutomationProperties.GetLiveSetting(trackAnnouncer));
+            Assert.Equal(System.Windows.Automation.AutomationLiveSetting.Off,
+                System.Windows.Automation.AutomationProperties.GetLiveSetting(sleepAnnouncer));
+        });
+    }
 }

@@ -13,6 +13,7 @@ using CazadorYTM.Gui.ViewModels;
 public partial class MainWindow : Window
 {
     private IInputElement? _previousFocus;
+    private IInputElement? _pendingMenuFocusRestore;
     private bool _altKeyDown;
     private bool _otherKeyPressedWhileAlt;
 
@@ -29,6 +30,13 @@ public partial class MainWindow : Window
         MainMenu.LostFocus += MainMenu_LostFocus;
         MainMenu.PreviewKeyDown += MainMenu_PreviewKeyDown;
         MainMenu.AddHandler(MenuItem.ClickEvent, new RoutedEventHandler((_, _) => HideMenuOnCommand()));
+        Activated += (_, _) =>
+        {
+            if (_pendingMenuFocusRestore != null)
+            {
+                Dispatcher.InvokeAsync(TryRestorePendingMenuFocus, DispatcherPriority.Input);
+            }
+        };
         Deactivated += (_, _) =>
         {
             _altKeyDown = false;
@@ -189,14 +197,39 @@ public partial class MainWindow : Window
         _previousFocus = null;
         if (prev != null)
         {
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (IsActive && Keyboard.FocusedElement == null)
-                {
-                    prev.Focus();
-                }
-            }, DispatcherPriority.Background);
+            _pendingMenuFocusRestore = prev;
+            Dispatcher.InvokeAsync(TryRestorePendingMenuFocus, DispatcherPriority.Background);
         }
+    }
+
+    public bool TryRestorePendingMenuFocus()
+    {
+        if (!IsActive || _pendingMenuFocusRestore == null)
+        {
+            return false;
+        }
+
+        var prev = _pendingMenuFocusRestore;
+        _pendingMenuFocusRestore = null;
+
+        if (Keyboard.FocusedElement != null &&
+            !ReferenceEquals(Keyboard.FocusedElement, this) &&
+            Keyboard.FocusedElement is not MenuItem)
+        {
+            return false;
+        }
+
+        if (prev is UIElement ui && (!ui.IsVisible || !ui.IsEnabled || !ui.Focusable))
+        {
+            FocusSelectedTab();
+            return true;
+        }
+
+        if (!prev.Focus())
+        {
+            FocusSelectedTab();
+        }
+        return true;
     }
 
     private void HideMenu(bool restoreFocus = true)

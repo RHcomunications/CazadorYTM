@@ -74,12 +74,17 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
     private double _preFadeVolume = 0.8;
     private bool _sleepFadeApplied;
     private bool _suppressVolumeSideEffects;
+    private bool _suppressSleepTimerModeAnnouncement;
+    private bool _isUpdatingPositionFromPlayer;
 
     [ObservableProperty]
     private SleepTimerOption _sleepTimerMode = SleepTimerOption.Off;
 
     [ObservableProperty]
     private string _sleepTimerText = string.Empty;
+
+    [ObservableProperty]
+    private string _sleepTimerAccessibleName = string.Empty;
 
     [ObservableProperty]
     private bool _isSleepTimerActive = false;
@@ -159,6 +164,7 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         UpdateShuffleModeText(_isShuffle);
         UpdatePositionTexts(TimeSpan.Zero, TimeSpan.Zero);
         UpdateSleepTimerText();
+        UpdateSleepTimerAccessibleName();
 
         SpeedRatio = _player.SpeedRatio;
         UpdateSpeedTexts(SpeedRatio);
@@ -177,6 +183,7 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         UpdateQueueStatusText();
         UpdatePositionTexts(TimeSpan.FromSeconds(PositionSeconds), TimeSpan.FromSeconds(DurationSeconds));
         UpdateSleepTimerText();
+        UpdateSleepTimerAccessibleName();
         UpdateSpeedTexts(SpeedRatio);
 
         if (HasLyrics)
@@ -300,6 +307,11 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
             ? TrackTitle
             : $"{TrackTitle} — {TrackArtist}";
 
+        if (trackChanged && !string.IsNullOrEmpty(_player.CurrentFilePath) && !string.IsNullOrWhiteSpace(TrackAnnouncement))
+        {
+            AnnounceAction(TrackAnnouncement);
+        }
+
         if (trackChanged)
         {
             _lastLyricsTrackPath = _player.CurrentFilePath;
@@ -322,7 +334,15 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
     {
         UpdatePositionTexts(pos, dur);
 
-        PositionSeconds = pos.TotalSeconds;
+        _isUpdatingPositionFromPlayer = true;
+        try
+        {
+            PositionSeconds = pos.TotalSeconds;
+        }
+        finally
+        {
+            _isUpdatingPositionFromPlayer = false;
+        }
         DurationSeconds = dur.TotalSeconds;
         HasPrevious = _player.HasPrevious;
 
@@ -332,6 +352,19 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         }
 
         CheckSleepTimerOnTrackPosition(pos, dur);
+    }
+
+    partial void OnPositionSecondsChanged(double value)
+    {
+        if (_isUpdatingPositionFromPlayer)
+        {
+            return;
+        }
+
+        var clamped = DurationSeconds > 0
+            ? Math.Clamp(value, 0.0, DurationSeconds)
+            : Math.Max(0.0, value);
+        Seek(clamped);
     }
 
     partial void OnVolumeChanged(double value)
@@ -482,7 +515,15 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
     {
         _player.Stop();
         CurrentPositionText = "00:00";
-        PositionSeconds = 0;
+        _isUpdatingPositionFromPlayer = true;
+        try
+        {
+            PositionSeconds = 0;
+        }
+        finally
+        {
+            _isUpdatingPositionFromPlayer = false;
+        }
         AccessiblePositionText = string.Format(LocalizationService.Instance.Get("PlayerPositionStatus", "Posición: {0} de {1}"), "00:00", DurationText);
         AnnounceAction(LocalizationService.Instance["PlayerStatusStopped"]);
     }
@@ -744,14 +785,21 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         {
             IsSleepTimerActive = false;
             UpdateSleepTimerText();
+            UpdateSleepTimerAccessibleName();
             SleepTimerAnnouncement = SleepTimerText;
+            if (!_suppressSleepTimerModeAnnouncement)
+            {
+                AnnounceAction(SleepTimerAnnouncement);
+            }
         }
         else if (value == SleepTimerOption.EndOfTrack)
         {
             IsSleepTimerActive = true;
             _preFadeVolume = Volume;
             UpdateSleepTimerText();
+            UpdateSleepTimerAccessibleName();
             SleepTimerAnnouncement = SleepTimerText;
+            AnnounceAction(SleepTimerAnnouncement);
         }
         else
         {
@@ -760,7 +808,9 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
             _sleepRemaining = TimeSpan.FromMinutes((int)value);
             _sleepDeadlineUtc = DateTime.UtcNow.Add(_sleepRemaining);
             UpdateSleepTimerText();
+            UpdateSleepTimerAccessibleName();
             SleepTimerAnnouncement = string.Format(LocalizationService.Instance.Get("PlayerSleepTimerStarted", "Temporizador activado por {0} minutos"), (int)value);
+            AnnounceAction(SleepTimerAnnouncement);
 
             if (_sleepTimer == null)
             {
@@ -790,8 +840,17 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         {
             _sleepTimer?.Stop();
             _player.Pause();
-            SleepTimerMode = SleepTimerOption.Off;
+            _suppressSleepTimerModeAnnouncement = true;
+            try
+            {
+                SleepTimerMode = SleepTimerOption.Off;
+            }
+            finally
+            {
+                _suppressSleepTimerModeAnnouncement = false;
+            }
             SleepTimerAnnouncement = LocalizationService.Instance.Get("PlayerSleepTimerFired", "Temporizador de apagado completado. Reproducción pausada.");
+            AnnounceAction(SleepTimerAnnouncement);
             return;
         }
 
@@ -806,8 +865,17 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
             if (remaining <= TimeSpan.FromMilliseconds(500) || pos >= dur)
             {
                 _player.Pause();
-                SleepTimerMode = SleepTimerOption.Off;
+                _suppressSleepTimerModeAnnouncement = true;
+                try
+                {
+                    SleepTimerMode = SleepTimerOption.Off;
+                }
+                finally
+                {
+                    _suppressSleepTimerModeAnnouncement = false;
+                }
                 SleepTimerAnnouncement = LocalizationService.Instance.Get("PlayerSleepTimerFired", "Temporizador de apagado completado. Reproducción pausada.");
+                AnnounceAction(SleepTimerAnnouncement);
             }
             else if (remaining <= TimeSpan.FromSeconds(4))
             {
@@ -851,6 +919,22 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
             var mins = (int)_sleepRemaining.TotalMinutes;
             var secs = _sleepRemaining.Seconds;
             SleepTimerText = string.Format(LocalizationService.Instance.Get("PlayerSleepTimerRemaining", "Apagado en {0}:{1:D2}"), mins, secs);
+        }
+    }
+
+    private void UpdateSleepTimerAccessibleName()
+    {
+        if (SleepTimerMode == SleepTimerOption.Off)
+        {
+            SleepTimerAccessibleName = LocalizationService.Instance.Get("PlayerSleepTimerOff", "Temporizador: Desactivado");
+        }
+        else if (SleepTimerMode == SleepTimerOption.EndOfTrack)
+        {
+            SleepTimerAccessibleName = LocalizationService.Instance.Get("PlayerSleepTimerEndOfTrack", "Apagar al final de la pista");
+        }
+        else
+        {
+            SleepTimerAccessibleName = string.Format(LocalizationService.Instance.Get("PlayerSleepTimerStarted", "Temporizador activado por {0} minutos"), (int)SleepTimerMode);
         }
     }
 

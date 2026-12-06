@@ -133,6 +133,33 @@ public class MainWindowTabAccessibilityTests
         });
     }
 
+    [Fact]
+    public void HideMenuOnCommand_PreservesPendingFocusRestore_WhileWindowIsInactive()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var window = new MainWindow { DataContext = new MainViewModel() };
+            var button = new Button();
+
+            var prevField = typeof(MainWindow).GetField("_previousFocus", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var pendingField = typeof(MainWindow).GetField("_pendingMenuFocusRestore", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var hideMethod = typeof(MainWindow).GetMethod("HideMenuOnCommand", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+            Assert.NotNull(prevField);
+            Assert.NotNull(pendingField);
+            Assert.NotNull(hideMethod);
+
+            prevField!.SetValue(window, button);
+            hideMethod!.Invoke(window, null);
+
+            Assert.Null(prevField.GetValue(window));
+            Assert.Same(button, pendingField!.GetValue(window));
+            // Headless window is not active (simulating a modal dialog open): pending target must stay preserved until Activated
+            Assert.False(window.TryRestorePendingMenuFocus());
+            Assert.Same(button, pendingField.GetValue(window));
+        });
+    }
+
     private static T? FindChild<T>(DependencyObject root) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
