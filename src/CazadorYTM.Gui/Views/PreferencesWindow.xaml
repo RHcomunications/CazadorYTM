@@ -81,7 +81,13 @@
                         <ComboBox x:Name="CmbPrefStartupTab" ItemsSource="{Binding StartupTabOptions}"
                                   DisplayMemberPath="Label" SelectedValuePath="Key"
                                   SelectedValue="{Binding SelectedStartupTab}" Height="36" Margin="0,0,0,14" HorizontalAlignment="Stretch"
-                                  AutomationProperties.LabeledBy="{Binding ElementName=LblPrefStartupTab}"/>
+                                  AutomationProperties.LabeledBy="{Binding ElementName=LblPrefStartupTab}">
+                            <ComboBox.ItemContainerStyle>
+                                <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
+                                </Style>
+                            </ComboBox.ItemContainerStyle>
+                        </ComboBox>
 
                         <!-- Browser Cookies -->
                         <Label x:Name="LblPrefBrowser" Target="{Binding ElementName=CmbPrefBrowser}" Content="{loc:Loc PrefBrowser}" FontWeight="SemiBold" Margin="0,0,0,4"/>

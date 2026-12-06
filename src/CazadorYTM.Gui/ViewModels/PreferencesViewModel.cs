@@ -70,7 +70,10 @@ public partial class PreferencesViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _verifyStatusText = LocalizationService.Instance["PrefStatusReadyVerify"];
 
-    public sealed record StartupTabOption(string Key, string Label);
+    public sealed record StartupTabOption(string Key, string Label)
+    {
+        public override string ToString() => Label;
+    }
 
     public ObservableCollection<string> Bitrates { get; } = new(Constants.Bitrates);
     public ObservableCollection<int> ConcurrencyOptions { get; } = new(Constants.MaxConcurrentValues);
