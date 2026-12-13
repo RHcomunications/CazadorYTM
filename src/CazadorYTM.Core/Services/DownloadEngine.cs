@@ -19,6 +19,7 @@ public static class DownloadEngine
     private static readonly Regex AlreadyDownloadedRegex = new(@"\[download\]\s+""?([^""\n]+?)""?\s+has already been downloaded", RegexOptions.Compiled);
     private static readonly Regex MergingRegex = new(@"(?:\[Merger\]\s+)?Merging formats into\s+""?([^""\n]+)""?", RegexOptions.Compiled);
     private static readonly Regex AddingThumbnailRegex = new(@"Adding thumbnail to\s*""?([^""\n]+)""?", RegexOptions.Compiled);
+    private static readonly Regex MoveFilesRegex = new(@"Moving file\s+""?[^""\n]+""?\s+to\s+""?([^""\n]+)""?", RegexOptions.Compiled);
     private const int DownloadTimeoutMs = 2 * 60 * 60 * 1000;
 
     public static string? TryExtractFilePathFromLine(string? cleanLine)
@@ -48,10 +49,16 @@ public static class DownloadEngine
             var mThumb = AddingThumbnailRegex.Match(cleanLine);
             if (mThumb.Success) return mThumb.Groups[1].Value.Trim();
         }
-        else if (cleanLine.StartsWith("[ExtractAudio]", StringComparison.OrdinalIgnoreCase))
+        else if (cleanLine.StartsWith("[ExtractAudio]", StringComparison.OrdinalIgnoreCase) ||
+                 cleanLine.StartsWith("[ModifyChapters]", StringComparison.OrdinalIgnoreCase))
         {
             var mDest = DestRegex.Match(cleanLine);
             if (mDest.Success) return mDest.Groups[1].Value.Trim();
+        }
+        else if (cleanLine.StartsWith("[MoveFiles]", StringComparison.OrdinalIgnoreCase))
+        {
+            var mMove = MoveFilesRegex.Match(cleanLine);
+            if (mMove.Success) return mMove.Groups[1].Value.Trim();
         }
 
         return null;
@@ -60,8 +67,87 @@ public static class DownloadEngine
     private static readonly string[] NonRetryablePatterns =
     {
         "http error 404", "404 not found", "video unavailable",
-        "private video", "this video is private", "confirm your age"
+        "private video", "this video is private", "confirm your age",
+        "sign in to confirm", "members-only", "join this channel",
+        "not available in your country", "geo-restricted",
+        "failed to decrypt with dpapi", "could not copy chrome cookie database"
     };
+
+    public static (int EffectiveExitCode, string ResolvedFilePath, bool RecoveredFromNonFatalExit) ResolveDownloadOutcome(
+        int exitCode,
+        string? finalFilepath,
+        string outputTemplate,
+        string? formatType,
+        bool nonRetryableFound,
+        Func<string, bool>? mediaIntegrityValidator = null)
+    {
+        var candidate = string.IsNullOrWhiteSpace(finalFilepath) ? outputTemplate : finalFilepath.Trim();
+
+        if (!string.IsNullOrWhiteSpace(candidate) &&
+            !File.Exists(candidate) &&
+            !string.IsNullOrWhiteSpace(finalFilepath) &&
+            !string.IsNullOrWhiteSpace(formatType))
+        {
+            var candidateWithExt = Path.ChangeExtension(finalFilepath.Trim(), "." + formatType.ToLowerInvariant());
+            if (File.Exists(candidateWithExt))
+            {
+                candidate = candidateWithExt;
+            }
+        }
+
+        static bool IsUsableOutputFile(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return false;
+            if (path.Contains("%(", StringComparison.Ordinal)) return false;
+            var ext = Path.GetExtension(path);
+            if (ext.Equals(".part", StringComparison.OrdinalIgnoreCase) ||
+                ext.Equals(".ytdl", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            if (!File.Exists(path) || File.Exists(path + ".part")) return false;
+            try
+            {
+                return new FileInfo(path).Length > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        if (exitCode == 0)
+        {
+            return IsUsableOutputFile(candidate)
+                ? (0, candidate, false)
+                : (1, string.Empty, false);
+        }
+
+        if (!nonRetryableFound && IsUsableOutputFile(candidate))
+        {
+            var validator = mediaIntegrityValidator ?? (path =>
+            {
+                var ffmpegDir = BinaryManager.FindFfmpegPath(Helpers.GetBaseDir());
+                if (!string.IsNullOrEmpty(ffmpegDir))
+                {
+                    var ffprobeExe = Path.Combine(ffmpegDir, Environment.OSVersion.Platform == PlatformID.Win32NT ? "ffprobe.exe" : "ffprobe");
+                    if (File.Exists(ffprobeExe))
+                    {
+                        return FileVerifier.VerificarArchivo(ffprobeExe, path, deepVerify: false).Ok;
+                    }
+                }
+
+                return new FileInfo(path).Length > 1024;
+            });
+
+            if (validator(candidate))
+            {
+                return (0, candidate, true);
+            }
+        }
+
+        return (exitCode, string.Empty, false);
+    }
 
     public static void CleanupTempFiles(string directory = ".", string? prefix = null)
     {
@@ -156,7 +242,7 @@ public static class DownloadEngine
                 return true;
             }
         }
-        catch (DownloadCancelled) { throw; }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
             Debug.WriteLine($"[DownloadEngine.TrimSilenceFfmpeg] {ex.Message}");
@@ -356,30 +442,16 @@ public static class DownloadEngine
 
         var retCode = runResult.ExitCode;
 
-        if (retCode == 0)
+        if (!runResult.TimedOut)
         {
-            var targetCheck = string.IsNullOrEmpty(finalFilepath) ? outputTemplate : finalFilepath;
-            if (!File.Exists(targetCheck) && !string.IsNullOrEmpty(finalFilepath) && !string.IsNullOrEmpty(formatType))
+            var outcome = ResolveDownloadOutcome(retCode, finalFilepath, outputTemplate, formatType, nonRetryableFound);
+            if (outcome.RecoveredFromNonFatalExit)
             {
-                var candidateWithExt = Path.ChangeExtension(finalFilepath, "." + formatType.ToLowerInvariant());
-                if (File.Exists(candidateWithExt))
-                {
-                    targetCheck = candidateWithExt;
-                }
+                loggerCallback?.Invoke($"[AVISO] yt-dlp finalizó con código {retCode} tras una advertencia o paso secundario no fatal, pero el archivo descargado es íntegro y válido.");
             }
 
-            if (File.Exists(targetCheck))
-            {
-                if (new FileInfo(targetCheck).Length == 0)
-                    retCode = 1;
-                else
-                    finalFilepath = targetCheck;
-            }
-            else
-            {
-                retCode = 1;
-                finalFilepath = string.Empty;
-            }
+            retCode = outcome.EffectiveExitCode;
+            finalFilepath = outcome.ResolvedFilePath;
         }
 
         if (retCode != 0 && nonRetryableFound)
@@ -485,7 +557,7 @@ public static class DownloadEngine
                     throw new RuntimeError($"yt-dlp.exe retornó código {result}");
                 return true;
             }
-            catch (DownloadCancelled) { throw; }
+            catch (OperationCanceledException) { throw; }
             catch (NonRetryableDownloadError e)
             {
                 loggerCallback?.Invoke($"[ERROR] Error crítico no reintentable: {e.Message}");
@@ -595,9 +667,9 @@ public static class DownloadEngine
 
             var ok = DownloadWithRetry((ct, log, prog) =>
             {
+                string attemptStderr = string.Empty;
                 try
                 {
-                    string attemptStderr;
                     if (isSearch || !Helpers.IsUrl(queryOrUrl))
                     {
                         exitCode = SearchAndDownloadCore(queryOrUrl, outputTemplate, formatType, bitrate,
@@ -613,10 +685,6 @@ public static class DownloadEngine
                             trimSilence, lyricsApiFallback, cookiesPath, out resolvedPath, out attemptStderr);
                     }
 
-                    if (!string.IsNullOrWhiteSpace(attemptStderr))
-                    {
-                        lastStderr = attemptStderr;
-                    }
                     return exitCode;
                 }
                 catch (Exception ex)
@@ -627,6 +695,13 @@ public static class DownloadEngine
                         lastStderr = ex.Message;
                     }
                     throw;
+                }
+                finally
+                {
+                    if (!string.IsNullOrWhiteSpace(attemptStderr))
+                    {
+                        lastStderr = attemptStderr;
+                    }
                 }
             }, cancelEvent, loggerCallback, progressCallback);
 
@@ -671,6 +746,10 @@ public static class DownloadEngine
                 ErrorMessage = classified.FriendlyMessage,
                 TechnicalDetail = classified.TechnicalDetail
             };
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

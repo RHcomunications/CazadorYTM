@@ -36,7 +36,23 @@ public class DownloadEngineAndMetadataTests
         Assert.Contains("--audio-quality", args);
         Assert.Contains("320k", args);
         Assert.Contains("--sponsorblock-remove", args);
-        Assert.Contains("--embed-subs", args);
+        Assert.DoesNotContain("--embed-subs", args);
+        Assert.Contains("bestaudio/best/ba/b", args);
+        Assert.DoesNotContain("bestaudio/best/ba/b/*", args);
+    }
+
+    [Fact]
+    public void Build_WavOmitsEmbedThumbnail_AndMp4IncludesEmbedSubs()
+    {
+        var wavArgs = YtDlpArgumentBuilder.Build(formatType: "wav", embedLyrics: true);
+        Assert.DoesNotContain("--embed-thumbnail", wavArgs);
+        Assert.DoesNotContain("--convert-thumbnails", wavArgs);
+        Assert.DoesNotContain("--embed-subs", wavArgs);
+
+        var mp4Args = YtDlpArgumentBuilder.Build(formatType: "mp4", embedLyrics: true);
+        Assert.Contains("--embed-thumbnail", mp4Args);
+        Assert.Contains("--embed-subs", mp4Args);
+        Assert.Contains("es.*,en.*,-live_chat", mp4Args);
     }
 
     [Fact]
@@ -115,5 +131,86 @@ public class DownloadEngineAndMetadataTests
 
         Assert.False(ok);
         Assert.Equal(1, attempts);
+    }
+
+    [Fact]
+    public void ResolveDownloadOutcome_RecoversFromNonFatalExitCode1_WhenAudioFileIsValid()
+    {
+        var tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"CazadorTest_Exit1_{System.Guid.NewGuid():N}");
+        System.IO.Directory.CreateDirectory(tempDir);
+        try
+        {
+            var mp3Path = System.IO.Path.Combine(tempDir, "song.mp3");
+            System.IO.File.WriteAllBytes(mp3Path, new byte[2048]);
+            var webmPath = System.IO.Path.Combine(tempDir, "song.webm");
+
+            // Exit 1 with valid converted mp3 on disk -> recovers cleanly
+            var recovered = DownloadEngine.ResolveDownloadOutcome(
+                exitCode: 1,
+                finalFilepath: webmPath,
+                outputTemplate: System.IO.Path.Combine(tempDir, "%(title)s.%(ext)s"),
+                formatType: "mp3",
+                nonRetryableFound: false,
+                mediaIntegrityValidator: _ => true);
+
+            Assert.Equal(0, recovered.EffectiveExitCode);
+            Assert.Equal(mp3Path, recovered.ResolvedFilePath);
+            Assert.True(recovered.RecoveredFromNonFatalExit);
+
+            // Exit 1 when media validator rejects file -> stays failed
+            var corrupt = DownloadEngine.ResolveDownloadOutcome(
+                exitCode: 1,
+                finalFilepath: mp3Path,
+                outputTemplate: mp3Path,
+                formatType: "mp3",
+                nonRetryableFound: false,
+                mediaIntegrityValidator: _ => false);
+
+            Assert.Equal(1, corrupt.EffectiveExitCode);
+            Assert.False(corrupt.RecoveredFromNonFatalExit);
+
+            // Exit 1 when nonRetryableFound -> never recovers
+            var nonRetryable = DownloadEngine.ResolveDownloadOutcome(
+                exitCode: 1,
+                finalFilepath: mp3Path,
+                outputTemplate: mp3Path,
+                formatType: "mp3",
+                nonRetryableFound: true,
+                mediaIntegrityValidator: _ => true);
+
+            Assert.Equal(1, nonRetryable.EffectiveExitCode);
+            Assert.False(nonRetryable.RecoveredFromNonFatalExit);
+
+            // Exit 1 when .part sibling still exists -> stays failed
+            var partPath = mp3Path + ".part";
+            System.IO.File.WriteAllBytes(partPath, new byte[64]);
+            var incomplete = DownloadEngine.ResolveDownloadOutcome(
+                exitCode: 1,
+                finalFilepath: mp3Path,
+                outputTemplate: mp3Path,
+                formatType: "mp3",
+                nonRetryableFound: false,
+                mediaIntegrityValidator: _ => true);
+
+            Assert.Equal(1, incomplete.EffectiveExitCode);
+            Assert.False(incomplete.RecoveredFromNonFatalExit);
+        }
+        finally
+        {
+            try { System.IO.Directory.Delete(tempDir, true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void DownloadItem_PropagatesOperationCanceledException_InsteadOfSwallowing()
+    {
+        using var cts = new System.Threading.CancellationTokenSource();
+        cts.Cancel();
+
+        Assert.ThrowsAny<System.OperationCanceledException>(() =>
+            DownloadEngine.DownloadItem(
+                "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+                System.IO.Path.GetTempPath(),
+                cancelEvent: cts.Token));
     }
 }

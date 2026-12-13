@@ -26,26 +26,31 @@ public static class YtDlpArgumentBuilder
         string? ffmpegLocation = null, string? proxy = null, bool normalize = false,
         bool embedLyrics = false, string? cookiesPath = null, string? playerClient = null)
     {
+        var isWav = formatType.Equals("wav", StringComparison.OrdinalIgnoreCase);
         var args = new List<string>
         {
             "--ignore-config",
             "--concurrent-fragments", "5",
-            "--embed-thumbnail",
             "--embed-metadata",
             "--no-mtime",
             "--no-warnings",
-            "--convert-thumbnails", "jpg",
             "--newline"
         };
+
+        if (!isWav)
+        {
+            args.Add("--embed-thumbnail");
+            args.AddRange(new[] { "--convert-thumbnails", "jpg" });
+        }
 
         foreach (var pattern in Constants.TitleCleaningPatterns)
         {
             args.AddRange(new[] { "--parse-metadata", $"title:{pattern}:" });
         }
 
-        if (embedLyrics)
+        if (embedLyrics && SupportsEmbeddedSubtitles(formatType))
         {
-            args.AddRange(new[] { "--embed-subs", "--write-subs", "--sub-langs", "all,-live_chat" });
+            args.AddRange(new[] { "--embed-subs", "--write-subs", "--sub-langs", "es.*,en.*,-live_chat" });
         }
 
         if (!string.IsNullOrEmpty(ffmpegLocation))
@@ -84,7 +89,7 @@ public static class YtDlpArgumentBuilder
 
         if (new[] { "mp3", "flac", "m4a", "wav", "opus" }.Contains(formatType, StringComparer.OrdinalIgnoreCase))
         {
-            args.AddRange(new[] { "-f", "bestaudio/best/ba/b/*" });
+            args.AddRange(new[] { "-f", "bestaudio/best/ba/b" });
             args.AddRange(new[] { "-x", "--audio-format", formatType });
             if (Constants.LossyCodecs.Contains(formatType))
             {
@@ -109,6 +114,13 @@ public static class YtDlpArgumentBuilder
 
         return args;
     }
+
+    public static bool SupportsEmbeddedSubtitles(string? formatType) =>
+        formatType is not null &&
+        (formatType.Equals("mp4", StringComparison.OrdinalIgnoreCase) ||
+         formatType.Equals("mkv", StringComparison.OrdinalIgnoreCase) ||
+         formatType.Equals("webm", StringComparison.OrdinalIgnoreCase) ||
+         formatType.Equals("m4a", StringComparison.OrdinalIgnoreCase));
 
     private static readonly HashSet<string> BlockedRawOptions = new(StringComparer.OrdinalIgnoreCase)
     {
