@@ -26,6 +26,7 @@ public partial class ShortcutsDialog : Window
             new("Ctrl + 2", loc["ScOpenLibrary"]),
             new("Ctrl + 3", loc["ScOpenPlayer"]),
             new(loc["ScKeyRadar"], loc["ScOpenRadar"]),
+            new("Ctrl + Tab / Ctrl + Shift + Tab", loc["ScCycleTabs"]),
             new("Ctrl + W", loc["ScCloseTab"]),
             new("F6 / Esc", loc["ScReturnTabHeader"]),
             new(loc["ScKeyContextMenu"], loc["ScContextMenu"]),

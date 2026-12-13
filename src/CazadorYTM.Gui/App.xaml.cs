@@ -97,7 +97,12 @@ public partial class App : Application
 
         DispatcherUnhandledException += (s, args) =>
         {
-            LogService.Instance.Error($"[ERROR] Excepción no controlada en Dispatcher UI: {args.Exception}");
+            if (args.Exception is OutOfMemoryException or StackOverflowException)
+            {
+                return;
+            }
+
+            try { LogService.Instance.Error($"[ERROR] Excepción no controlada en Dispatcher UI: {args.Exception}"); } catch { }
             args.Handled = true; // Prevent abrupt app crash
             if (Interlocked.CompareExchange(ref _showingUiErrorDialog, 1, 0) == 0)
             {
@@ -105,6 +110,7 @@ public partial class App : Application
                 {
                     DialogService.Instance.ShowMessage(string.Format(LocalizationService.Instance["AppMsgUiError"], args.Exception.Message), LocalizationService.Instance["AppTitleUiError"], MessageBoxImage.Error);
                 }
+                catch { }
                 finally
                 {
                     Interlocked.Exchange(ref _showingUiErrorDialog, 0);
@@ -149,16 +155,17 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        try
+        static void RunSafe(Action step)
         {
-            ProcessTracker.KillAll(TimeSpan.FromSeconds(5));
-            NotificationService.Instance.Cleanup();
-            AudioPlayerService.Instance.Stop();
-            AudioPlayerService.Instance.CleanupAllTempCache();
-            HistoryManager.FlushAll();
-            ReleaseSingleInstanceMutex();
+            try { step(); } catch { }
         }
-        catch { }
+
+        RunSafe(() => ProcessTracker.KillAll(TimeSpan.FromSeconds(5)));
+        RunSafe(() => NotificationService.Instance.Cleanup());
+        RunSafe(() => AudioPlayerService.Instance.Stop());
+        RunSafe(() => AudioPlayerService.Instance.CleanupAllTempCache());
+        RunSafe(HistoryManager.FlushAll);
+        RunSafe(ReleaseSingleInstanceMutex);
 
         base.OnExit(e);
     }

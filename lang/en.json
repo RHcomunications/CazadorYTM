@@ -649,5 +649,10 @@
   "DownloadErrNoStderr": "No additional engine detail.",
   "DownloadErrorDetailsTitle": "Download error technical details",
   "BtnViewErrorDetails": "View details",
-  "BtnViewErrorDetailsHelp": "Shows the sanitized technical detail and exit code for the last download error"
+  "BtnViewErrorDetailsHelp": "Shows the sanitized technical detail and exit code for the last download error",
+  "ScCycleTabs": "Cycle circularly through open tabs (Main, Preferences, and Cookies)",
+  "FilterTextFiles": "Text files (*.txt)|*.txt",
+  "CookiesOpenBrowserError": "Could not open the browser: {0}",
+  "CookiesDeleteError": "Could not delete the file: {0}",
+  "RadarStatusStreamError": "Error getting stream: {0}"
 }

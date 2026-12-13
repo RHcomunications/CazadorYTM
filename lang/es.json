@@ -649,5 +649,10 @@
   "DownloadErrNoStderr": "Sin detalle adicional del motor.",
   "DownloadErrorDetailsTitle": "Detalles técnicos del error de descarga",
   "BtnViewErrorDetails": "Ver detalles",
-  "BtnViewErrorDetailsHelp": "Muestra el detalle técnico sanitizado y el código de salida del último error de descarga"
+  "BtnViewErrorDetailsHelp": "Muestra el detalle técnico sanitizado y el código de salida del último error de descarga",
+  "ScCycleTabs": "Cambiar circularmente entre pestañas abiertas (Principal, Preferencias y Cookies)",
+  "FilterTextFiles": "Archivos de texto (*.txt)|*.txt",
+  "CookiesOpenBrowserError": "No se pudo abrir el navegador: {0}",
+  "CookiesDeleteError": "No se pudo eliminar el archivo: {0}",
+  "RadarStatusStreamError": "Error al obtener stream: {0}"
 }

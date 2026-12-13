@@ -41,7 +41,8 @@ foreach ($k in $esKeys) { [void]$known.Add($k) }
 
 $patterns = @(
     'loc:Loc\s+([A-Za-z0-9_]+)',
-    'LocalizationService\.Instance\[\s*"([A-Za-z0-9_]+)"'
+    'LocalizationService\.Instance\[\s*"([A-Za-z0-9_]+)"',
+    '\b_?loc\[\s*"([A-Za-z0-9_]+)"'
 )
 
 $srcDir = Join-Path $RepoRoot "src"

@@ -74,6 +74,7 @@ Desarrollado por **narayan project's**.
 | <kbd>Ctrl</kbd> + <kbd>2</kbd> | Pestaña **Biblioteca** |
 | <kbd>Ctrl</kbd> + <kbd>3</kbd> | Pestaña **Reproductor** |
 | <kbd>Ctrl</kbd> + <kbd>4</kbd> / <kbd>Ctrl</kbd> + <kbd>R</kbd> | Pestaña **Radar YTM** |
+| <kbd>Ctrl</kbd> + <kbd>Tab</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Tab</kbd> | Cambiar circularmente entre pestañas abiertas (Principal, Preferencias y Cookies) |
 | <kbd>Ctrl</kbd> + <kbd>W</kbd> | Cerrar la pestaña actual |
 | <kbd>Ctrl</kbd> + <kbd>O</kbd> | Cargar archivo de lista (`.txt`/`.csv`) o abrir audio local (en Reproductor) |
 | <kbd>Ctrl</kbd> + <kbd>S</kbd> | Abrir carpeta de descargas |

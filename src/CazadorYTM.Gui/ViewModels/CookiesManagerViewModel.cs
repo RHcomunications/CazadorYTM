@@ -226,7 +226,7 @@ public partial class CookiesManagerViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ManualStatus = $"No se pudo abrir el navegador: {ex.Message}";
+            ManualStatus = string.Format(loc["CookiesOpenBrowserError"], ex.Message);
         }
     }
 
@@ -255,7 +255,7 @@ public partial class CookiesManagerViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            NotificationService.Instance.NotifyError(loc["CookiesWindowTitle"], $"No se pudo abrir el navegador: {ex.Message}");
+            NotificationService.Instance.NotifyError(loc["CookiesWindowTitle"], string.Format(loc["CookiesOpenBrowserError"], ex.Message));
         }
     }
 
@@ -445,7 +445,7 @@ public partial class CookiesManagerViewModel : ObservableObject
             }
             catch (Exception ex)
             {
-                NotificationService.Instance.NotifyError("Error", $"No se pudo eliminar el archivo: {ex.Message}");
+                NotificationService.Instance.NotifyError(loc["TitleError"], string.Format(loc["CookiesDeleteError"], ex.Message));
             }
         }
     }

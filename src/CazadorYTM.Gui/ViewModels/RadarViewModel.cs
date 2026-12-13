@@ -850,7 +850,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             if (_disposed || token.IsCancellationRequested) return;
-            StatusText = $"Error al obtener stream: {ex.Message}";
+            StatusText = string.Format(LocalizationService.Instance["RadarStatusStreamError"], ex.Message);
             LogService.Instance.Error($"Error al obtener stream en Radar: {ex.Message}");
         }
         finally

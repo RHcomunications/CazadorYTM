@@ -160,8 +160,16 @@ public partial class LogsViewModel : ObservableObject, IDisposable
     {
         if (!string.IsNullOrEmpty(LogText))
         {
-            Clipboard.SetText(LogText);
-            DialogService.Instance.ShowMessage(LocalizationService.Instance["LogsMsgCopied"], LocalizationService.Instance["TitleCopied"]);
+            try
+            {
+                Clipboard.SetText(LogText);
+                DialogService.Instance.ShowMessage(LocalizationService.Instance["LogsMsgCopied"], LocalizationService.Instance["TitleCopied"]);
+            }
+            catch (Exception ex)
+            {
+                LogService.Instance.Warn($"No se pudo copiar al portapapeles: {ex.Message}");
+                DialogService.Instance.ShowMessage(string.Format(LocalizationService.Instance["CookiesClipboardError"], ex.Message), LocalizationService.Instance["TitleError"], MessageBoxImage.Error);
+            }
         }
     }
 
@@ -174,7 +182,7 @@ public partial class LogsViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var path = DialogService.Instance.SaveFile($"cazador_logs_{DateTime.Now:yyyyMMdd_HHmmss}.txt", "Archivos de texto (*.txt)|*.txt");
+        var path = DialogService.Instance.SaveFile($"cazador_logs_{DateTime.Now:yyyyMMdd_HHmmss}.txt", LocalizationService.Instance["FilterTextFiles"]);
         if (!string.IsNullOrEmpty(path))
         {
             try
@@ -196,7 +204,7 @@ public partial class LogsViewModel : ObservableObject, IDisposable
         var loc = LocalizationService.Instance;
         var path = DialogService.Instance.SaveFile(
             $"cazador_diagnostico_{DateTime.Now:yyyyMMdd_HHmmss}.txt",
-            "Archivos de texto (*.txt)|*.txt");
+            loc["FilterTextFiles"]);
 
         if (string.IsNullOrEmpty(path)) return;
 

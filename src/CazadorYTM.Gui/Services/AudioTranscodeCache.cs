@@ -40,6 +40,7 @@ public class AudioTranscodeCache
 
     public async Task<string?> TryTranscodeToTempWavAsync(string sourcePath, System.Threading.CancellationToken cancellationToken = default)
     {
+        string? tempWav = null;
         try
         {
             lock (_cacheLock)
@@ -62,7 +63,7 @@ public class AudioTranscodeCache
             var tempDir = Path.Combine(Path.GetTempPath(), "CazadorYTM_Player");
             Directory.CreateDirectory(tempDir);
 
-            var tempWav = Path.Combine(tempDir, $"cache_{Guid.NewGuid():N}.wav");
+            tempWav = Path.Combine(tempDir, $"cache_{Guid.NewGuid():N}.wav");
 
             var args = new[]
             {
@@ -111,6 +112,11 @@ public class AudioTranscodeCache
             }
 
             try { if (File.Exists(tempWav)) File.Delete(tempWav); } catch { }
+        }
+        catch (OperationCanceledException)
+        {
+            try { if (!string.IsNullOrEmpty(tempWav) && File.Exists(tempWav)) File.Delete(tempWav); } catch { }
+            throw;
         }
         catch (Exception ex)
         {
