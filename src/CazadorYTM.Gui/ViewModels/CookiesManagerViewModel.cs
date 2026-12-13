@@ -128,6 +128,10 @@ public partial class CookiesManagerViewModel : ObservableObject
 
             ApplySessionStatus(status, result);
         }
+        catch (Exception ex)
+        {
+            LogService.Instance.Warn($"Error al comprobar la sesión de YouTube Music: {ex.Message}");
+        }
         finally
         {
             if (seq == _checkSequence)
@@ -159,6 +163,12 @@ public partial class CookiesManagerViewModel : ObservableObject
         }
     }
 
+    private string ResolveTargetCookiesPath()
+    {
+        var configured = _config.Get("cookies_path", string.Empty);
+        return string.IsNullOrWhiteSpace(configured) ? Helpers.GetDefaultCookiesPath() : configured;
+    }
+
     [RelayCommand]
     public async Task ExtractFromBrowser()
     {
@@ -168,7 +178,7 @@ public partial class CookiesManagerViewModel : ObservableObject
 
         try
         {
-            var targetPath = Helpers.GetDefaultCookiesPath();
+            var targetPath = ResolveTargetCookiesPath();
             var result = await CookieService.ExtractCookiesFromBrowserAsync(
                 SelectedBrowser,
                 targetPath,
@@ -291,7 +301,7 @@ public partial class CookiesManagerViewModel : ObservableObject
         }
 
         ManualStatus = loc["CookiesValidating"];
-        var targetPath = Helpers.GetDefaultCookiesPath();
+        var targetPath = ResolveTargetCookiesPath();
 
         try
         {
@@ -364,7 +374,7 @@ public partial class CookiesManagerViewModel : ObservableObject
 
         if (!string.IsNullOrEmpty(selectedPath))
         {
-            var targetPath = Helpers.GetDefaultCookiesPath();
+            var targetPath = ResolveTargetCookiesPath();
             var result = await CookieService.ImportCookiesAsync(selectedPath, targetPath);
 
             if (result.Success)
@@ -387,7 +397,13 @@ public partial class CookiesManagerViewModel : ObservableObject
     {
         try
         {
-            var dir = Helpers.GetAppDataDir();
+            var dir = !string.IsNullOrWhiteSpace(CurrentCookiesPath)
+                ? Path.GetDirectoryName(CurrentCookiesPath)
+                : null;
+            if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
+            {
+                dir = Helpers.GetAppDataDir();
+            }
             if (Directory.Exists(dir))
             {
                 Process.Start(new ProcessStartInfo
@@ -421,6 +437,8 @@ public partial class CookiesManagerViewModel : ObservableObject
                 var jsonPath = Path.ChangeExtension(CurrentCookiesPath, ".json");
                 if (File.Exists(jsonPath)) File.Delete(jsonPath);
 
+                _config.Set("cookies_browser", "Ninguno");
+                _config.Save();
                 _sessionHealth.Invalidate();
                 RefreshStatus();
                 NotificationService.Instance.Notify(loc["CookiesWindowTitle"], loc["CookiesDeleteSuccess"], NotificationType.Info);

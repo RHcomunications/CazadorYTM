@@ -700,7 +700,11 @@ public static class CookieService
                 }
 
                 WriteAllTextAtomic(destinationPath, netscapeContent);
-                DeleteResidualJsonIfExists(destinationPath);
+                var residualJson = Path.ChangeExtension(destinationPath, ".json");
+                if (!string.Equals(Path.GetFullPath(residualJson), Path.GetFullPath(sourcePath), StringComparison.OrdinalIgnoreCase))
+                {
+                    DeleteResidualJsonIfExists(destinationPath);
+                }
 
                 var status = GetCookiesStatus(destinationPath);
                 return (true, $"Cookies importadas correctamente: {status.EstimatedCookieCount} entradas registradas.");

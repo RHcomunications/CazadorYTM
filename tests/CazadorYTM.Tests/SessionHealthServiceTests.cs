@@ -332,6 +332,31 @@ public class SessionHealthServiceTests : IDisposable
         Assert.Equal("FreshAccount", cached.AccountName);
     }
 
+    [Fact]
+    public async Task GetCachedResult_ReturnsNull_WhenCookiesFileChangesOrIsDeleted()
+    {
+        var path = WriteCookies(
+            $"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tSAPISID\tinitial_val\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tLOGIN_INFO\tinitial_log\n");
+
+        var svc = new SessionHealthService(
+            () => FixedNow,
+            (_, _) => Task.FromResult(new SessionHealthResult(SessionHealthStatus.Connected, AccountName: "CachedUser")));
+
+        await svc.CheckAsync(path);
+        Assert.NotNull(svc.GetCachedResult(path));
+
+        // Modify file externally -> SHA-256 changes -> cache must invalidate
+        File.WriteAllText(path,
+            $"# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tSAPISID\tupdated_val\n.youtube.com\tTRUE\t/\tTRUE\t{FutureExp}\tLOGIN_INFO\tupdated_log\n");
+        Assert.Null(svc.GetCachedResult(path));
+
+        // Re-populate and then delete file -> cache must return null
+        await svc.CheckAsync(path);
+        Assert.NotNull(svc.GetCachedResult(path));
+        File.Delete(path);
+        Assert.Null(svc.GetCachedResult(path));
+    }
+
     private sealed class StubHandler : HttpMessageHandler
     {
         private readonly Func<HttpRequestMessage, HttpResponseMessage> _responder;

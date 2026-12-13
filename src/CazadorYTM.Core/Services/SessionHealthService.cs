@@ -89,23 +89,32 @@ public sealed class SessionHealthService
     /// <returns>Resultado almacenado en caché o <see langword="null"/>.</returns>
     public SessionHealthResult? GetCachedResult(string? cookiesPath, int accountIndex = 0)
     {
-        if (string.IsNullOrWhiteSpace(cookiesPath)) return null;
+        if (string.IsNullOrWhiteSpace(cookiesPath) || !File.Exists(cookiesPath)) return null;
         var norm = NormalizePath(cookiesPath);
         var idx = Math.Max(0, accountIndex);
         var now = _clock();
 
+        CacheEntry? candidate;
         lock (_sync)
         {
-            if (_cached != null &&
-                _cached.Key.NormalizedPath == norm &&
-                _cached.Key.AccountIndex == idx &&
-                now < _cached.ExpiresAtUtc)
+            if (_cached == null ||
+                _cached.Key.NormalizedPath != norm ||
+                _cached.Key.AccountIndex != idx ||
+                now >= _cached.ExpiresAtUtc)
             {
-                return _cached.Result;
+                return null;
             }
+            candidate = _cached;
         }
 
-        return null;
+        if (!CookieService.TryParseNetscapeFile(cookiesPath, out _, out var currentSha256, out _, out _))
+        {
+            return null;
+        }
+
+        return string.Equals(candidate.Key.ContentSha256, currentSha256, StringComparison.Ordinal)
+            ? candidate.Result
+            : null;
     }
 
     /// <summary>

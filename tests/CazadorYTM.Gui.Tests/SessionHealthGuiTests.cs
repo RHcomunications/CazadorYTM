@@ -68,6 +68,31 @@ public class SessionHealthGuiTests : IDisposable
     }
 
     [Fact]
+    public async Task CookiesManagerViewModel_SaveManualAndDelete_RespectsCustomPathAndResetsBrowser()
+    {
+        var (cfg, _, cookiesPath) = CreateConfigWithCookies(null, browser: "Chrome");
+        var health = new SessionHealthService(
+            () => DateTimeOffset.UtcNow,
+            (_, _) => Task.FromResult(new SessionHealthResult(SessionHealthStatus.Connected, AccountName: "CustomPathUser")));
+
+        var vm = new CookiesManagerViewModel(cfg, health);
+        vm.ManualCookiesText =
+            "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsec\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tlog\n";
+
+        await vm.SaveManualCookies();
+
+        Assert.True(File.Exists(cookiesPath));
+        Assert.Equal(cookiesPath, cfg.Get("cookies_path", string.Empty));
+        Assert.True(vm.HasActiveCookies);
+
+        WpfTestHost.Run(() => vm.DeleteCookies());
+
+        Assert.False(File.Exists(cookiesPath));
+        Assert.Equal("Ninguno", cfg.Get("cookies_browser", string.Empty));
+        Assert.False(vm.HasActiveCookies);
+    }
+
+    [Fact]
     public async Task RadarViewModel_OnTabActivated_ConnectedOffline_KeepsActionsOptimisticallyEnabledAndAnnouncesOnce()
     {
         var (cfg, _, _) = CreateConfigWithCookies(
