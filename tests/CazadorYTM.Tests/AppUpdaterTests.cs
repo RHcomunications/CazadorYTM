@@ -19,6 +19,9 @@ public class AppUpdaterTests
     [InlineData("1.0.9", "1.1.0", false)]
     [InlineData("1.1", "1.1", false)]
     [InlineData("1.2", "1.1", true)]
+    [InlineData("1.6.4-rc.1", "1.6.4", false)]
+    [InlineData("1.6.4", "1.6.4-beta.1", true)]
+    [InlineData("1.6.4+build.5", "1.6.4", false)]
     public void IsRemoteVersionNewer_EvaluatesCorrectly(string remote, string local, bool expected)
     {
         var result = AppUpdaterService.IsRemoteVersionNewer(remote, local);
@@ -47,6 +50,7 @@ public class AppUpdaterTests
         Assert.Contains("if %RETRIES% geq 30", script);
         Assert.Contains("taskkill /F /IM CazadorYTM.Gui.exe", script);
         Assert.Contains("xcopy \"C:\\Temp\\Source\\*\" \"C:\\App\\\"", script);
+        Assert.Contains("CazadorYTM_update_error.log", script);
     }
 
     [Fact]

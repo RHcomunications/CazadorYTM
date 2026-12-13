@@ -138,30 +138,16 @@ public static class AppUpdaterService
 
     public static bool IsRemoteVersionNewer(string remoteVersionStr, string localVersionStr)
     {
-        try
+        static string StripBuildMetadata(string? raw)
         {
-            var normRemote = NormalizeVersionString(remoteVersionStr);
-            var normLocal = NormalizeVersionString(localVersionStr);
-
-            if (Version.TryParse(normRemote, out var remoteVer) &&
-                Version.TryParse(normLocal, out var localVer))
-            {
-                return remoteVer > localVer;
-            }
+            var value = (raw ?? string.Empty).Trim();
+            var plusIdx = value.IndexOf('+');
+            return plusIdx >= 0 ? value[..plusIdx] : value;
         }
-        catch { }
 
-        // Fallback comparison
-        return string.Compare(remoteVersionStr, localVersionStr, StringComparison.OrdinalIgnoreCase) > 0;
-    }
-
-    private static string NormalizeVersionString(string version)
-    {
-        var clean = Regex.Replace(version ?? string.Empty, @"^[^\d]*", "");
-        var parts = clean.Split(new[] { '.', '-', '+' }, StringSplitOptions.RemoveEmptyEntries);
-        var nums = parts.Where(p => int.TryParse(p, out _)).Take(4).ToList();
-        while (nums.Count < 3) nums.Add("0");
-        return string.Join(".", nums);
+        return BinaryUpdateHelpers.CompareVersionStrings(
+            StripBuildMetadata(remoteVersionStr),
+            StripBuildMetadata(localVersionStr)) > 0;
     }
 
     public static async Task DownloadAndApplyUpdateAsync(
@@ -294,16 +280,26 @@ public static class AppUpdaterService
 
         statusCallback?.Invoke("Reiniciando Cazador YTM para completar la actualización...");
 
+        var cmdExe = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+        if (!File.Exists(cmdExe))
+        {
+            cmdExe = "cmd.exe";
+        }
+
         var psi = new ProcessStartInfo
         {
-            FileName = "cmd.exe",
+            FileName = cmdExe,
             Arguments = $"/s /c \"\"{batPath}\"\"",
             CreateNoWindow = true,
             UseShellExecute = false,
             WorkingDirectory = tempRoot
         };
 
-        Process.Start(psi);
+        var started = Process.Start(psi);
+        if (started == null)
+        {
+            throw new InvalidOperationException("No se pudo iniciar el proceso de actualización (cmd.exe).");
+        }
     }
 
     internal static void EnsureDirectoryWritable(string directoryPath)
@@ -369,11 +365,16 @@ public static class AppUpdaterService
     {
         static string EscapeBatchPath(string path)
         {
-            if (path.IndexOfAny(new[] { '\r', '\n', '"' }) >= 0)
+            if (path.IndexOfAny(new[] { '\r', '\n', '"', '&', '|', '^', '!', '<', '>' }) >= 0)
             {
                 throw new ArgumentException("La ruta de actualización contiene caracteres no permitidos.", nameof(path));
             }
-            return path.Replace("%", "%%", StringComparison.Ordinal);
+            var trimmed = path.TrimEnd('\\', '/');
+            if (trimmed.Length == 2 && trimmed[1] == ':')
+            {
+                trimmed += "\\";
+            }
+            return trimmed.Replace("%", "%%", StringComparison.Ordinal);
         }
 
         var safeSourceDir = EscapeBatchPath(actualSourceDir);
@@ -415,6 +416,11 @@ public static class AppUpdaterService
         }
         batContent.AppendLine("exit /b 0");
         batContent.AppendLine(":UPDATE_FAILED");
+        batContent.AppendLine("echo [%DATE% %TIME%] Update copy failed >> \"%TEMP%\\CazadorYTM_update_error.log\"");
+        batContent.AppendLine($"cd /d \"{safeTargetDir}\"");
+        batContent.AppendLine("if exist \"CazadorYTM.Gui.exe\" (");
+        batContent.AppendLine("    start \"\" \"CazadorYTM.Gui.exe\"");
+        batContent.AppendLine(")");
         batContent.AppendLine("exit /b 1");
         return batContent.ToString();
     }

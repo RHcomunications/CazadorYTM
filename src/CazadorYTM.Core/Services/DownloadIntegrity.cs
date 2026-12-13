@@ -94,10 +94,20 @@ public static class DownloadIntegrity
         }
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: false);
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
 
         var buffer = new char[8192];
-        var read = await reader.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
-        return ParseChecksumFile(new string(buffer, 0, read));
+        var totalRead = 0;
+        while (totalRead < buffer.Length)
+        {
+            var read = await reader.ReadAsync(buffer.AsMemory(totalRead, buffer.Length - totalRead), cancellationToken);
+            if (read == 0)
+            {
+                break;
+            }
+            totalRead += read;
+        }
+
+        return ParseChecksumFile(new string(buffer, 0, totalRead));
     }
 }

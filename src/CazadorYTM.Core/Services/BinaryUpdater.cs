@@ -245,6 +245,10 @@ public class BinaryUpdater
             var json = await HttpClient.GetStringAsync(url, cancellationToken).ConfigureAwait(false);
             return BinaryUpdateLogic.ParseGithubTag(json);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch { return null; }
     }
 
@@ -261,6 +265,10 @@ public class BinaryUpdater
             if (tag is not null)
                 return tag;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch { }
 
         try
@@ -268,6 +276,10 @@ public class BinaryUpdater
             var url = "https://pypi.org/pypi/yt-dlp/json";
             var json = await HttpClient.GetStringAsync(url, cancellationToken).ConfigureAwait(false);
             return BinaryUpdateLogic.ParseYtdlpPyPiVersion(json);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch { return null; }
     }
@@ -296,6 +308,10 @@ public class BinaryUpdater
             var url = "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest";
             var json = await HttpClient.GetStringAsync(url, cancellationToken).ConfigureAwait(false);
             return BinaryUpdateLogic.ParseFfmpegBuildDate(json);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch { }
 
@@ -352,9 +368,11 @@ public class BinaryUpdater
             denoInstalled, localDenoTask.Result, remoteDenoTask.Result,
             ffmpegInstalled, localFfTask.Result, remoteFfTask.Result);
 
-        var anyInstalled = ytdlpInstalled || denoInstalled || ffmpegInstalled;
-        var allRemoteFailed = remoteYtTask.Result is null && remoteDenoTask.Result is null && remoteFfTask.Result is null;
-        return (updates, anyInstalled && allRemoteFailed);
+        var anyInstalledRemoteFailed =
+            (ytdlpInstalled && remoteYtTask.Result is null) ||
+            (denoInstalled && remoteDenoTask.Result is null) ||
+            (ffmpegInstalled && remoteFfTask.Result is null);
+        return (updates, anyInstalledRemoteFailed);
     }
 
     public static async Task<List<string>> CheckUpdatesAsync(string baseDir, CancellationToken cancellationToken = default)
@@ -375,8 +393,10 @@ public class BinaryUpdater
         if (Directory.Exists(internalDir))
             targetDirs.Add(internalDir);
 
-        var zipPath = Path.Combine(baseDir, "ffmpeg_temp.zip");
-        var extractDir = Path.Combine(baseDir, "ffmpeg_temp_extract");
+        var workDir = Path.Combine(Path.GetTempPath(), $"CazadorYTM_Ffmpeg_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workDir);
+        var zipPath = Path.Combine(workDir, "ffmpeg_temp.zip");
+        var extractDir = Path.Combine(workDir, "extract");
 
         callback?.Invoke("[SISTEMA] Iniciando descarga del paquete completo de FFmpeg...");
         var installed = false;
@@ -434,8 +454,7 @@ public class BinaryUpdater
         }
         finally
         {
-            if (File.Exists(zipPath)) try { File.Delete(zipPath); } catch { }
-            if (Directory.Exists(extractDir)) try { Directory.Delete(extractDir, true); } catch { }
+            if (Directory.Exists(workDir)) try { Directory.Delete(workDir, true); } catch { }
         }
 
         return installed;
@@ -448,8 +467,10 @@ public class BinaryUpdater
         if (Directory.Exists(internalDir))
             targetDirs.Add(internalDir);
 
-        var zipPath = Path.Combine(baseDir, "deno_temp.zip");
-        var extractDir = Path.Combine(baseDir, "deno_temp_extract");
+        var workDir = Path.Combine(Path.GetTempPath(), $"CazadorYTM_Deno_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workDir);
+        var zipPath = Path.Combine(workDir, "deno_temp.zip");
+        var extractDir = Path.Combine(workDir, "extract");
 
         callback?.Invoke("[SISTEMA] Iniciando descarga de Deno (Motor JavaScript)...");
         var installed = false;
@@ -499,8 +520,7 @@ public class BinaryUpdater
         }
         finally
         {
-            if (File.Exists(zipPath)) try { File.Delete(zipPath); } catch { }
-            if (Directory.Exists(extractDir)) try { Directory.Delete(extractDir, true); } catch { }
+            if (Directory.Exists(workDir)) try { Directory.Delete(workDir, true); } catch { }
         }
 
         return installed;
