@@ -126,6 +126,18 @@
         <h1>📜 Registro de Cambios (Changelog)</h1>
         <p>Historial de evolución y mejoras de <strong>Cazador YTM</strong> desde sus primeras versiones hasta el lanzamiento actual.</p>
 
+        <h2>[Versión 1.6.4] — Eco de Espacio NVDA, Arreglo de Código 1 de yt-dlp, Bitrate sin Pérdida y Endurecimiento del Actualizador</h2>
+        <div class="card">
+            <h3><span class="tag tag-new">v1.6.4</span> Correcciones y Mejoras Principales</h3>
+            <ul>
+                <li><strong>♿ Anuncio de barra espaciadora en campos de texto (NVDA)</strong>: mitigación integrada (<code>TextBoxSpaceAnnouncer</code>) que verbaliza <code>"espacio"</code> / <code>"space"</code> en <code>TextBox</code>, <code>RichTextBox</code> y <code>PasswordBox</code> (con <kbd>Espacio</kbd> y <kbd>Shift + Espacio</kbd>) sin interferir con la inserción, controlada por una única bandera (<code>TextBoxSpaceAnnouncer.Enabled</code>) lista para desactivarse cuando NVDA corrija <code>nvaccess/nvda#16952</code>.</li>
+                <li><strong>⬇️ Corrección de <code>yt-dlp</code> con código de salida 1</strong>: verificación de integridad post-descarga (<code>DownloadEngine.ResolveDownloadOutcome</code> + <code>ffprobe</code>) para distinguir advertencias/pasos secundarios no fatales de fallos reales sin abortar audios ya descargados; omisión de <code>--embed-thumbnail</code> en <code>wav</code> y de <code>--embed-subs</code> en contenedores de audio puro (<code>mp3</code>, <code>flac</code>, <code>wav</code>, <code>opus</code>), y cancelación real en análisis y descargas.</li>
+                <li><strong>🎛️ Bitrate deshabilitado en formatos sin pérdida y video</strong>: el selector de bitrate queda deshabilitado en <code>flac</code>, <code>wav</code> y <code>mp4</code> (en Descargas y en el diálogo de formato) con explicación localizada para NVDA, nunca envía <code>--audio-quality</code> a <code>yt-dlp</code> y conserva el último bitrate elegido al volver a <code>mp3</code>/<code>m4a</code>/<code>opus</code>.</li>
+                <li><strong>⌨️ Accesibilidad, teclado y Radar/Cookies</strong>: anuncios NVDA sin duplicados en Gestor de Cookies, restauración de foco al cerrar menús contextuales (<kbd>Apps</kbd>/<kbd>Shift + F10</kbd>) en Biblioteca y Radar, <kbd>Ctrl + Tab</kbd> documentado y sin doble evento UIA, validación SHA-256 en caché de <code>SessionHealthService</code>, respeto a <code>cookies_path</code> personalizado y limpieza de <code>cookies_browser</code> al borrar cookies, preservación de formatos distintos (<code>mp3</code> vs <code>flac</code>) en Historial y contraste WCAG AA en modo oscuro de <code>README.html</code>/<code>CHANGELOG.html</code>.</li>
+                <li><strong>🔄 Actualizador y seguridad</strong>: recuperación con log y relanzamiento en <code>:UPDATE_FAILED</code> de <code>apply_update.bat</code>, comparación correcta de pre-releases, rollback atómico de <code>.old</code> en <code>SafeReplaceFile</code>, staging temporal de binarios en <code>%TEMP%</code>, lectura completa en bucle de <code>.sha256</code>, sanitización ampliada de logs/diagnósticos y purga de cookies temporales huérfanas. Suite en <strong>471 pruebas</strong> (<code>325 Core + 146 GUI</code>) y <strong>659 claves</strong> i18n.</li>
+            </ul>
+        </div>
+
         <h2>[Versión 1.6.3] — Errores de Descarga Entendibles, Accesibilidad NVDA y Navegación por Teclado</h2>
         <div class="card">
             <h3><span class="tag tag-new">v1.6.3</span> Correcciones y Mejoras Principales</h3>
