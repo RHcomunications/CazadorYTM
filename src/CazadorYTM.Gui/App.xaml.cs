@@ -7,7 +7,6 @@ using System.Windows;
 using ModernWpf;
 using CazadorYTM.Core;
 using CazadorYTM.Core.Services;
-using CazadorYTM.Gui.Accessibility;
 using CazadorYTM.Gui.Services;
 
 using System.Diagnostics;
@@ -17,11 +16,6 @@ using System.Threading;
 
 public partial class App : Application
 {
-    static App()
-    {
-        TextBoxSpaceAccessibilityFix.Register();
-    }
-
     private static Mutex? _singleInstanceMutex;
     private static int _showingUiErrorDialog;
     private const string MutexName = "Local\\CazadorYTM_SingleInstance_Mutex_2026";

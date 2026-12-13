@@ -1,41 +1,13 @@
 namespace CazadorYTM.Gui.Tests;
 
-using System;
-using System.Reflection;
-using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
 using System.Windows.Input;
-using CazadorYTM.Gui.Accessibility;
 using CazadorYTM.Gui.Views;
 using Xunit;
 
 [Collection("WPF")]
 public class TextBoxSpaceAccessibilityTests
 {
-    [Theory]
-    [InlineData("Space")]
-    [InlineData("ShiftSpace")]
-    public void EditingCommands_SpaceAndShiftSpace_AreDisabledOnTextBox_SoWmCharIsGeneratedForNvda(string commandName)
-    {
-        WpfTestHost.Run(() =>
-        {
-            TextBoxSpaceAccessibilityFix.Register();
-
-            var prop = typeof(EditingCommands).GetProperty(
-                commandName,
-                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
-            Assert.NotNull(prop);
-
-            var command = Assert.IsAssignableFrom<RoutedCommand>(prop!.GetValue(null));
-            Assert.True(TextBoxSpaceAccessibilityFix.IsSpaceEditingCommand(command));
-
-            var textBox = new TextBox { Text = "hola" };
-            var canExecute = command.CanExecute(null, textBox);
-            Assert.False(canExecute);
-        });
-    }
-
     [Fact]
     public void PlainSpaceKey_InDownloadHistoryAndRadarTextBoxes_IsNotSwallowedByPreviewKeyDown()
     {

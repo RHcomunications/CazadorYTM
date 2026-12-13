@@ -52,6 +52,7 @@ Desarrollado por **narayan project's**.
 - Navegación jerárquica por teclado (`Tab` contenido dentro de la pestaña activa, <kbd>F6</kbd> / <kbd>Esc</kbd> para volver a la cabecera de pestañas), foco visible de alto contraste y `AutomationProperties` en los controles clave.
 - Ventana de **Preferencias** modal estilo Propiedades de Windows con pestañas conmutables por flechas y exportación de **paquete de diagnóstico seguro** (sin cookies ni credenciales).
 - Regiones activas (`LiveSetting`) para anunciar estados, errores y progreso.
+- **Limitación conocida de WPF + NVDA (`nvaccess/nvda#16952`):** al escribir en campos de texto `TextBox` de WPF, la barra espaciadora inserta el espacio normalmente pero NVDA puede no verbalizar `"espacio"` en tiempo real porque WPF procesa `EditingCommands.Space` durante `WM_KEYDOWN` sin emitir `WM_CHAR(0x20)`. Cazador YTM no intercepta `Space` en los campos de texto; el comportamiento proviene del motor nativo de WPF/NVDA.
 
 ### 🪟 Experiencia Windows 11
 - Material **Mica** nativo, esquinas redondeadas, modo oscuro y tipografía **Segoe UI Variable**.
