@@ -149,6 +149,10 @@ public static class MetadataService
                 return true;
             }
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch { }
 
         return false;

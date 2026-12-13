@@ -83,6 +83,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
     private readonly SessionHealthService _sessionHealth;
     private readonly Action<string> _announce;
     private string? _lastAnnouncedSessionMessage;
+    private long _sessionStateVersion;
 
     public RadarViewModel()
         : this(null, null, null, null, null)
@@ -163,6 +164,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         var browser = _config.Get("cookies_browser", "Ninguno");
         var hasBrowserFallback = SessionHealthTextFormatter.HasBrowserFallback(browser);
 
+        var observedVersion = Interlocked.Read(ref _sessionStateVersion);
         SessionHealthResult result;
         try
         {
@@ -174,6 +176,11 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         }
 
         if (_disposed) return;
+        if (Interlocked.Read(ref _sessionStateVersion) != observedVersion &&
+            result.Status is SessionHealthStatus.Connected or SessionHealthStatus.ConnectedOffline)
+        {
+            return;
+        }
 
         switch (result.Status)
         {
@@ -183,6 +190,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
                 IsSessionExpired = false;
                 break;
             case SessionHealthStatus.Expired:
+                _loadCts?.Cancel();
                 HasSessionConnected = false;
                 IsSessionExpired = true;
                 break;
@@ -337,7 +345,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
             StatusText = string.Format(LocalizationService.Instance.Get("RadarStatusItemsLoaded", "{0} elementos cargados en {1}."), AllItems.Count, section);
             RequestFocusItem?.Invoke(SelectedItem);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
         }
         catch (YouTubeMusicSessionExpiredException ex)
@@ -347,6 +355,8 @@ public partial class RadarViewModel : ObservableObject, IDisposable
                 return;
             }
 
+            Interlocked.Increment(ref _sessionStateVersion);
+            _sessionHealth.Invalidate();
             AllItems.Clear();
             FilteredItems.Clear();
             HasSessionConnected = false;
@@ -471,7 +481,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
             HasError = false;
             RequestFocusItem?.Invoke(SelectedItem);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
         }
         catch (YouTubeMusicSessionExpiredException ex)
@@ -481,6 +491,8 @@ public partial class RadarViewModel : ObservableObject, IDisposable
                 return;
             }
 
+            Interlocked.Increment(ref _sessionStateVersion);
+            _sessionHealth.Invalidate();
             AllItems.Clear();
             FilteredItems.Clear();
             HasSessionConnected = false;
@@ -547,6 +559,10 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return;
+        }
+        catch (YouTubeMusicSessionExpiredException ex)
+        {
+            MarkSessionExpired(ex.Message);
         }
         catch (Exception ex)
         {
@@ -627,11 +643,27 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         {
             return;
         }
+        catch (YouTubeMusicSessionExpiredException ex)
+        {
+            MarkSessionExpired(ex.Message);
+        }
         catch (Exception ex)
         {
             StatusText = Format(loc["RadarErrorAddToPlaylist"], ex.Message);
             LogService.Instance.Error($"Error al añadir a lista en Radar: {ex.Message}");
         }
+    }
+
+    private void MarkSessionExpired(string detail)
+    {
+        Interlocked.Increment(ref _sessionStateVersion);
+        _sessionHealth.Invalidate();
+        HasSessionConnected = false;
+        IsSessionExpired = true;
+        HasError = true;
+        ErrorMessage = LocalizationService.Instance["RadarSessionExpiredDesc"];
+        StatusText = LocalizationService.Instance["RadarStatusSessionExpired"];
+        LogService.Instance.Warn($"Sesión de YouTube Music caducada: {detail}");
     }
 
     private void InvalidatePlaylistCaches()
@@ -724,6 +756,10 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+        }
+        catch (YouTubeMusicSessionExpiredException ex)
+        {
+            MarkSessionExpired(ex.Message);
         }
         catch (Exception ex)
         {

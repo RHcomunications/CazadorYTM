@@ -104,10 +104,21 @@ public class HistoryManager
         {
             if (_sharedStates.TryGetValue(path, out var orphanedState))
             {
+                List<DownloadHistoryRecord>? pendingWrite = null;
                 lock (orphanedState.Lock)
                 {
                     orphanedState.DebounceTimer?.Dispose();
                     orphanedState.DebounceTimer = null;
+                    if (orphanedState.HasPendingChanges && orphanedState.CachedRecords != null)
+                    {
+                        pendingWrite = new List<DownloadHistoryRecord>(orphanedState.CachedRecords);
+                        orphanedState.HasPendingChanges = false;
+                    }
+                }
+
+                if (pendingWrite != null)
+                {
+                    SaveToDiskForPath(path, pendingWrite);
                 }
             }
             _sharedStates.Remove(path);
@@ -197,14 +208,17 @@ public class HistoryManager
         catch { }
     }
 
-    private void SaveToDiskInternal(List<DownloadHistoryRecord> records)
+    private void SaveToDiskInternal(List<DownloadHistoryRecord> records) =>
+        SaveToDiskForPath(_path, records);
+
+    private static void SaveToDiskForPath(string path, List<DownloadHistoryRecord> records)
     {
         lock (_fileLock)
         {
-            var tmpPath = $"{_path}.{Guid.NewGuid():N}.tmp";
+            var tmpPath = $"{path}.{Guid.NewGuid():N}.tmp";
             try
             {
-                var dir = Path.GetDirectoryName(_path);
+                var dir = Path.GetDirectoryName(path);
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
                 {
                     Directory.CreateDirectory(dir);
@@ -212,7 +226,7 @@ public class HistoryManager
 
                 var json = JsonHelper.Serialize(records);
                 File.WriteAllText(tmpPath, json);
-                File.Move(tmpPath, _path, overwrite: true);
+                File.Move(tmpPath, path, overwrite: true);
             }
             catch
             {
@@ -303,15 +317,20 @@ public class HistoryManager
 
     private static bool MatchesRecord(DownloadHistoryRecord record, DownloadEntry entry)
     {
-        if (IsSpecificFilePath(entry.FilePath) && IsSpecificFilePath(record.FilePath) &&
-            string.Equals(record.FilePath, entry.FilePath, StringComparison.OrdinalIgnoreCase))
+        var entryHasSpecificPath = IsSpecificFilePath(entry.FilePath);
+        var recordHasSpecificPath = IsSpecificFilePath(record.FilePath);
+
+        if (entryHasSpecificPath && recordHasSpecificPath)
         {
-            return true;
+            return string.Equals(record.FilePath, entry.FilePath, StringComparison.OrdinalIgnoreCase);
         }
 
         if (!string.IsNullOrEmpty(entry.Title) && !string.IsNullOrEmpty(entry.Url))
         {
-            return record.Title == entry.Title && record.Url == entry.Url;
+            var formatMatches = string.IsNullOrEmpty(entry.Format) ||
+                                string.IsNullOrEmpty(record.Format) ||
+                                string.Equals(record.Format, entry.Format, StringComparison.OrdinalIgnoreCase);
+            return record.Title == entry.Title && record.Url == entry.Url && formatMatches;
         }
 
         if (!string.IsNullOrEmpty(entry.Title) && record.Title == entry.Title)
@@ -333,12 +352,8 @@ public class HistoryManager
         {
             var records = EnsureLoadedLocked();
 
-            // Avoid exact duplicate entries (without matching shared folder paths)
-            records.RemoveAll(d =>
-                (IsSpecificFilePath(entry.FilePath) && IsSpecificFilePath(d.FilePath) &&
-                 string.Equals(d.FilePath, entry.FilePath, StringComparison.OrdinalIgnoreCase)) ||
-                (!string.IsNullOrEmpty(entry.Title) && d.Title == entry.Title &&
-                 !string.IsNullOrEmpty(entry.Url) && d.Url == entry.Url));
+            // Avoid exact duplicate entries (preserving distinct formats/file paths like mp3 vs flac)
+            records.RemoveAll(d => MatchesRecord(d, entry));
 
             records.Add(DownloadHistoryRecord.FromDownloadEntry(entry));
 

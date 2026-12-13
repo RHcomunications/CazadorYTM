@@ -162,6 +162,39 @@ public class HistoryManagerTests : IDisposable
     }
 
     [Fact]
+    public void HistoryManager_SameTrackDifferentFormats_PreservesBothEntries()
+    {
+        var history = new HistoryManager(_tempHistoryPath, debounceMilliseconds: 0);
+        var mp3 = new DownloadEntry
+        {
+            Title = "Same Song",
+            Url = "https://music.youtube.com/watch?v=same123",
+            Format = "MP3",
+            FilePath = "C:/Music/Same Song.mp3"
+        };
+        var flac = new DownloadEntry
+        {
+            Title = "Same Song",
+            Url = "https://music.youtube.com/watch?v=same123",
+            Format = "FLAC",
+            FilePath = "C:/Music/Same Song.flac"
+        };
+
+        history.AddEntry(mp3);
+        history.AddEntry(flac);
+
+        var entries = history.GetEntries();
+        Assert.Equal(2, entries.Count);
+        Assert.Contains(entries, e => e.Format == "MP3");
+        Assert.Contains(entries, e => e.Format == "FLAC");
+
+        history.RemoveEntry(mp3);
+        var remaining = history.GetEntries();
+        Assert.Single(remaining);
+        Assert.Equal("FLAC", remaining[0].Format);
+    }
+
+    [Fact]
     public void HistoryManager_RemoveEntry_RemovesTarget()
     {
         var history = new HistoryManager(_tempHistoryPath);

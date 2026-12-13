@@ -346,6 +346,8 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
 
         var fromRadar = _isRadarImport;
         _isRadarImport = false;
+        var analyzeCts = new CancellationTokenSource();
+        _downloadCts = analyzeCts;
 
         try
         {
@@ -357,7 +359,10 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                 proxy: ResolveProxy(),
                 loggerCallback: msg => LogService.Instance.Info(msg),
                 cookiesPath: ResolveCookiesPath(),
-                searchSource: SelectedSearchSource);
+                searchSource: SelectedSearchSource,
+                cancellationToken: analyzeCts.Token);
+
+            analyzeCts.Token.ThrowIfCancellationRequested();
 
             if (searchResult.Entries.Count == 0)
             {
@@ -434,6 +439,10 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                 await StartSingleDownloadAsync(searchResult.Entries[0], targetFormat, targetBitrate);
             }
         }
+        catch (OperationCanceledException)
+        {
+            StatusText = LocalizationService.Instance["DownloadStatusOpCanceled"];
+        }
         catch (Exception ex)
         {
             LogService.Instance.Error($"Error en análisis: {ex.Message}");
@@ -442,6 +451,11 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         }
         finally
         {
+            if (ReferenceEquals(_downloadCts, analyzeCts))
+            {
+                _downloadCts = null;
+            }
+            analyzeCts.Dispose();
             EndOperation();
         }
     }

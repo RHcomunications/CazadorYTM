@@ -70,12 +70,9 @@ public static class RadarService
                 var client = new YouTubeMusicClient(session, language);
                 var items = await client.FetchSectionAsync(section, cancellationToken: cancellationToken);
                 logger?.Invoke($"[RADAR] {items.Count} elementos obtenidos vía YouTube Music.");
-                if (items.Count > 0)
-                {
-                    return items;
-                }
+                return items;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
             }
@@ -228,12 +225,9 @@ public static class RadarService
                 var client = new YouTubeMusicClient(session, language);
                 var items = await client.FetchPlaylistTracksAsync(browseId, cancellationToken: cancellationToken);
                 logger?.Invoke($"[RADAR] {items.Count} pistas obtenidas vía YouTube Music.");
-                if (items.Count > 0)
-                {
-                    return items;
-                }
+                return items;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
             }
@@ -433,6 +427,10 @@ public static class RadarService
                     }
                 }
             }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch { }
         return null;

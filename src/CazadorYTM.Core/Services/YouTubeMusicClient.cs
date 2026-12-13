@@ -23,7 +23,7 @@ public sealed class YouTubeMusicClient
     private static readonly SemaphoreSlim VersionLock = new(1, 1);
     private static readonly Regex ClientVersionRegex = new("\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+)\"", RegexOptions.Compiled);
     private static readonly Regex LoggedOutRegex = new(
-        @"\""(?:logged_in|yt_li)\""\s*,\s*\""value\""\s*:\s*\""0\""|(?i)\""(?:SIGN_IN|Inicia sesi[oó]n|Sign in to confirm)\""",
+        @"\""(?:logged_in|yt_li)\""\s*,\s*\""value\""\s*:\s*\""0\""|\""signInEndpoint\""|(?i)\""(?:SIGN_IN|Sign in to confirm)\""",
         RegexOptions.Compiled);
     private static string? _cachedClientVersion;
     private static DateTime _versionRetryAfterUtc = DateTime.MinValue;
