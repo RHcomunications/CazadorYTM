@@ -35,7 +35,11 @@ public class ViewSmokeTests
                 {
                     try
                     {
-                        _ = Activator.CreateInstance(type);
+                        var instance = Activator.CreateInstance(type);
+                        if (instance is FrameworkElement fe && fe.DataContext is IDisposable disposableVm)
+                        {
+                            disposableVm.Dispose();
+                        }
                     }
                     catch (TargetInvocationException tie) when (tie.InnerException is not null)
                     {

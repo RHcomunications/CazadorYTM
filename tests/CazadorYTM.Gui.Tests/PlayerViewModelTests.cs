@@ -9,12 +9,23 @@ using Xunit;
 [Collection("WPF")]
 public class PlayerViewModelTests
 {
+    private static void ResetPlayerSingleton()
+    {
+        var player = AudioPlayerService.Instance;
+        player.Stop();
+        player.Volume = 1.0;
+        player.SpeedRatio = 1.0;
+        player.IsShuffle = false;
+        player.RepeatMode = PlaybackRepeatMode.Off;
+    }
+
     [Fact]
     public void PlayerViewModel_InitialState_IsExpected()
     {
         WpfTestHost.Run(() =>
         {
-            var vm = new PlayerViewModel();
+            ResetPlayerSingleton();
+            using var vm = new PlayerViewModel();
 
             Assert.False(vm.IsPlaying);
             Assert.False(vm.IsPaused);
@@ -32,26 +43,36 @@ public class PlayerViewModelTests
     {
         WpfTestHost.Run(() =>
         {
-            var vm = new PlayerViewModel();
+            ResetPlayerSingleton();
+            using var vm = new PlayerViewModel();
+            try
+            {
+                vm.Volume = 0.5;
+                Assert.Equal(0.5, vm.Volume, 2);
 
-            vm.Volume = 0.5;
-            Assert.Equal(0.5, vm.Volume, 2);
+                vm.VolumeUp();
+                Assert.Equal(0.55, vm.Volume, 2);
 
-            vm.VolumeUp();
-            Assert.Equal(0.55, vm.Volume, 2);
+                vm.VolumeDown();
+                Assert.Equal(0.5, vm.Volume, 2);
 
-            vm.VolumeDown();
-            Assert.Equal(0.5, vm.Volume, 2);
+                vm.MaxVolume();
+                Assert.Equal(1.0, vm.Volume, 2);
 
-            vm.MaxVolume();
-            Assert.Equal(1.0, vm.Volume, 2);
+                vm.MuteToggle();
+                Assert.Equal(0.0, vm.Volume, 2);
+                Assert.Contains(
+                    CazadorYTM.Core.Services.LocalizationService.Instance["PlayerVolumeMuted"],
+                    vm.AccessibleVolumeText,
+                    StringComparison.OrdinalIgnoreCase);
 
-            vm.MuteToggle();
-            Assert.Equal(0.0, vm.Volume, 2);
-            Assert.Contains("Silenciado", vm.AccessibleVolumeText, StringComparison.OrdinalIgnoreCase);
-
-            vm.MuteToggle();
-            Assert.Equal(1.0, vm.Volume, 2);
+                vm.MuteToggle();
+                Assert.Equal(1.0, vm.Volume, 2);
+            }
+            finally
+            {
+                ResetPlayerSingleton();
+            }
         });
     }
 
@@ -357,13 +378,23 @@ public class PlayerViewModelTests
     {
         WpfTestHost.Run(() =>
         {
-            var vm = new PlayerViewModel();
-            vm.ResetSpeedCommand.Execute(null);
-            Assert.Contains("1.00x", vm.AccessibleSpeedText);
-            Assert.NotEqual("1.00x", vm.AccessibleSpeedText);
+            var prevCulture = System.Globalization.CultureInfo.CurrentCulture;
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            using var vm = new PlayerViewModel();
+            try
+            {
+                vm.ResetSpeedCommand.Execute(null);
+                Assert.Contains("1.00x", vm.AccessibleSpeedText);
+                Assert.NotEqual("1.00x", vm.AccessibleSpeedText);
 
-            vm.SpeedUpCommand.Execute(null);
-            Assert.Contains("1.25x", vm.AccessibleSpeedText);
+                vm.SpeedUpCommand.Execute(null);
+                Assert.Contains("1.25x", vm.AccessibleSpeedText);
+            }
+            finally
+            {
+                ResetPlayerSingleton();
+                System.Globalization.CultureInfo.CurrentCulture = prevCulture;
+            }
         });
     }
 
@@ -372,20 +403,28 @@ public class PlayerViewModelTests
     {
         WpfTestHost.Run(() =>
         {
-            var vm = new PlayerViewModel();
-            vm.Volume = 0.8;
-            vm.SetSleepTimer("15");
-            Assert.True(vm.IsSleepTimerActive);
-            Assert.Equal(SleepTimerOption.Min15, vm.SleepTimerMode);
+            using var vm = new PlayerViewModel();
+            try
+            {
+                vm.Volume = 0.8;
+                vm.SetSleepTimer("15");
+                Assert.True(vm.IsSleepTimerActive);
+                Assert.Equal(SleepTimerOption.Min15, vm.SleepTimerMode);
 
-            var deadlineField = typeof(PlayerViewModel).GetField("_sleepDeadlineUtc", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            deadlineField?.SetValue(vm, DateTime.UtcNow.AddSeconds(2.5));
+                var deadlineField = typeof(PlayerViewModel).GetField("_sleepDeadlineUtc", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                deadlineField?.SetValue(vm, DateTime.UtcNow.AddSeconds(2.5));
 
-            var tickMethod = typeof(PlayerViewModel).GetMethod("OnSleepTimerTick", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            tickMethod?.Invoke(vm, new object?[] { null, EventArgs.Empty });
+                var tickMethod = typeof(PlayerViewModel).GetMethod("OnSleepTimerTick", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                tickMethod?.Invoke(vm, new object?[] { null, EventArgs.Empty });
 
-            Assert.True(vm.Volume < 0.8);
-            Assert.Contains("80", vm.AccessibleVolumeText);
+                Assert.True(vm.Volume < 0.8);
+                Assert.Contains("80", vm.AccessibleVolumeText);
+            }
+            finally
+            {
+                vm.SetSleepTimer("Off");
+                ResetPlayerSingleton();
+            }
         });
     }
 

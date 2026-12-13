@@ -26,7 +26,18 @@ internal static class WpfTestHost
     public static void Run(Action action)
     {
         EnsureStarted();
-        _dispatcher!.Invoke(action);
+        _dispatcher!.Invoke(() =>
+        {
+            try
+            {
+                action();
+            }
+            finally
+            {
+                CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.ModifiersOverride =
+                    () => System.Windows.Input.ModifierKeys.None;
+            }
+        });
     }
 
     private static void EnsureStarted()

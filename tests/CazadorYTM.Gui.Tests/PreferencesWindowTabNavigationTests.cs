@@ -127,7 +127,8 @@ public class PreferencesWindowTabNavigationTests
                 Assert.Equal(2, cookiesTabs.SelectedIndex);
 
                 // 3. MainWindow (multiple open tabs)
-                var mainVm = new CazadorYTM.Gui.ViewModels.MainViewModel();
+                var tempCfg = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"cazador_pref_tab_test_{Guid.NewGuid():N}.json");
+                var mainVm = new CazadorYTM.Gui.ViewModels.MainViewModel(configPath: tempCfg, enableAutoUpdateCheck: false);
                 var mainWindow = new MainWindow { DataContext = mainVm };
                 try
                 {
@@ -151,6 +152,7 @@ public class PreferencesWindowTabNavigationTests
                 finally
                 {
                     mainVm.Dispose();
+                    try { if (System.IO.File.Exists(tempCfg)) System.IO.File.Delete(tempCfg); } catch { }
                 }
             }
             finally
@@ -162,16 +164,24 @@ public class PreferencesWindowTabNavigationTests
 
     private static void SendTabKey(UIElement target, ModifierKeys modifiers)
     {
+        var previous = CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.ModifiersOverride;
         CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.ModifiersOverride = () => modifiers;
-        var args = new KeyEventArgs(
-            Keyboard.PrimaryDevice,
-            WpfTestHost.PresentationSource,
-            0,
-            Key.Tab)
+        try
         {
-            RoutedEvent = Keyboard.PreviewKeyDownEvent
-        };
-        target.RaiseEvent(args);
-        Assert.True(args.Handled);
+            var args = new KeyEventArgs(
+                Keyboard.PrimaryDevice,
+                WpfTestHost.PresentationSource,
+                0,
+                Key.Tab)
+            {
+                RoutedEvent = Keyboard.PreviewKeyDownEvent
+            };
+            target.RaiseEvent(args);
+            Assert.True(args.Handled);
+        }
+        finally
+        {
+            CazadorYTM.Gui.Accessibility.ListBoxNavigationHelper.ModifiersOverride = previous;
+        }
     }
 }

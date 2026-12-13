@@ -9,6 +9,7 @@ using CazadorYTM.Core;
 using CazadorYTM.Core.Services;
 using Xunit;
 
+[Collection("Localization")]
 public class LocalizationAndDiagnosticsTests
 {
     [Fact]
