@@ -654,5 +654,6 @@
   "FilterTextFiles": "Archivos de texto (*.txt)|*.txt",
   "CookiesOpenBrowserError": "No se pudo abrir el navegador: {0}",
   "CookiesDeleteError": "No se pudo eliminar el archivo: {0}",
-  "RadarStatusStreamError": "Error al obtener stream: {0}"
+  "RadarStatusStreamError": "Error al obtener stream: {0}",
+  "A11ySpace": "espacio"
 }
