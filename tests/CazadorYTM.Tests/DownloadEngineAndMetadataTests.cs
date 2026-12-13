@@ -14,6 +14,10 @@ public class DownloadEngineAndMetadataTests
     [InlineData("-o otro.mp3")]
     [InlineData("--proxy=http://evil")]
     [InlineData("--downloader-args=--x")]
+    [InlineData("--exec-b calc.exe")]
+    [InlineData("--netrc-c whoami")]
+    [InlineData("--add-header Cookie:SID=1")]
+    [InlineData("-j")]
     public void Build_RejectsDangerousRawArguments(string rawArgs)
         => Assert.Throws<ArgumentException>(() => YtDlpArgumentBuilder.Build(rawArgs: rawArgs));
 

@@ -707,9 +707,36 @@ public static class CookieService
             }
             catch (Exception ex)
             {
-                return (false, $"Error al importar cookies: {ex.Message}");
+                return (false, $"Error al importar cookies: {Helpers.SanitizeLogMessage(ex.Message)}");
             }
         });
+    }
+
+    public static void PurgeStaleTempCookieFiles(string? directory = null)
+    {
+        try
+        {
+            var dir = string.IsNullOrWhiteSpace(directory) ? Helpers.GetAppDataDir() : directory;
+            if (!Directory.Exists(dir)) return;
+
+            var patterns = new[] { "temp_extracted_cookies_*.txt", "cookies.txt.*.tmp" };
+            foreach (var pattern in patterns)
+            {
+                foreach (var file in Directory.EnumerateFiles(dir, pattern))
+                {
+                    try
+                    {
+                        var age = DateTime.UtcNow - File.GetLastWriteTimeUtc(file);
+                        if (age > TimeSpan.FromMinutes(10))
+                        {
+                            File.Delete(file);
+                        }
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch { }
     }
 
     public static string NetscapeToJson(string netscapeText)

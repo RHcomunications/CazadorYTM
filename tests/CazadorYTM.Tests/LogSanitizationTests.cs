@@ -18,6 +18,14 @@ public class LogSanitizationTests
     [InlineData("SIDCC=secret_sidcc; OSID=secret_osid; __Secure-OSID=secret_sosid", "secret_sidcc")]
     [InlineData("LSID=secret_lsid; __Host-1PLSID=secret_1plsid; __Host-3PLSID=secret_3plsid; VISITOR_INFO1_LIVE=secret_vis", "secret_1plsid")]
     [InlineData(".youtube.com\tTRUE\t/\tTRUE\t-1\tSAPISID\tneg_exp_secret", "neg_exp_secret")]
+    [InlineData("{'Cookie': 'SID=py_single_quote_secret'}", "py_single_quote_secret")]
+    [InlineData("{'SAPISID': 'py_sapisid_secret'}", "py_sapisid_secret")]
+    [InlineData("SAPISIDHASH 1700000000_abcdef0123456789", "1700000000_abcdef0123456789")]
+    [InlineData("http://user:ipv6pass@[::1]:8080/proxy", "ipv6pass")]
+    [InlineData("https://rr1.googlevideo.com/videoplayback?ip=203.0.113.42&lsig=AG3C_xAwRQ", "203.0.113.42")]
+    [InlineData("https://rr1.googlevideo.com/videoplayback?ip=203.0.113.42&lsig=AG3C_xAwRQ", "AG3C_xAwRQ")]
+    [InlineData("C:/Users/TestUser/AppData/cookies.txt", "TestUser")]
+    [InlineData("C:\\\\Users\\\\TestUser2\\\\AppData\\\\cookies.txt", "TestUser2")]
     public void SanitizeLogMessage_And_DiagnosticSanitizeText_RedactSensitivePatterns(string input, string secret)
     {
         var logSanitized = Helpers.SanitizeLogMessage(input);

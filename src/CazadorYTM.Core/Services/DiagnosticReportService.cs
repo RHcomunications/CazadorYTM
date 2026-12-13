@@ -16,23 +16,29 @@ public static partial class DiagnosticReportService
     [GeneratedRegex(@"(https?|socks4a?|socks5h?)://[^/\s:@]+:[^/\s@]+@", RegexOptions.IgnoreCase)]
     private static partial Regex ProxyCredentialsRegex();
 
-    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SIDCC|OSID|__Secure-OSID|LSID|__Host-1PLSID|__Host-3PLSID|VISITOR_INFO1_LIVE|SID|HSID|SSID|LOGIN_INFO|APISID|Authorization)""?\s*[:=]\s*""?(?:(?:Bearer|Basic|Token|SAPISIDHASH)\s+)?[^\s;,""]+", RegexOptions.None)]
+    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SIDCC|OSID|__Secure-OSID|LSID|__Host-1PLSID|__Host-3PLSID|VISITOR_INFO1_LIVE|SID|HSID|SSID|LOGIN_INFO|APISID|Authorization)[""']?\s*[:=]\s*[""']?(?:(?:Bearer|Basic|Token|SAPISID(?:1P|3P)?HASH)\s+)?[^\s;,""'}\]]+", RegexOptions.None)]
     private static partial Regex SensitiveTokenRegex();
 
-    [GeneratedRegex(@"(?i)\b(Cookie|Set-Cookie)\s*:\s*[^\r\n]+", RegexOptions.None)]
+    [GeneratedRegex(@"(?i)\b(Cookie|Set-Cookie)[""']?\s*[:=]\s*[^\r\n]+", RegexOptions.None)]
     private static partial Regex CookieHeaderRegex();
 
-    [GeneratedRegex(@"(?i)\bBearer\s+[^\s;,""]+", RegexOptions.None)]
+    [GeneratedRegex(@"(?i)\bBearer\s+[^\s;,""'}\]]+", RegexOptions.None)]
     private static partial Regex BearerTokenRegex();
+
+    [GeneratedRegex(@"(?i)\bSAPISID(?:1P|3P)?HASH\s+[^\s;,""'}\]]+", RegexOptions.None)]
+    private static partial Regex SapisidHashRegex();
 
     [GeneratedRegex(@"(?:#HttpOnly_)?[^\s#]+\t(?:TRUE|FALSE)\t[^\t]+\t(?:TRUE|FALSE)\t-?\d+(?:\.\d+)?\t[^\t]+\t[^\r\n]+", RegexOptions.IgnoreCase)]
     private static partial Regex NetscapeCookieLineRegex();
 
-    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SIDCC|OSID|__Secure-OSID|LSID|__Host-1PLSID|__Host-3PLSID|VISITOR_INFO1_LIVE|SID|HSID|SSID|LOGIN_INFO|APISID)\s+[^\s;,""]+", RegexOptions.None)]
+    [GeneratedRegex(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SIDCC|OSID|__Secure-OSID|LSID|__Host-1PLSID|__Host-3PLSID|VISITOR_INFO1_LIVE|SID|HSID|SSID|LOGIN_INFO|APISID)\s+[^\s;,""'}\]]+", RegexOptions.None)]
     private static partial Regex WhitespaceTokenRegex();
 
-    [GeneratedRegex(@"(?i)([?&])(cookie|cookies|sig|signature|key|po_token|pot|token|auth|api_key|access_token)=[^&\s""]+", RegexOptions.None)]
+    [GeneratedRegex(@"(?i)([?&])(cookie|cookies|sig|lsig|ip|pass|password|signature|key|po_token|pot|token|auth|api_key|access_token)=[^&\s""']+", RegexOptions.None)]
     private static partial Regex SensitiveQueryParamRegex();
+
+    [GeneratedRegex(@"(?i)[A-Za-z]:[/\\]{1,2}Users[/\\]{1,2}[^/\\\s""'<>|]+", RegexOptions.None)]
+    private static partial Regex GenericUserProfileRegex();
 
     public static string BuildReport(
         AppConfig config,
@@ -113,13 +119,17 @@ public static partial class DiagnosticReportService
         result = SensitiveTokenRegex().Replace(result, "$1=<redacted>");
         result = WhitespaceTokenRegex().Replace(result, "$1 <redacted>");
         result = BearerTokenRegex().Replace(result, "Bearer <redacted>");
+        result = SapisidHashRegex().Replace(result, "SAPISIDHASH <redacted>");
         result = SensitiveQueryParamRegex().Replace(result, "$1$2=<redacted>");
 
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (!string.IsNullOrWhiteSpace(userProfile))
         {
             result = result.Replace(userProfile, "<USERPROFILE>", StringComparison.OrdinalIgnoreCase);
+            result = result.Replace(userProfile.Replace('\\', '/'), "<USERPROFILE>", StringComparison.OrdinalIgnoreCase);
+            result = result.Replace(userProfile.Replace("\\", "\\\\"), "<USERPROFILE>", StringComparison.OrdinalIgnoreCase);
         }
+        result = GenericUserProfileRegex().Replace(result, "<USERPROFILE>");
 
         return result;
     }

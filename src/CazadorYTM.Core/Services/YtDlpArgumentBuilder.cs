@@ -132,7 +132,18 @@ public static class YtDlpArgumentBuilder
         "--downloader", "--external-downloader", "--downloader-args",
         "--postprocessor-args", "--ppa", "--ffmpeg-location", "--js-runtimes",
         "--print-traffic", "--verbose", "-v", "--write-pages", "--dump-pages",
-        "--update", "--update-to", "--plugin-dirs"
+        "--update", "--update-to", "--plugin-dirs", "--alias", "--add-header", "--add-headers",
+        "--dump-json", "-j", "-O", "--print"
+    };
+
+    private static readonly string[] BlockedLongOptionPrefixes =
+    {
+        "--exec", "--config", "--batch", "--load-info", "--cookie",
+        "--output", "--path", "--print", "--user", "--pass", "--video-pass",
+        "--netrc", "--client-cert", "--ca-cert", "--no-check-cert", "--proxy",
+        "--downloader", "--external-downloader", "--postprocessor-args", "--ppa",
+        "--ffmpeg-loc", "--js-runtime", "--verbose", "--write-page", "--dump-",
+        "--update", "--plugin", "--alias", "--add-header"
     };
 
     private static List<string> SplitRawArgs(string rawArgs)
@@ -156,10 +167,13 @@ public static class YtDlpArgumentBuilder
         }
         if (current.Length > 0) result.Add(current.ToString());
 
-        foreach (var arg in result)
+        for (var idx = 0; idx < result.Count; idx++)
         {
+            var arg = result[idx];
             var option = arg.Split('=', 2)[0];
-            if (BlockedRawOptions.Contains(option))
+            if (BlockedRawOptions.Contains(option) ||
+                (option.StartsWith("--", StringComparison.Ordinal) &&
+                 BlockedLongOptionPrefixes.Any(p => option.StartsWith(p, StringComparison.OrdinalIgnoreCase))))
             {
                 throw new ArgumentException($"El argumento adicional '{option}' no está permitido.", nameof(rawArgs));
             }
@@ -168,7 +182,7 @@ public static class YtDlpArgumentBuilder
             {
                 for (var i = 1; i < arg.Length; i++)
                 {
-                    if (arg[i] is 'o' or 'P' or 'u' or 'p' or 'a' or 'v')
+                    if (arg[i] is 'o' or 'P' or 'u' or 'p' or 'a' or 'v' or 'j' or 'O')
                     {
                         throw new ArgumentException($"El argumento adicional '-{arg[i]}' no está permitido.", nameof(rawArgs));
                     }

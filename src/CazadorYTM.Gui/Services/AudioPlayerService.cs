@@ -164,7 +164,7 @@ public class AudioPlayerService : IAudioPlayerService
             var ct = playCts.Token;
             try
             {
-                if (failedPath != null && !_isFallbackAttempt && !ct.IsCancellationRequested)
+                if (failedPath != null && !Helpers.IsUrl(failedPath) && !_isFallbackAttempt && !ct.IsCancellationRequested)
                 {
                     _isFallbackAttempt = true;
                     var transcoded = await _transcodeCache.TryTranscodeToTempWavAsync(failedPath, ct);
@@ -357,7 +357,8 @@ public class AudioPlayerService : IAudioPlayerService
             IsPaused = false;
             _timer.Start();
             StateChanged?.Invoke();
-            LogService.Instance.Info($"Reproduciendo: {Path.GetFileName(filePath)}");
+            var safeTrackLabel = isRemote ? "(stream remoto)" : Path.GetFileName(filePath);
+            LogService.Instance.Info($"Reproduciendo: {safeTrackLabel}");
         }
         catch (OperationCanceledException)
         {

@@ -11,12 +11,14 @@ public static class Helpers
     private static readonly Regex BidiAndSurrogateRegex = new(@"[\ud800-\udfff\u202e\u202a-\u202d\u200e\u200f\u2066-\u2069]", RegexOptions.Compiled);
     private static readonly Regex InvalidFileCharsRegex = new(@"[\\/*?:""<>|]", RegexOptions.Compiled);
     private static readonly Regex ControlCharsRegex = new(@"[\x00-\x1f\x7f]", RegexOptions.Compiled);
-    private static readonly Regex LogUrlCredentialsRegex = new(@"((?:https?|socks4a?|socks5h?)://[^:\s]+:)([^@\s]+)(@[a-zA-Z0-9.-]+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex LogSensitiveParamsRegex = new(@"((?:token|key|sig|pass|password|signature|cookie|cookies|auth|api_key|po_token|pot|access_token)=)([^&\s#\)'\""]+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex LogAuthHeaderRegex = new(@"(?i)\b(Cookie|Set-Cookie)\s*:\s*[^\r\n]+", RegexOptions.Compiled);
-    private static readonly Regex LogSensitiveCookiesRegex = new(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SIDCC|OSID|__Secure-OSID|LSID|__Host-1PLSID|__Host-3PLSID|VISITOR_INFO1_LIVE|SID|HSID|SSID|LOGIN_INFO|APISID|Authorization)""?\s*[:=]\s*""?(?:(?:Bearer|Basic|Token|SAPISIDHASH)\s+)?[^\s;,""]+", RegexOptions.Compiled);
-    private static readonly Regex LogWhitespaceTokenRegex = new(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SIDCC|OSID|__Secure-OSID|LSID|__Host-1PLSID|__Host-3PLSID|VISITOR_INFO1_LIVE|SID|HSID|SSID|LOGIN_INFO|APISID)\s+[^\s;,""]+", RegexOptions.Compiled);
-    private static readonly Regex LogBearerTokenRegex = new(@"(?i)\bBearer\s+[^\s;,""]+", RegexOptions.Compiled);
+    private static readonly Regex LogUrlCredentialsRegex = new(@"((?:https?|socks4a?|socks5h?)://[^/\s:@]+:)([^/\s@]+)(@)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex LogSensitiveParamsRegex = new(@"((?:token|key|sig|lsig|ip|pass|password|signature|cookie|cookies|auth|api_key|po_token|pot|access_token)=)([^&\s#\)'\""]+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex LogAuthHeaderRegex = new(@"(?i)\b(Cookie|Set-Cookie)[""']?\s*[:=]\s*[^\r\n]+", RegexOptions.Compiled);
+    private static readonly Regex LogSensitiveCookiesRegex = new(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SIDCC|OSID|__Secure-OSID|LSID|__Host-1PLSID|__Host-3PLSID|VISITOR_INFO1_LIVE|SID|HSID|SSID|LOGIN_INFO|APISID|Authorization)[""']?\s*[:=]\s*[""']?(?:(?:Bearer|Basic|Token|SAPISID(?:1P|3P)?HASH)\s+)?[^\s;,""'}\]]+", RegexOptions.Compiled);
+    private static readonly Regex LogWhitespaceTokenRegex = new(@"(?i)\b(SAPISID|__Secure-3PAPISID|__Secure-1PAPISID|__Secure-3PSID|__Secure-1PSID|__Secure-3PSIDTS|__Secure-1PSIDTS|__Secure-3PSIDCC|__Secure-1PSIDCC|SIDCC|OSID|__Secure-OSID|LSID|__Host-1PLSID|__Host-3PLSID|VISITOR_INFO1_LIVE|SID|HSID|SSID|LOGIN_INFO|APISID)\s+[^\s;,""'}\]]+", RegexOptions.Compiled);
+    private static readonly Regex LogBearerTokenRegex = new(@"(?i)\bBearer\s+[^\s;,""'}\]]+", RegexOptions.Compiled);
+    private static readonly Regex LogSapisidHashRegex = new(@"(?i)\bSAPISID(?:1P|3P)?HASH\s+[^\s;,""'}\]]+", RegexOptions.Compiled);
+    private static readonly Regex LogGenericUserProfileRegex = new(@"(?i)[A-Za-z]:[/\\]{1,2}Users[/\\]{1,2}[^/\\\s""'<>|]+", RegexOptions.Compiled);
     private static readonly Regex LogNetscapeLineRegex = new(@"(?:#HttpOnly_)?[^\s#]+\t(?:TRUE|FALSE)\t[^\t]+\t(?:TRUE|FALSE)\t-?\d+(?:\.\d+)?\t[^\t]+\t[^\r\n]+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly HashSet<string> ReservedDeviceNames = new(StringComparer.OrdinalIgnoreCase)
@@ -155,13 +157,19 @@ public static class Helpers
         msg = LogSensitiveCookiesRegex.Replace(msg, "$1=********");
         msg = LogWhitespaceTokenRegex.Replace(msg, "$1 ********");
         msg = LogBearerTokenRegex.Replace(msg, "Bearer ********");
+        msg = LogSapisidHashRegex.Replace(msg, "SAPISIDHASH ********");
         msg = LogSensitiveParamsRegex.Replace(msg, "$1********");
 
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (!string.IsNullOrWhiteSpace(userProfile))
         {
             msg = msg.Replace(userProfile, "<USERPROFILE>", StringComparison.OrdinalIgnoreCase);
+            var forwardSlashProfile = userProfile.Replace('\\', '/');
+            msg = msg.Replace(forwardSlashProfile, "<USERPROFILE>", StringComparison.OrdinalIgnoreCase);
+            var jsonEscapedProfile = userProfile.Replace("\\", "\\\\");
+            msg = msg.Replace(jsonEscapedProfile, "<USERPROFILE>", StringComparison.OrdinalIgnoreCase);
         }
+        msg = LogGenericUserProfileRegex.Replace(msg, "<USERPROFILE>");
 
         return msg;
     }
