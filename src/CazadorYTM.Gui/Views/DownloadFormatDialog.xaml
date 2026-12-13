@@ -44,6 +44,7 @@
                 <Label x:Name="LblFormat" Target="{Binding ElementName=CmbFormat}"
                        Content="{loc:Loc FormatLabel}" FontWeight="SemiBold" Padding="0" Margin="0,0,0,4"/>
                 <ComboBox x:Name="CmbFormat" Height="36" HorizontalAlignment="Stretch"
+                          SelectionChanged="OnFormatSelectionChanged"
                           AutomationProperties.LabeledBy="{Binding ElementName=LblFormat}"/>
             </StackPanel>
 
@@ -52,6 +53,10 @@
                        Content="{loc:Loc QualityLabel}" FontWeight="SemiBold" Padding="0" Margin="0,0,0,4"/>
                 <ComboBox x:Name="CmbBitrate" Height="36" HorizontalAlignment="Stretch"
                           AutomationProperties.LabeledBy="{Binding ElementName=LblBitrate}"/>
+                <TextBlock x:Name="TxtBitrateUnavailable"
+                           Visibility="Collapsed" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           AutomationProperties.LiveSetting="Polite"/>
             </StackPanel>
         </Grid>
 

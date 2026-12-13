@@ -91,7 +91,7 @@ public static class YtDlpArgumentBuilder
         {
             args.AddRange(new[] { "-f", "bestaudio/best/ba/b" });
             args.AddRange(new[] { "-x", "--audio-format", formatType });
-            if (Constants.LossyCodecs.Contains(formatType))
+            if (Constants.SupportsBitrate(formatType))
             {
                 args.AddRange(new[] { "--audio-quality", bitrate });
             }

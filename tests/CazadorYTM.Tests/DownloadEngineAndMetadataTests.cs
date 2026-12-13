@@ -59,6 +59,30 @@ public class DownloadEngineAndMetadataTests
         Assert.Contains("es.*,en.*,-live_chat", mp4Args);
     }
 
+    [Theory]
+    [InlineData("mp3", true)]
+    [InlineData("m4a", true)]
+    [InlineData("opus", true)]
+    [InlineData("flac", false)]
+    [InlineData("wav", false)]
+    [InlineData("mp4", false)]
+    public void Build_OnlyIncludesAudioQualityBitrate_ForLossyFormats(string formatType, bool expectBitrateArg)
+    {
+        Assert.Equal(expectBitrateArg, Constants.SupportsBitrate(formatType));
+
+        var args = YtDlpArgumentBuilder.Build(formatType: formatType, bitrate: "192k");
+        if (expectBitrateArg)
+        {
+            Assert.Contains("--audio-quality", args);
+            Assert.Contains("192k", args);
+        }
+        else
+        {
+            Assert.DoesNotContain("--audio-quality", args);
+            Assert.DoesNotContain("192k", args);
+        }
+    }
+
     [Fact]
     public void ScoreResult_PrioritizesTopicAndAudioTags()
     {

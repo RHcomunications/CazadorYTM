@@ -655,5 +655,7 @@
   "CookiesOpenBrowserError": "No se pudo abrir el navegador: {0}",
   "CookiesDeleteError": "No se pudo eliminar el archivo: {0}",
   "RadarStatusStreamError": "Error al obtener stream: {0}",
-  "A11ySpace": "espacio"
+  "A11ySpace": "espacio",
+  "BitrateNotApplicableReason": "No disponible para este formato (sin pérdida o video).",
+  "DownloadFormatUseDefaultNoBitrate": "Usar formato predeterminado ({0})"
 }

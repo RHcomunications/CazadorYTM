@@ -21,6 +21,13 @@ public static class Constants
 
     public static readonly HashSet<string> LossyCodecs = new(StringComparer.OrdinalIgnoreCase) { "mp3", "m4a", "opus" };
 
+    /// <summary>
+    /// Indica si el formato de salida admite ajuste de bitrate en yt-dlp (solo códecs de audio con pérdida: mp3, m4a, opus).
+    /// Los formatos sin pérdida (flac, wav) y de video (mp4) no reciben --audio-quality.
+    /// </summary>
+    public static bool SupportsBitrate(string? formatType) =>
+        !string.IsNullOrWhiteSpace(formatType) && LossyCodecs.Contains(formatType.Trim());
+
     public static readonly string[] Browsers = { "Ninguno", "Chrome", "Firefox", "Edge", "Opera", "Brave", "Vivaldi", "Chromium" };
     public static readonly string[] SearchSources = { "YouTube Music", "YouTube (General)", "SoundCloud", "Universal (yt-dlp)" };
 

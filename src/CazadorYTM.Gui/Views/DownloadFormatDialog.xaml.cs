@@ -21,9 +21,9 @@ public partial class DownloadFormatDialog : Window
         var loc = LocalizationService.Instance;
         HeaderText.Text = loc["DownloadFormatHeader"].Replace("{0}", trackTitle);
         System.Windows.Automation.AutomationProperties.SetHelpText(this, HeaderText.Text);
-        RbDefault.Content = loc["DownloadFormatUseDefault"]
-            .Replace("{0}", defaultFormat)
-            .Replace("{1}", defaultBitrate);
+        RbDefault.Content = Constants.SupportsBitrate(defaultFormat)
+            ? loc["DownloadFormatUseDefault"].Replace("{0}", defaultFormat).Replace("{1}", defaultBitrate)
+            : loc["DownloadFormatUseDefaultNoBitrate"].Replace("{0}", defaultFormat);
         System.Windows.Automation.AutomationProperties.SetHelpText(RbDefault, HeaderText.Text);
 
         CmbFormat.ItemsSource = Constants.FormatsDisplay;
@@ -35,6 +35,7 @@ public partial class DownloadFormatDialog : Window
             ? defaultBitrate
             : Constants.Bitrates[Constants.DefaultBitrateIndex];
 
+        UpdateBitrateAvailability(announce: false);
         Loaded += (s, e) => RbDefault.Focus();
     }
 
@@ -45,6 +46,37 @@ public partial class DownloadFormatDialog : Window
         if (CustomPanel != null)
         {
             CustomPanel.IsEnabled = RbCustom.IsChecked == true;
+            UpdateBitrateAvailability(announce: false);
+        }
+    }
+
+    private void OnFormatSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        UpdateBitrateAvailability(announce: IsLoaded);
+    }
+
+    private void UpdateBitrateAvailability(bool announce)
+    {
+        if (CmbFormat == null || CmbBitrate == null || TxtBitrateUnavailable == null)
+        {
+            return;
+        }
+
+        var selectedFormat = CmbFormat.SelectedItem as string;
+        var supportsBitrate = Constants.SupportsBitrate(selectedFormat);
+        CmbBitrate.IsEnabled = CustomPanel.IsEnabled && supportsBitrate;
+
+        var reason = supportsBitrate
+            ? string.Empty
+            : LocalizationService.Instance["BitrateNotApplicableReason"];
+
+        System.Windows.Automation.AutomationProperties.SetHelpText(CmbBitrate, reason);
+        TxtBitrateUnavailable.Text = reason;
+        TxtBitrateUnavailable.Visibility = supportsBitrate ? Visibility.Collapsed : Visibility.Visible;
+
+        if (announce && !supportsBitrate && CustomPanel.IsEnabled)
+        {
+            Accessibility.LiveRegion.Raise(TxtBitrateUnavailable);
         }
     }
 

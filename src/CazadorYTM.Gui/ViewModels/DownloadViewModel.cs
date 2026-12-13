@@ -44,6 +44,21 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _selectedBitrate = "320K";
 
+    public bool IsBitrateApplicable => Constants.SupportsBitrate(SelectedFormat);
+
+    public string BitrateHelpText => IsBitrateApplicable
+        ? string.Empty
+        : LocalizationService.Instance["BitrateNotApplicableReason"];
+
+    public string BitrateUnavailableNotice => BitrateHelpText;
+
+    partial void OnSelectedFormatChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsBitrateApplicable));
+        OnPropertyChanged(nameof(BitrateHelpText));
+        OnPropertyChanged(nameof(BitrateUnavailableNotice));
+    }
+
     [ObservableProperty]
     private int _selectedConcurrent = 3;
 

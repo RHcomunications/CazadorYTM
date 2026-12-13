@@ -127,8 +127,17 @@
                         <StackPanel Grid.Column="2" Margin="0,0,10,0">
                             <Label x:Name="LblBitrate" Target="{Binding ElementName=CmbBitrate}" Content="{loc:Loc QualityLabel}" FontWeight="SemiBold" Margin="0,0,0,4"/>
                             <ComboBox x:Name="CmbBitrate" ItemsSource="{Binding Bitrates}" SelectedItem="{Binding SelectedBitrate}" 
+                                      IsEnabled="{Binding IsBitrateApplicable}"
                                       HorizontalAlignment="Stretch" Height="36"
-                                      AutomationProperties.LabeledBy="{Binding ElementName=LblBitrate}"/>
+                                      AutomationProperties.LabeledBy="{Binding ElementName=LblBitrate}"
+                                      AutomationProperties.HelpText="{Binding BitrateHelpText}"/>
+                            <TextBlock x:Name="TxtBitrateUnavailable"
+                                       Text="{Binding BitrateUnavailableNotice}"
+                                       Visibility="{Binding IsBitrateApplicable, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
+                                       FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                                       AutomationProperties.LiveSetting="Polite"
+                                       acc:LiveRegion.Announce="{Binding BitrateUnavailableNotice}"/>
                         </StackPanel>
 
                         <!-- Concurrency -->
