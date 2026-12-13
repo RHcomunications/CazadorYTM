@@ -129,7 +129,7 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
                 <ListBox.ContextMenu>
-                    <ContextMenu Opened="HistoryContextMenu_Opened">
+                    <ContextMenu Opened="HistoryContextMenu_Opened" Closed="HistoryContextMenu_Closed">
                         <MenuItem Header="{loc:Loc BtnPlay}" InputGestureText="Enter" Command="{Binding PlaySelectedCommand}" />
                         <MenuItem Header="{loc:Loc HistoryMenuRetryDownload}" Command="{Binding RetryDownloadCommand}"
                                   AutomationProperties.Name="{loc:Loc TitleRetryDownload}" />

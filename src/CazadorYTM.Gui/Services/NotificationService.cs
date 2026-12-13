@@ -72,12 +72,15 @@ public class NotificationService
     private bool _iconAdded = false;
     private readonly object _lock = new();
 
-    public void Notify(string title, string message, NotificationType type = NotificationType.Info)
+    public void Notify(string title, string message, NotificationType type = NotificationType.Info, bool announceToScreenReader = true)
     {
-        var announcement = string.IsNullOrWhiteSpace(title)
-            ? message
-            : $"{title.Trim()}. {message}";
-        AccessibilityAnnouncer.Announce(announcement);
+        if (announceToScreenReader)
+        {
+            var announcement = string.IsNullOrWhiteSpace(title)
+                ? message
+                : $"{title.Trim()}. {message}";
+            AccessibilityAnnouncer.Announce(announcement);
+        }
 
         // 1. Immediate audible feedback
         try
@@ -181,14 +184,14 @@ public class NotificationService
         Notify(loc["NotifBatchCompleteTitle"], string.Format(loc["NotifBatchCompleteMsg"], successful, total), NotificationType.Success);
     }
 
-    public void NotifyError(string errorTitle, string errorMessage)
+    public void NotifyError(string errorTitle, string errorMessage, bool announceToScreenReader = true)
     {
-        Notify(errorTitle, errorMessage, NotificationType.Error);
+        Notify(errorTitle, errorMessage, NotificationType.Error, announceToScreenReader);
     }
 
-    public void NotifyWarning(string warningTitle, string warningMessage)
+    public void NotifyWarning(string warningTitle, string warningMessage, bool announceToScreenReader = true)
     {
-        Notify(warningTitle, warningMessage, NotificationType.Warning);
+        Notify(warningTitle, warningMessage, NotificationType.Warning, announceToScreenReader);
     }
 
     public void NotifyVerificationComplete(int total, int corrupt)

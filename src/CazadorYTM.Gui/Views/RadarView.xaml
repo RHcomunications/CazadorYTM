@@ -61,17 +61,22 @@
             </WrapPanel>
 
             <!-- Breadcrumb Navigation Bar (when inspecting playlist tracks) -->
-            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
-                        Visibility="{Binding IsViewingPlaylistDetails, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <Button Content="{loc:Loc RadarBackToPlaylists}"
+            <Grid Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0"
+                  Visibility="{Binding IsViewingPlaylistDetails, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="{loc:Loc RadarBackToPlaylists}"
                         Command="{Binding BackToPlaylistsCommand}"
                         Height="32" Padding="12,0" Margin="0,0,12,0"
                         AutomationProperties.HelpText="{loc:Loc RadarBackToPlaylistsHint}"/>
-                <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
                            Text="{loc:Loc RadarPlaylistLabel}"/>
-                <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Margin="4,0,0,0"
-                           Text="{Binding CurrentPlaylistTitle}"/>
-            </StackPanel>
+                <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Margin="4,0,0,0"
+                           Text="{Binding CurrentPlaylistTitle}" TextTrimming="CharacterEllipsis"/>
+            </Grid>
 
             <!-- Top Right Action Buttons -->
             <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -310,7 +315,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                     <ListBox.ContextMenu>
-                        <ContextMenu Opened="RadarContextMenu_Opened">
+                        <ContextMenu Opened="RadarContextMenu_Opened" Closed="RadarContextMenu_Closed">
                             <MenuItem Header="{loc:Loc RadarMenuPlay}" InputGestureText="Enter" Command="{Binding PlayItemCommand}"/>
                             <MenuItem Header="{loc:Loc RadarMenuOpenPlaylist}" InputGestureText="{loc:Loc ScKeyRight}"
                                       Command="{Binding OpenPlaylistCommand}"/>

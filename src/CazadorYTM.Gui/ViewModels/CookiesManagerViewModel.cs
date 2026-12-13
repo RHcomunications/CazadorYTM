@@ -89,9 +89,12 @@ public partial class CookiesManagerViewModel : ObservableObject
         HasActiveCookies = status.Exists;
 
         var localResult = _sessionHealth.CheckLocal(CurrentCookiesPath);
-        ApplySessionStatus(status, localResult);
+        var cachedResult = status.Exists && localResult.Status == SessionHealthStatus.ConnectedOffline
+            ? _sessionHealth.GetCachedResult(CurrentCookiesPath)
+            : null;
+        ApplySessionStatus(status, cachedResult ?? localResult);
 
-        if (status.Exists && localResult.Status == SessionHealthStatus.ConnectedOffline)
+        if (status.Exists && localResult.Status == SessionHealthStatus.ConnectedOffline && cachedResult == null)
         {
             _ = CheckSessionAsync(forceRefresh: false, showCheckingPlaceholder: false);
         }
@@ -181,11 +184,11 @@ public partial class CookiesManagerViewModel : ObservableObject
                 _config.Save();
                 _sessionHealth.Invalidate();
                 RefreshStatus();
-                NotificationService.Instance.Notify(loc["CookiesWindowTitle"], loc["CookiesExtractSuccess"], NotificationType.Success);
+                NotificationService.Instance.Notify(loc["CookiesWindowTitle"], loc["CookiesExtractSuccess"], NotificationType.Success, announceToScreenReader: false);
             }
             else
             {
-                NotificationService.Instance.Notify(loc["CookiesWindowTitle"], loc["CookiesExtractFailed"], NotificationType.Warning);
+                NotificationService.Instance.Notify(loc["CookiesWindowTitle"], loc["CookiesExtractFailed"], NotificationType.Warning, announceToScreenReader: false);
             }
         }
         catch (Exception ex)
@@ -306,17 +309,17 @@ public partial class CookiesManagerViewModel : ObservableObject
                 _config.Save();
                 _sessionHealth.Invalidate();
                 RefreshStatus();
-                NotificationService.Instance.Notify(loc["CookiesWindowTitle"], loc["CookiesSavedSuccess"], NotificationType.Success);
+                NotificationService.Instance.Notify(loc["CookiesWindowTitle"], loc["CookiesSavedSuccess"], NotificationType.Success, announceToScreenReader: false);
             }
             else
             {
-                NotificationService.Instance.NotifyError(loc["CookiesWindowTitle"], result.Message);
+                NotificationService.Instance.NotifyError(loc["CookiesWindowTitle"], result.Message, announceToScreenReader: false);
             }
         }
         catch (Exception ex)
         {
             ManualStatus = ex.Message;
-            NotificationService.Instance.NotifyError(loc["CookiesWindowTitle"], ex.Message);
+            NotificationService.Instance.NotifyError(loc["CookiesWindowTitle"], ex.Message, announceToScreenReader: false);
         }
     }
 

@@ -77,12 +77,21 @@ public partial class RadarView : UserControl
 
     private void OnRequestFocusItem(RadarItem? item)
     {
-        if (Keyboard.FocusedElement is MenuItem || Keyboard.FocusedElement is Menu || TxtRadarFilter.IsKeyboardFocusWithin)
+        if (TxtRadarFilter.IsKeyboardFocusWithin)
         {
             return;
         }
 
-        FocusListAndItem(item);
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (TxtRadarFilter.IsKeyboardFocusWithin) return;
+            if (Keyboard.FocusedElement is MenuItem || Keyboard.FocusedElement is Menu)
+            {
+                return;
+            }
+
+            FocusListAndItem(item);
+        }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
     public void FocusListAndItem(RadarItem? item = null) =>
@@ -176,15 +185,37 @@ public partial class RadarView : UserControl
         }
     }
 
+    private void RadarContextMenu_Closed(object sender, RoutedEventArgs e)
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (!IsLoaded) return;
+            var focused = Keyboard.FocusedElement;
+            if (focused == null || focused is MenuItem || focused is ContextMenu || focused is Window || ReferenceEquals(focused, ListRadar))
+            {
+                FocusListAndItem(null);
+            }
+        }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
     private void ListRadar_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
+        if (e.OriginalSource is not DependencyObject source ||
+            ItemsControl.ContainerFromElement(ListRadar, source) is not ListBoxItem)
+        {
+            return;
+        }
+
         if (DataContext is not RadarViewModel vm || vm.SelectedItem == null) return;
 
         if (vm.SelectedItem.IsPlaylist)
         {
-            vm.OpenPlaylistCommand.Execute(vm.SelectedItem);
+            if (vm.OpenPlaylistCommand.CanExecute(vm.SelectedItem))
+            {
+                vm.OpenPlaylistCommand.Execute(vm.SelectedItem);
+            }
         }
-        else
+        else if (vm.PlayItemCommand.CanExecute(vm.SelectedItem))
         {
             vm.PlayItemCommand.Execute(vm.SelectedItem);
         }

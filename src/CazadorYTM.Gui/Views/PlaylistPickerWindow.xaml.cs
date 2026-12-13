@@ -116,7 +116,7 @@ public partial class PlaylistPickerWindow : Window
             return;
         }
 
-        BtnAdd.IsEnabled = LstPlaylists.SelectedItem is RadarItem;
+        BtnAdd.IsEnabled = LstPlaylists.SelectedItem is RadarItem playlist && !string.IsNullOrWhiteSpace(playlist.Id);
         BtnCreate.IsEnabled = !string.IsNullOrWhiteSpace(TxtNewPlaylist.Text);
     }
 }

@@ -38,15 +38,15 @@
 
             <Button Grid.Column="3" Content="{loc:Loc LogsBtnCopy}" Command="{Binding CopyLogsCommand}" 
                     Width="110" Height="36" Margin="0,0,8,0"
-                    AutomationProperties.Name="{loc:Loc LogsBtnCopyHint}"/>
+                    AutomationProperties.HelpText="{loc:Loc LogsBtnCopyHint}"/>
             
             <Button Grid.Column="4" Content="{loc:Loc LogsBtnExport}" Command="{Binding ExportLogsCommand}" 
                     Width="110" Height="36" Margin="0,0,8,0"
-                    AutomationProperties.Name="{loc:Loc LogsBtnExportHint}"/>
+                    AutomationProperties.HelpText="{loc:Loc LogsBtnExportHint}"/>
             
             <Button Grid.Column="5" Content="{loc:Loc LogsBtnClear}" Command="{Binding ClearLogsCommand}" 
                     Width="110" Height="36"
-                    AutomationProperties.Name="{loc:Loc LogsBtnClearHint}"/>
+                    AutomationProperties.HelpText="{loc:Loc LogsBtnClearHint}"/>
         </Grid>
 
         <!-- Log Textbox -->

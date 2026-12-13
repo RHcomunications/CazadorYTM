@@ -89,11 +89,17 @@ public partial class MainWindow : Window
             (modifiers & ModifierKeys.Alt) == 0 &&
             MainMenu.Visibility == Visibility.Collapsed)
         {
-            if (Accessibility.ListBoxNavigationHelper.CycleTabControl(MainTabs, backwards: (modifiers & ModifierKeys.Shift) != 0))
+            _suppressNextSelectionFocus = true;
+            try
             {
-                e.Handled = true;
-                return;
+                Accessibility.ListBoxNavigationHelper.CycleTabControl(MainTabs, backwards: (modifiers & ModifierKeys.Shift) != 0);
             }
+            finally
+            {
+                _suppressNextSelectionFocus = false;
+            }
+            e.Handled = true;
+            return;
         }
 
         // Ctrl+O in Player tab opens local audio even when focus is on the TabItem header
@@ -272,9 +278,11 @@ public partial class MainWindow : Window
     public static bool ShouldHandleTabSelectionChanged(bool isLoaded, object? originalSource, object mainTabs) =>
         isLoaded && ReferenceEquals(originalSource, mainTabs);
 
+    private bool _suppressNextSelectionFocus;
+
     private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!ShouldHandleTabSelectionChanged(IsLoaded, e.OriginalSource, MainTabs))
+        if (_suppressNextSelectionFocus || !ShouldHandleTabSelectionChanged(IsLoaded, e.OriginalSource, MainTabs))
         {
             return;
         }

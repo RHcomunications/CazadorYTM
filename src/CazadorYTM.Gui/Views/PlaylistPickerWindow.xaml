@@ -31,9 +31,16 @@
         <Grid Grid.Row="2" Margin="0,0,0,16">
             <ListBox x:Name="LstPlaylists" DisplayMemberPath="Title"
                      KeyboardNavigation.TabNavigation="Once"
+                     KeyboardNavigation.DirectionalNavigation="Contained"
                      SelectionChanged="OnPlaylistSelectionChanged"
                      MouseDoubleClick="OnPlaylistDoubleClick"
-                     AutomationProperties.LabeledBy="{Binding ElementName=LblPlaylists}"/>
+                     AutomationProperties.LabeledBy="{Binding ElementName=LblPlaylists}">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
             <TextBlock x:Name="EmptyText" Text="{loc:Loc AddToPlaylistEmpty}"
                        Visibility="Collapsed" TextWrapping="Wrap" VerticalAlignment="Center"
                        HorizontalAlignment="Center" TextAlignment="Center" Margin="20"
@@ -45,6 +52,8 @@
                Padding="0"/>
 
         <TextBox x:Name="TxtNewPlaylist" Grid.Row="4" Height="36"
+                 VerticalContentAlignment="Center"
+                 ui:ControlHelper.PlaceholderText="{loc:Loc AddToPlaylistNewPlaceholder}"
                  AutomationProperties.LabeledBy="{Binding ElementName=LblNew}"
                  AutomationProperties.HelpText="{loc:Loc AddToPlaylistNewPlaceholder}"
                  TextChanged="OnNewTitleChanged"

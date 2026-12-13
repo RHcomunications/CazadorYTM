@@ -216,11 +216,22 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         DislikeSelectedCommand.NotifyCanExecuteChanged();
         ClearRatingCommand.NotifyCanExecuteChanged();
         AddToPlaylistCommand.NotifyCanExecuteChanged();
+        OpenPlaylistCommand.NotifyCanExecuteChanged();
+        PlayItemCommand.NotifyCanExecuteChanged();
+        SendToDownloadCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsViewingPlaylistDetailsChanged(bool value)
+    {
+        BackToPlaylistsCommand.NotifyCanExecuteChanged();
     }
 
     public bool HasSelectedTrack => SelectedItem != null && !SelectedItem.IsPlaylist;
 
     private bool CanRateSelected() => HasSelectedTrack;
+    private bool CanOpenPlaylist(RadarItem? item) => (item ?? SelectedItem)?.IsPlaylist == true;
+    private bool CanActOnSelection(RadarItem? item) => (item ?? SelectedItem) != null;
+    private bool CanGoBackToPlaylists() => IsViewingPlaylistDetails;
 
     partial void OnSelectedSectionChanged(RadarSection value)
     {
@@ -407,7 +418,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         return true;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanOpenPlaylist))]
     public async Task OpenPlaylist(RadarItem? playlistItem)
     {
         playlistItem ??= SelectedItem;
@@ -633,7 +644,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
     private static string Format(string template, params string[] values) =>
         Helpers.FormatTemplate(template, values);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanGoBackToPlaylists))]
     public void BackToPlaylists()
     {
         if (!IsViewingPlaylistDetails) return;
@@ -760,7 +771,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
     partial void OnHasErrorChanged(bool value) => UpdateIsEmpty();
     partial void OnHasSessionConnectedChanged(bool value) => UpdateIsEmpty();
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanActOnSelection))]
     public async Task PlayItem(RadarItem? item)
     {
         item ??= SelectedItem;
@@ -816,7 +827,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanActOnSelection))]
     public void SendToDownload(RadarItem? item)
     {
         item ??= SelectedItem;

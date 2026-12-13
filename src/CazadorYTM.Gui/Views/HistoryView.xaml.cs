@@ -60,9 +60,9 @@ public partial class HistoryView : UserControl
         if (e.Key == Key.Enter || e.Key == Key.Return)
         {
             var target = ListHistory.SelectedItem as DownloadEntry ?? vm.SelectedEntry;
-            if (target != null)
+            if (target != null && vm.PlaySelectedCommand.CanExecute(target))
             {
-                vm.PlaySelected(target);
+                vm.PlaySelectedCommand.Execute(target);
                 e.Handled = true;
             }
         }
@@ -102,14 +102,40 @@ public partial class HistoryView : UserControl
         }
     }
 
+    private void HistoryContextMenu_Closed(object sender, RoutedEventArgs e)
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (!IsLoaded) return;
+            var focused = Keyboard.FocusedElement;
+            if (focused == null || focused is MenuItem || focused is ContextMenu || focused is Window || ReferenceEquals(focused, ListHistory))
+            {
+                if (ListHistory.Items.Count > 0)
+                {
+                    FocusListAndItem(ListHistory.SelectedItem as DownloadEntry);
+                }
+                else
+                {
+                    TxtSearchHistory.Focus();
+                }
+            }
+        }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
     private void ListHistory_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
+        if (e.OriginalSource is not DependencyObject source ||
+            ItemsControl.ContainerFromElement(ListHistory, source) is not ListBoxItem)
+        {
+            return;
+        }
+
         if (DataContext is HistoryViewModel vm)
         {
             var target = ListHistory.SelectedItem as DownloadEntry ?? vm.SelectedEntry;
-            if (target != null)
+            if (target != null && vm.PlaySelectedCommand.CanExecute(target))
             {
-                vm.PlaySelected(target);
+                vm.PlaySelectedCommand.Execute(target);
                 e.Handled = true;
             }
         }

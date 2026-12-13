@@ -12,10 +12,6 @@
         AutomationProperties.Name="{loc:Loc CookiesPanelName}"
         AutomationProperties.HelpText="{loc:Loc CookiesHelpText}">
 
-    <Window.InputBindings>
-        <KeyBinding Key="Escape" Command="{Binding CloseCommand}"/>
-    </Window.InputBindings>
-
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -56,7 +52,7 @@
 
             <!-- Vía 1: Extracción Automática desde Navegador -->
             <TabItem Header="{loc:Loc CookiesTabExtract}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
                     <StackPanel Margin="6">
                         <TextBlock Text="{loc:Loc CookiesExtractTitle}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
                         <TextBlock Text="{loc:Loc CookiesExtractDesc}"
@@ -87,7 +83,7 @@
 
             <!-- Vía 2: Asistente con Extensión y robots.txt -->
             <TabItem Header="{loc:Loc CookiesTabAssistant}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
                     <StackPanel Margin="6">
                         <TextBlock Text="{loc:Loc CookiesAssistantTitle}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6"/>
                         <TextBlock Text="{loc:Loc CookiesAssistantDesc}"
@@ -150,7 +146,7 @@
 
             <!-- Vía 3: Exportar / Importar Archivo -->
             <TabItem Header="{loc:Loc CookiesTabFile}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
                     <StackPanel Margin="6">
                         <TextBlock Text="{loc:Loc CookiesFileTitle}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
                         <TextBlock Text="{loc:Loc CookiesFileDesc}"
