@@ -149,8 +149,16 @@ public static class DownloadEngine
         return (exitCode, string.Empty, false);
     }
 
-    public static void CleanupTempFiles(string directory = ".", string? prefix = null)
+    public static void CleanupTempFiles(string directory = ".", string? prefix = null) =>
+        CleanupTempFiles(directory, prefix != null ? new[] { prefix } : null);
+
+    public static void CleanupTempFiles(string directory, IEnumerable<string>? prefixes)
     {
+        var prefixList = prefixes?
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         var patterns = new[]
         {
             "*.live_chat.json", "*.live_chat.json.part", "*.live_chat.json.part-Frag*",
@@ -164,12 +172,12 @@ public static class DownloadEngine
             {
                 foreach (var file in Directory.EnumerateFiles(directory, pattern, SearchOption.AllDirectories))
                 {
-                    if (prefix != null)
+                    if (prefixList != null && prefixList.Count > 0)
                     {
                         var fileName = Path.GetFileName(file);
                         var withoutPart = fileName.Split(new[] { ".part" }, StringSplitOptions.None)[0];
                         var cleanName = Regex.Replace(withoutPart, @"\.f\d+.*$", string.Empty, RegexOptions.IgnoreCase);
-                        if (!cleanName.StartsWith(prefix)) continue;
+                        if (!prefixList.Any(p => MatchesPrefix(cleanName, p))) continue;
                     }
                     try { File.Delete(file); }
                     catch (IOException) { }
@@ -180,6 +188,12 @@ public static class DownloadEngine
             catch (UnauthorizedAccessException) { }
         }
     }
+
+    private static bool MatchesPrefix(string cleanName, string prefix) =>
+        cleanName.Equals(prefix, StringComparison.OrdinalIgnoreCase) ||
+        (cleanName.Length > prefix.Length &&
+         cleanName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
+         !char.IsLetterOrDigit(cleanName[prefix.Length]));
 
     public static bool TrimSilenceFfmpeg(string filepath, string? ffmpegLoc = null,
         CancellationToken? cancelEvent = null, string? bitrate = null)

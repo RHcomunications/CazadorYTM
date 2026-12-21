@@ -81,4 +81,33 @@ public class Audit2PhaseARegressionTests
             try { Directory.Delete(tempDir, true); } catch { }
         }
     }
+
+    [Fact]
+    public void DownloadEngine_CleanupTempFiles_MatchesCleanedTitleAndEnforcesWordBoundary()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"cazador_clean_boundary_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            // 1. Cleaned suffix candidate: yt-dlp removes " (Official Video)"
+            var cleanedPart = Path.Combine(tempDir, "Cancion.webm.part");
+            File.WriteAllText(cleanedPart, "partial");
+
+            // 2. Word boundary: prefix "Song" must delete "Song.m4a.part" but keep "Songbird.m4a.part"
+            var exactSongPart = Path.Combine(tempDir, "Song.m4a.part");
+            var songbirdPart = Path.Combine(tempDir, "Songbird.m4a.part");
+            File.WriteAllText(exactSongPart, "exact");
+            File.WriteAllText(songbirdPart, "sibling");
+
+            DownloadEngine.CleanupTempFiles(tempDir, new[] { "Cancion (Official Video)", "Cancion", "Song" });
+
+            Assert.False(File.Exists(cleanedPart));
+            Assert.False(File.Exists(exactSongPart));
+            Assert.True(File.Exists(songbirdPart));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
 }

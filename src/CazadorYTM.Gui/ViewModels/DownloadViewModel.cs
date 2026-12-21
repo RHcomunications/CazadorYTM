@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -905,18 +906,34 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
             return;
         }
 
-        string? prefix = !string.IsNullOrWhiteSpace(title)
-            ? Helpers.SanitizeFilename(title)
-            : null;
+        List<string>? candidates = null;
+        if (!string.IsNullOrWhiteSpace(title))
+        {
+            candidates = new List<string>();
+            var sanitized = Helpers.SanitizeFilename(title);
+            if (!string.IsNullOrWhiteSpace(sanitized))
+            {
+                candidates.Add(sanitized);
+            }
 
-        if (requirePrefix && string.IsNullOrWhiteSpace(prefix))
+            foreach (var pattern in Constants.TitleCleaningPatterns)
+            {
+                var cleaned = Helpers.SanitizeFilename(Regex.Replace(title, pattern, string.Empty, RegexOptions.IgnoreCase).Trim());
+                if (!string.IsNullOrWhiteSpace(cleaned) && !candidates.Contains(cleaned, StringComparer.OrdinalIgnoreCase))
+                {
+                    candidates.Add(cleaned);
+                }
+            }
+        }
+
+        if (requirePrefix && (candidates == null || candidates.Count == 0))
         {
             return;
         }
 
         try
         {
-            DownloadEngine.CleanupTempFiles(folder, prefix);
+            DownloadEngine.CleanupTempFiles(folder, candidates);
         }
         catch (Exception ex)
         {
