@@ -345,8 +345,8 @@ public partial class CookiesManagerViewModel : ObservableObject
 
         var selectedPath = DialogService.Instance.SaveFile(
             "cazador_cookies.txt",
-            "Archivo Netscape (*.txt)|*.txt|Archivo JSON (*.json)|*.json|Todos los archivos (*.*)|*.*",
-            "Exportar archivo de cookies de Cazador YTM");
+            loc["CookiesNetscapeFilter"],
+            loc["CookiesExportDialogTitle"]);
 
         if (!string.IsNullOrEmpty(selectedPath))
         {
@@ -369,8 +369,8 @@ public partial class CookiesManagerViewModel : ObservableObject
     {
         var loc = LocalizationService.Instance;
         var selectedPath = DialogService.Instance.SelectFile(
-            "Archivos de Cookies (*.txt;*.json)|*.txt;*.json|Todos los archivos (*.*)|*.*",
-            title: "Importar archivo de cookies existente");
+            loc["CookiesFilesFilter"],
+            title: loc["CookiesImportDialogTitle"]);
 
         if (!string.IsNullOrEmpty(selectedPath))
         {

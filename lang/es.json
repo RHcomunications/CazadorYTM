@@ -681,5 +681,10 @@
   "CookiesMsgImportMissing": "El archivo seleccionado no existe.",
   "CookiesMsgImportInvalid": "El archivo importado no contiene cookies válidas en formato Netscape o JSON. No se modificó el archivo existente.",
   "CookiesMsgImportOk": "Cookies importadas correctamente: {0} entradas registradas.",
-  "CookiesMsgImportError": "Error al importar cookies: {0}"
+  "CookiesMsgImportError": "Error al importar cookies: {0}",
+  "DialogSelectDestFolderTitle": "Seleccionar carpeta predeterminada de descargas",
+  "CookiesExportDialogTitle": "Exportar archivo de cookies de Cazador YTM",
+  "CookiesImportDialogTitle": "Importar archivo de cookies existente",
+  "CookiesNetscapeFilter": "Archivo Netscape (*.txt)|*.txt|Archivo JSON (*.json)|*.json|Todos los archivos (*.*)|*.*",
+  "CookiesFilesFilter": "Archivos de Cookies (*.txt;*.json)|*.txt;*.json|Todos los archivos (*.*)|*.*"
 }

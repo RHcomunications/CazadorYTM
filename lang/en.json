@@ -681,5 +681,10 @@
   "CookiesMsgImportMissing": "The selected file does not exist.",
   "CookiesMsgImportInvalid": "The imported file does not contain valid Netscape or JSON cookies. The existing file was not modified.",
   "CookiesMsgImportOk": "Cookies imported successfully: {0} entries recorded.",
-  "CookiesMsgImportError": "Error importing cookies: {0}"
+  "CookiesMsgImportError": "Error importing cookies: {0}",
+  "DialogSelectDestFolderTitle": "Select default downloads folder",
+  "CookiesExportDialogTitle": "Export Cazador YTM cookies file",
+  "CookiesImportDialogTitle": "Import existing cookies file",
+  "CookiesNetscapeFilter": "Netscape file (*.txt)|*.txt|JSON file (*.json)|*.json|All files (*.*)|*.*",
+  "CookiesFilesFilter": "Cookies files (*.txt;*.json)|*.txt;*.json|All files (*.*)|*.*"
 }

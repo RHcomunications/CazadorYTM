@@ -126,7 +126,7 @@ public partial class PreferencesViewModel : ObservableObject, IDisposable
     {
         var selected = DialogService.Instance.SelectFolder(
             DestinationFolder,
-            "Seleccionar carpeta predeterminada de descargas");
+            LocalizationService.Instance["DialogSelectDestFolderTitle"]);
         if (!string.IsNullOrEmpty(selected))
         {
             DestinationFolder = selected;
