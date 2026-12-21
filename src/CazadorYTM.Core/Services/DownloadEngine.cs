@@ -619,6 +619,10 @@ public static class DownloadEngine
         return false;
     }
 
+    /// <summary>
+    /// Descarga una pista o consulta con reintentos y verificación.
+    /// No llamar desde el hilo de UI; usar <c>Task.Run</c> porque ejecuta llamadas bloqueantes sobre subprocesos.
+    /// </summary>
     public static Models.DownloadResult DownloadItem(
         string queryOrUrl,
         string formatType = "mp3",

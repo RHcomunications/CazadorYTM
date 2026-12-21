@@ -258,6 +258,10 @@ public static class MetadataService
         return await Task.Run(() => GetMetadataFromYtdlp(userInput, isSearch, limit, cookiesBrowser, proxy, loggerCallback, cookiesPath, searchSource, cancellationToken), cancellationToken);
     }
 
+    /// <summary>
+    /// Obtiene metadatos de forma síncrona.
+    /// No llamar desde el hilo de UI; usar <see cref="GetMetadataAsync"/> o <c>Task.Run</c>.
+    /// </summary>
     public static SearchResult GetMetadata(string userInput, bool isSearch = false, int limit = 10,
         string? cookiesBrowser = null, string? proxy = null,
         Action<string>? loggerCallback = null, string? cookiesPath = null, string searchSource = "YouTube Music")

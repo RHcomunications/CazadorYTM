@@ -115,6 +115,10 @@ public static class FileVerifier
         }
     }
 
+    /// <summary>
+    /// Verifica la integridad de un archivo multimedia mediante <c>ffprobe</c> (y <c>ffmpeg</c> en modo profundo).
+    /// No llamar desde el hilo de UI; usar <c>Task.Run</c> porque ejecuta subprocesos de forma síncrona.
+    /// </summary>
     public static ResultadoArchivo VerificarArchivo(string ffprobeExe, string filepath, bool deepVerify = false)
     {
         var r = new ResultadoArchivo(filepath);
