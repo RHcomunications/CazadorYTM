@@ -309,7 +309,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
             };
 
             var browser = _config.Get("cookies_browser", "Ninguno");
-            var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+            var cookiesPath = ResolveCookiesPath();
 
             var items = _fetchSectionOverride != null
                 ? await _fetchSectionOverride(section, token)
@@ -470,7 +470,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         try
         {
             var browser = _config.Get("cookies_browser", "Ninguno");
-            var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+            var cookiesPath = ResolveCookiesPath();
 
             var tracks = await RadarService.FetchPlaylistTracksAsync(
                 playlistItem.Url ?? playlistItem.Id,
@@ -556,7 +556,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
 
         var ct = _lifecycleCts.Token;
         var loc = LocalizationService.Instance;
-        var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+        var cookiesPath = ResolveCookiesPath();
         var language = _config.Get("language", "es");
         StatusText = loc["RadarStatusSavingRating"];
 
@@ -600,7 +600,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         var ct = _lifecycleCts.Token;
         var loc = LocalizationService.Instance;
         var previousStatus = StatusText;
-        var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+        var cookiesPath = ResolveCookiesPath();
         var language = _config.Get("language", "es");
         StatusText = loc["RadarStatusLoadingPlaylists"];
 
@@ -743,7 +743,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         }
 
         var browser = _config.Get("cookies_browser", "Ninguno");
-        var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+        var cookiesPath = ResolveCookiesPath();
         if (_disposed) return;
         var ct = _lifecycleCts.Token;
 
@@ -838,7 +838,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
 
         StatusText = string.Format(LocalizationService.Instance.Get("RadarStatusGettingStreamUrl", "Obteniendo enlace de reproducción para: {0}..."), item.Title);
         var browser = _config.Get("cookies_browser", "Ninguno");
-        var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+        var cookiesPath = ResolveCookiesPath();
 
         var cts = new CancellationTokenSource();
         var token = cts.Token;
