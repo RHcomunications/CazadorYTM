@@ -46,7 +46,7 @@ public class SessionHealthGuiTests : IDisposable
     [Fact]
     public async Task CookiesManagerViewModel_ShowsConnectedAccountAndForcesRefreshOnCheckSession()
     {
-        var (cfg, _, _) = CreateConfigWithCookies(
+        var (cfg, _, cookiesPath) = CreateConfigWithCookies(
             "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsec\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tlog\n");
 
         var probeCalls = 0;
@@ -58,7 +58,11 @@ public class SessionHealthGuiTests : IDisposable
                 return Task.FromResult(new SessionHealthResult(SessionHealthStatus.Connected, AccountName: "Arturo YTM"));
             });
 
-        var vm = new CookiesManagerViewModel(cfg, health);
+        var vm = new CookiesManagerViewModel(cfg, health)
+        {
+            CookiesPathProvider = () => cookiesPath
+        };
+        vm.RefreshStatus();
         await vm.CheckSessionAsync(forceRefresh: true);
 
         Assert.Equal("Arturo YTM", vm.ConnectedAccountName);
@@ -68,21 +72,25 @@ public class SessionHealthGuiTests : IDisposable
     }
 
     [Fact]
-    public async Task CookiesManagerViewModel_SaveManualAndDelete_RespectsCustomPathAndResetsBrowser()
+    public async Task CookiesManagerViewModel_SaveManualAndDelete_UsesProviderPathAndResetsBrowser()
     {
         var (cfg, _, cookiesPath) = CreateConfigWithCookies(null, browser: "Chrome");
         var health = new SessionHealthService(
             () => DateTimeOffset.UtcNow,
             (_, _) => Task.FromResult(new SessionHealthResult(SessionHealthStatus.Connected, AccountName: "CustomPathUser")));
 
-        var vm = new CookiesManagerViewModel(cfg, health);
+        var vm = new CookiesManagerViewModel(cfg, health)
+        {
+            CookiesPathProvider = () => cookiesPath
+        };
+        vm.RefreshStatus();
         vm.ManualCookiesText =
             "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsec\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tlog\n";
 
         await vm.SaveManualCookies();
 
         Assert.True(File.Exists(cookiesPath));
-        Assert.Equal(cookiesPath, cfg.Get("cookies_path", string.Empty));
+        Assert.Equal(cookiesPath, vm.CurrentCookiesPath);
         Assert.True(vm.HasActiveCookies);
 
         WpfTestHost.Run(() => vm.DeleteCookies());
@@ -93,9 +101,20 @@ public class SessionHealthGuiTests : IDisposable
     }
 
     [Fact]
+    public void CookiesManagerViewModel_RefreshStatus_AlwaysUsesDefaultPathRegardlessOfConfig()
+    {
+        var (cfg, _, _) = CreateConfigWithCookies(null, browser: "Ninguno");
+        var vm = new CookiesManagerViewModel(cfg, new SessionHealthService());
+
+        vm.RefreshStatus();
+
+        Assert.Equal(Helpers.GetDefaultCookiesPath(), vm.CurrentCookiesPath);
+    }
+
+    [Fact]
     public async Task RadarViewModel_OnTabActivated_ConnectedOffline_KeepsActionsOptimisticallyEnabledAndAnnouncesOnce()
     {
-        var (cfg, _, _) = CreateConfigWithCookies(
+        var (cfg, _, cookiesPath) = CreateConfigWithCookies(
             "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsec\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tlog\n");
 
         var health = new SessionHealthService(
@@ -103,7 +122,10 @@ public class SessionHealthGuiTests : IDisposable
             (_, _) => Task.FromResult(new SessionHealthResult(SessionHealthStatus.ConnectedOffline)));
 
         var announcements = new List<string>();
-        using var vm = new RadarViewModel(cfg, sessionHealth: health, announce: msg => announcements.Add(msg));
+        using var vm = new RadarViewModel(cfg, sessionHealth: health, announce: msg => announcements.Add(msg))
+        {
+            CookiesPathProvider = () => cookiesPath
+        };
 
         await vm.OnTabActivatedAsync();
         await vm.OnTabActivatedAsync(); // second activation with identical status should not double-announce
@@ -117,11 +139,14 @@ public class SessionHealthGuiTests : IDisposable
     [Fact]
     public async Task RadarViewModel_OnTabActivated_NoFileWithBrowserFallback_PreservesHasSessionConnected()
     {
-        var (cfg, _, _) = CreateConfigWithCookies(null, browser: "Firefox");
+        var (cfg, _, missingCookiesPath) = CreateConfigWithCookies(null, browser: "Firefox");
         var health = new SessionHealthService();
         var announcements = new List<string>();
 
-        using var vm = new RadarViewModel(cfg, sessionHealth: health, announce: msg => announcements.Add(msg));
+        using var vm = new RadarViewModel(cfg, sessionHealth: health, announce: msg => announcements.Add(msg))
+        {
+            CookiesPathProvider = () => missingCookiesPath
+        };
         await vm.OnTabActivatedAsync();
 
         Assert.True(vm.HasSessionConnected);
@@ -133,7 +158,7 @@ public class SessionHealthGuiTests : IDisposable
     [Fact]
     public async Task MainViewModel_StartupSessionCheck_SilentWhenConnected_AnnouncesWhenExpired()
     {
-        var (_, cfgConnectedPath, _) = CreateConfigWithCookies(
+        var (_, cfgConnectedPath, cookiesConnectedPath) = CreateConfigWithCookies(
             "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tsec\n.youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tlog\n");
         var announcementsConnected = new List<string>();
         var healthConnected = new SessionHealthService(
@@ -143,7 +168,10 @@ public class SessionHealthGuiTests : IDisposable
         MainViewModel? mainConnected = null;
         WpfTestHost.Run(() =>
         {
-            mainConnected = new MainViewModel(cfgConnectedPath, enableAutoUpdateCheck: false, sessionHealth: healthConnected, announce: m => announcementsConnected.Add(m));
+            mainConnected = new MainViewModel(cfgConnectedPath, enableAutoUpdateCheck: false, sessionHealth: healthConnected, announce: m => announcementsConnected.Add(m))
+            {
+                CookiesPathProvider = () => cookiesConnectedPath
+            };
         });
         try
         {
@@ -155,7 +183,7 @@ public class SessionHealthGuiTests : IDisposable
         }
         Assert.Empty(announcementsConnected);
 
-        var (_, cfgExpiredPath, _) = CreateConfigWithCookies(
+        var (_, cfgExpiredPath, cookiesExpiredPath) = CreateConfigWithCookies(
             "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1700000000\tSAPISID\tsec\n.youtube.com\tTRUE\t/\tTRUE\t1700000000\tLOGIN_INFO\tlog\n");
         var announcementsExpired = new List<string>();
         var healthExpired = new SessionHealthService();
@@ -163,7 +191,10 @@ public class SessionHealthGuiTests : IDisposable
         MainViewModel? mainExpired = null;
         WpfTestHost.Run(() =>
         {
-            mainExpired = new MainViewModel(cfgExpiredPath, enableAutoUpdateCheck: false, sessionHealth: healthExpired, announce: m => announcementsExpired.Add(m));
+            mainExpired = new MainViewModel(cfgExpiredPath, enableAutoUpdateCheck: false, sessionHealth: healthExpired, announce: m => announcementsExpired.Add(m))
+            {
+                CookiesPathProvider = () => cookiesExpiredPath
+            };
         });
         try
         {

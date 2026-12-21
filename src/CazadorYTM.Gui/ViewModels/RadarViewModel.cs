@@ -80,6 +80,9 @@ public partial class RadarViewModel : ObservableObject, IDisposable
     private readonly CancellationTokenSource _lifecycleCts = new();
     private readonly Func<RadarSection, CancellationToken, Task<List<RadarItem>>>? _fetchSectionOverride;
     private readonly Func<bool>? _sessionCheckOverride;
+    internal Func<string>? CookiesPathProvider { get; set; }
+    private string ResolveCookiesPath() =>
+        CookiesPathProvider?.Invoke() ?? _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
     private readonly SessionHealthService _sessionHealth;
     private readonly Action<string> _announce;
     private string? _lastAnnouncedSessionMessage;
@@ -115,7 +118,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         try
         {
             _config.Load();
-            var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+            var cookiesPath = ResolveCookiesPath();
             var local = _sessionHealth.CheckLocal(cookiesPath);
             if (local.Status is SessionHealthStatus.Connected or SessionHealthStatus.ConnectedOffline)
             {
@@ -160,7 +163,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         if (_disposed) return;
 
         _config.Load();
-        var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+        var cookiesPath = ResolveCookiesPath();
         var browser = _config.Get("cookies_browser", "Ninguno");
         var hasBrowserFallback = SessionHealthTextFormatter.HasBrowserFallback(browser);
 

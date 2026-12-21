@@ -34,6 +34,7 @@
 
   <ItemGroup>
     <Content Include="..\..\lang\*.json" Link="lang\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="CazadorYTM.Gui.Tests" />
   </ItemGroup>
 
 </Project>

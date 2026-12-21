@@ -149,6 +149,52 @@ public class AppConfigTests : IDisposable
             try { if (File.Exists(bakPath)) File.Delete(bakPath); } catch { }
         }
     }
+
+    [Fact]
+    public void NormalizeCookiesPath_MigratesOnlyWhenSourceExistsAndDestinationMissing()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"cazador_norm_cookies_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var src = Path.Combine(tempDir, "old_cookies.txt");
+            var dst = Path.Combine(tempDir, "app_cookies.txt");
+            File.WriteAllText(src, "source-content");
+
+            // a) source exists, destination missing -> copies and returns destination
+            Assert.Equal(dst, AppConfig.NormalizeCookiesPath(src, dst));
+            Assert.True(File.Exists(dst));
+            Assert.Equal("source-content", File.ReadAllText(dst));
+
+            // b) source exists, destination already exists -> does NOT overwrite
+            File.WriteAllText(src, "new-source-content");
+            File.WriteAllText(dst, "keep-existing");
+            Assert.Equal(dst, AppConfig.NormalizeCookiesPath(src, dst));
+            Assert.Equal("keep-existing", File.ReadAllText(dst));
+
+            // c) invalid path -> returns destination without throwing
+            Assert.Equal(dst, AppConfig.NormalizeCookiesPath(@"C:\no<>existe\x.txt", dst));
+
+            // d) empty or null -> returns destination without throwing
+            Assert.Equal(dst, AppConfig.NormalizeCookiesPath("", dst));
+            Assert.Equal(dst, AppConfig.NormalizeCookiesPath(null, dst));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void AppConfig_CustomCookiesPathInJson_IsNormalizedToDefaultPath()
+    {
+        var customPath = Path.Combine(Path.GetTempPath(), $"nonexistent_custom_{Guid.NewGuid():N}.txt");
+        File.WriteAllText(_tempConfigPath, $"{{\"cookies_path\": \"{customPath.Replace("\\", "\\\\")}\"}}");
+
+        var config = new AppConfig(_tempConfigPath);
+
+        Assert.Equal(Helpers.GetDefaultCookiesPath(), config.Get("cookies_path", string.Empty));
+    }
 }
 
 public class RadarItemTests

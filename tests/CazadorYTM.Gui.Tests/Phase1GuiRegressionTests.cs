@@ -22,12 +22,15 @@ public class Phase1GuiRegressionTests
         {
             var cfg = new AppConfig(Path.Combine(tempDir, "config.json"));
             cfg.Set("cookies_browser", "Ninguno");
-            cfg.Set("cookies_path", Path.Combine(tempDir, "nonexistent_cookies.txt"));
+            var missingCookies = Path.Combine(tempDir, "nonexistent_cookies.txt");
 
             // 1. No-session early return must clear IsLoading
             using var vmNoSession = new RadarViewModel(
                 cfg,
-                (_, _) => Task.FromResult(new List<RadarItem>()));
+                (_, _) => Task.FromResult(new List<RadarItem>()))
+            {
+                CookiesPathProvider = () => missingCookies
+            };
 
             await vmNoSession.LoadSectionAsync(RadarSection.History, force: false);
             Assert.False(vmNoSession.IsLoading);
@@ -37,7 +40,6 @@ public class Phase1GuiRegressionTests
             var validCookies = Path.Combine(tempDir, "cookies.txt");
             await File.WriteAllTextAsync(validCookies,
                 "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t2147483647\tSAPISID\tabc\n.youtube.com\tTRUE\t/\tTRUE\t2147483647\tLOGIN_INFO\tlogin-token");
-            cfg.Set("cookies_path", validCookies);
 
             int fetchCount = 0;
             using var vmCached = new RadarViewModel(
@@ -49,7 +51,10 @@ public class Phase1GuiRegressionTests
                     {
                         new() { Id = "vid1", Title = "Track 1", Artist = "Artist 1" }
                     });
-                });
+                })
+            {
+                CookiesPathProvider = () => validCookies
+            };
 
             await vmCached.LoadSectionAsync(RadarSection.History, force: false);
             Assert.False(vmCached.IsLoading);

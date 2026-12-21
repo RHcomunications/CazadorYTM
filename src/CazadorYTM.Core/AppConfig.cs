@@ -308,6 +308,29 @@ public class AppConfig
             if (mcObj is int mc && (mc < 1 || mc > 5))
                 _state.Data["max_concurrent"] = 3;
         }
+
+        _state.Data["cookies_path"] = NormalizeCookiesPath(
+            _state.Data.TryGetValue("cookies_path", out var cpObj) ? cpObj as string : null,
+            Helpers.GetDefaultCookiesPath());
+    }
+
+    internal static string NormalizeCookiesPath(string? stored, string defaultPath)
+    {
+        if (!string.IsNullOrWhiteSpace(stored))
+        {
+            try
+            {
+                if (!string.Equals(Path.GetFullPath(stored), Path.GetFullPath(defaultPath), StringComparison.OrdinalIgnoreCase) &&
+                    File.Exists(stored) && !File.Exists(defaultPath))
+                {
+                    var dir = Path.GetDirectoryName(defaultPath);
+                    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                    File.Copy(stored, defaultPath, overwrite: false);
+                }
+            }
+            catch { }
+        }
+        return defaultPath;
     }
 
     public void Save()

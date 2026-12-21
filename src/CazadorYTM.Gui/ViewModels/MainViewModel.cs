@@ -21,6 +21,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly AppConfig _config;
     private readonly SessionHealthService _sessionHealth;
     private readonly Action<string> _announce;
+    internal Func<string>? CookiesPathProvider { get; set; }
     private readonly CancellationTokenSource _lifecycleCts = new();
     private bool _radarOrCookiesOpened;
     private bool _disposed;
@@ -147,7 +148,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             }
 
             _config.Load();
-            var cookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+            var cookiesPath = CookiesPathProvider?.Invoke() ?? _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
             var result = await _sessionHealth.CheckAsync(cookiesPath, forceRefresh: false, cancellationToken: _lifecycleCts.Token);
 
             if (_disposed || _radarOrCookiesOpened)

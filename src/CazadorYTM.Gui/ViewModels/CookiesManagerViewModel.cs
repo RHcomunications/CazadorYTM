@@ -82,9 +82,11 @@ public partial class CookiesManagerViewModel : ObservableObject
         RefreshStatus();
     }
 
+    internal Func<string>? CookiesPathProvider { get; set; }
+
     public void RefreshStatus()
     {
-        CurrentCookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+        CurrentCookiesPath = ResolveTargetCookiesPath();
         var status = CookieService.GetCookiesStatus(CurrentCookiesPath);
         HasActiveCookies = status.Exists;
 
@@ -107,7 +109,7 @@ public partial class CookiesManagerViewModel : ObservableObject
     {
         var seq = ++_checkSequence;
         var loc = LocalizationService.Instance;
-        CurrentCookiesPath = _config.Get("cookies_path", Helpers.GetDefaultCookiesPath());
+        CurrentCookiesPath = ResolveTargetCookiesPath();
         var status = CookieService.GetCookiesStatus(CurrentCookiesPath);
         HasActiveCookies = status.Exists;
 
@@ -163,11 +165,8 @@ public partial class CookiesManagerViewModel : ObservableObject
         }
     }
 
-    private string ResolveTargetCookiesPath()
-    {
-        var configured = _config.Get("cookies_path", string.Empty);
-        return string.IsNullOrWhiteSpace(configured) ? Helpers.GetDefaultCookiesPath() : configured;
-    }
+    private string ResolveTargetCookiesPath() =>
+        CookiesPathProvider?.Invoke() ?? Helpers.GetDefaultCookiesPath();
 
     [RelayCommand]
     public async Task ExtractFromBrowser()
