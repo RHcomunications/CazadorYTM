@@ -104,6 +104,51 @@ public class AppConfigTests : IDisposable
             try { if (File.Exists(bakPath)) File.Delete(bakPath); } catch { }
         }
     }
+
+    [Fact]
+    public void AppConfig_EmptyFile_PreservesInMemoryStateAndDoesNotCreateBak()
+    {
+        var bakPath = _tempConfigPath + ".bak";
+        try
+        {
+            var config = new AppConfig(_tempConfigPath);
+            config.Set("format", "flac");
+            File.WriteAllText(_tempConfigPath, "   ");
+
+            config.Load();
+
+            Assert.False(File.Exists(bakPath));
+            Assert.Equal("flac", config.Get("format", "mp3"));
+        }
+        finally
+        {
+            try { if (File.Exists(bakPath)) File.Delete(bakPath); } catch { }
+        }
+    }
+
+    [Fact]
+    public void AppConfig_LockedFile_PreservesInMemoryStateAndDoesNotCreateBak()
+    {
+        var bakPath = _tempConfigPath + ".bak";
+        try
+        {
+            var config = new AppConfig(_tempConfigPath);
+            config.Set("format", "flac");
+            config.Save();
+
+            using (var lockStream = new FileStream(_tempConfigPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                config.Load();
+            }
+
+            Assert.False(File.Exists(bakPath));
+            Assert.Equal("flac", config.Get("format", "mp3"));
+        }
+        finally
+        {
+            try { if (File.Exists(bakPath)) File.Delete(bakPath); } catch { }
+        }
+    }
 }
 
 public class RadarItemTests

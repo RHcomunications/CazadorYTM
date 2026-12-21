@@ -214,22 +214,36 @@ public class AppConfig
     {
         _state.IsLoaded = true;
         if (!File.Exists(_path)) return;
+
+        string json;
         try
         {
             if (new FileInfo(_path).Length > 10 * 1024 * 1024) return;
-            var json = File.ReadAllText(_path);
-            if (!JsonHelper.TryDeserialize<Dictionary<string, JsonElement>>(json, out var saved, out _) || saved == null)
-            {
-                if (!string.IsNullOrWhiteSpace(json))
-                {
-                    try { File.Copy(_path, _path + ".bak", true); }
-                    catch { }
-                }
-                _state.Data = CreateInitialData();
-                Validate();
-                return;
-            }
+            json = File.ReadAllText(_path);
+        }
+        catch
+        {
+            // No se pudo leer (bloqueo, permisos, red): conservar el estado actual.
+            return;
+        }
 
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            // Archivo vacío: comportamiento anterior, no destruir el estado en memoria.
+            return;
+        }
+
+        if (!JsonHelper.TryDeserialize<Dictionary<string, JsonElement>>(json, out var saved, out _) || saved == null)
+        {
+            try { File.Copy(_path, _path + ".bak", true); }
+            catch { }
+            _state.Data = CreateInitialData();
+            Validate();
+            return;
+        }
+
+        try
+        {
             foreach (var (key, val) in saved)
             {
                 if (val.ValueKind == JsonValueKind.String)
@@ -253,13 +267,10 @@ public class AppConfig
             }
             Validate();
         }
-        catch (Exception)
+        catch (JsonException)
         {
-            if (File.Exists(_path))
-            {
-                try { File.Copy(_path, _path + ".bak", true); }
-                catch { }
-            }
+            try { File.Copy(_path, _path + ".bak", true); }
+            catch { }
             _state.Data = CreateInitialData();
             Validate();
         }
