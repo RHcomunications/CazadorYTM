@@ -540,4 +540,61 @@ public class YouTubeMusicClientTests : IDisposable
         using var document = JsonDocument.Parse(json);
         return YouTubeMusicResponseParser.Parse(document.RootElement, section);
     }
+
+    [Fact]
+    public async Task Client_BrowseRetriesOnceOn500_WhilePlaylistCreateDoesNotRetry()
+    {
+        var cookiesPath = Path.Combine(_tempDir, "cookies_retry.txt");
+        File.WriteAllText(cookiesPath,
+            "# Netscape HTTP Cookie File\n" +
+            ".youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tabc123\n" +
+            ".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tlogin-token\n");
+        var session = YouTubeMusicSession.TryCreate(cookiesPath)!;
+
+        // 1. Read (browse) retries once on 500 and succeeds on the 2nd attempt
+        var browseHandler = new TransientErrorHandler();
+        using var browseHttp = new HttpClient(browseHandler);
+        var browseClient = new YouTubeMusicClient(session, "es", browseHttp);
+        var items = await browseClient.FetchSectionAsync(RadarSection.History);
+        Assert.Equal(2, browseHandler.PostCount);
+        Assert.Empty(items);
+
+        // 2. Write (playlist/create) must NOT retry on 500
+        var writeHandler = new TransientErrorHandler();
+        using var writeHttp = new HttpClient(writeHandler);
+        var writeClient = new YouTubeMusicClient(session, "es", writeHttp);
+        await Assert.ThrowsAsync<YouTubeMusicException>(() =>
+            writeClient.CreatePlaylistWithTrackAsync("Mi lista", "vid123"));
+        Assert.Equal(1, writeHandler.PostCount);
+    }
+
+    private sealed class TransientErrorHandler : HttpMessageHandler
+    {
+        public int PostCount { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.Method == HttpMethod.Get)
+            {
+                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new StringContent("{\"INNERTUBE_CLIENT_VERSION\":\"1.20260101.00.00\"}")
+                });
+            }
+
+            PostCount++;
+            if (PostCount == 1)
+            {
+                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError)
+                {
+                    Content = new StringContent("{\"error\":\"temporary\"}")
+                });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"contents\":{}}")
+            });
+        }
+    }
 }

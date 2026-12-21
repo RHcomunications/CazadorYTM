@@ -277,7 +277,7 @@ public sealed class YouTubeMusicClient
                 payload["continuation"] = continuation;
             }
 
-            var root = await PostAsync("browse", payload, cancellationToken).ConfigureAwait(false);
+            var root = await PostAsync("browse", payload, cancellationToken, retryOnTransient: true).ConfigureAwait(false);
             var (pageItems, nextContinuation) = YouTubeMusicResponseParser.Parse(root, section);
 
             foreach (var item in pageItems)
@@ -515,7 +515,11 @@ public sealed class YouTubeMusicClient
         return cleaned.Length > 0 ? cleaned : null;
     }
 
-    private async Task<JsonElement> PostAsync(string endpoint, Dictionary<string, object?> payload, CancellationToken cancellationToken)
+    private async Task<JsonElement> PostAsync(
+        string endpoint,
+        Dictionary<string, object?> payload,
+        CancellationToken cancellationToken,
+        bool retryOnTransient = false)
     {
         for (var attempt = 0; attempt < 2; attempt++)
         {
@@ -527,7 +531,7 @@ public sealed class YouTubeMusicClient
 
             if (!response.IsSuccessStatusCode)
             {
-                if (attempt == 0 && ((int)response.StatusCode == 400 || (int)response.StatusCode >= 500))
+                if (retryOnTransient && attempt == 0 && ((int)response.StatusCode == 400 || (int)response.StatusCode >= 500))
                 {
                     _cachedClientVersion = null;
                     _versionRetryAfterUtc = DateTime.MinValue;
