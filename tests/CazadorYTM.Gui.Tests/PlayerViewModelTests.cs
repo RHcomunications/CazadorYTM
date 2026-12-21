@@ -499,4 +499,71 @@ public class PlayerViewModelTests
                 System.Windows.Automation.AutomationProperties.GetLiveSetting(sleepAnnouncer));
         });
     }
+
+    [Fact]
+    public async System.Threading.Tasks.Task LoadLyricsForCurrentTrackAsync_WhenFirstLoadCanceledAndFinishesLate_DoesNotFreezeIsLyricsLoading()
+    {
+        var firstEntered = new System.Threading.Tasks.TaskCompletionSource<bool>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowFirstToFinish = new System.Threading.Tasks.TaskCompletionSource<bool>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+        var call = 0;
+
+        PlayerViewModel? vm = null;
+        WpfTestHost.Run(() =>
+        {
+            vm = new PlayerViewModel
+            {
+                LyricsLoaderOverride = async (_, _, _, ct) =>
+                {
+                    var n = System.Threading.Interlocked.Increment(ref call);
+                    if (n == 1)
+                    {
+                        firstEntered.SetResult(true);
+                        // Simulate a late-finishing canceled load (load 2 finishes before load 1's finally runs)
+                        await allowFirstToFinish.Task;
+                        ct.ThrowIfCancellationRequested();
+                        return new System.Collections.Generic.List<CazadorYTM.Core.Models.LyricLine>();
+                    }
+
+                    return new System.Collections.Generic.List<CazadorYTM.Core.Models.LyricLine>
+                    {
+                        new(System.TimeSpan.FromSeconds(1), "Line 1"),
+                        new(System.TimeSpan.FromSeconds(2), "Line 2")
+                    };
+                }
+            };
+        });
+
+        try
+        {
+            System.Threading.Tasks.Task firstTask = null!;
+            WpfTestHost.Run(() => firstTask = vm!.LoadLyricsForCurrentTrackAsync());
+            await firstEntered.Task;
+
+            System.Threading.Tasks.Task secondTask = null!;
+            WpfTestHost.Run(() => secondTask = vm!.LoadLyricsForCurrentTrackAsync());
+            await secondTask;
+
+            // Load 2 already finished while load 1 is still pending
+            Assert.False(vm!.IsLyricsLoading);
+            Assert.Equal(2, vm.Lyrics.Count);
+            Assert.NotEqual(
+                CazadorYTM.Core.Services.LocalizationService.Instance.Get("PlayerLyricsLoading", "Buscando letras..."),
+                vm.LyricsStatusText);
+
+            // Now let load 1's canceled continuation & finally run AFTER load 2 finished
+            allowFirstToFinish.SetResult(true);
+            await firstTask;
+
+            Assert.False(vm.IsLyricsLoading);
+            Assert.Equal(2, vm.Lyrics.Count);
+            Assert.NotEqual(
+                CazadorYTM.Core.Services.LocalizationService.Instance.Get("PlayerLyricsLoading", "Buscando letras..."),
+                vm.LyricsStatusText);
+        }
+        finally
+        {
+            allowFirstToFinish.TrySetResult(true);
+            WpfTestHost.Run(() => vm?.Dispose());
+        }
+    }
 }

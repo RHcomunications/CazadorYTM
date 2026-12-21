@@ -616,9 +616,11 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         await LoadLyricsForCurrentTrackAsync();
     }
 
+    internal Func<string, string?, int?, CancellationToken, Task<List<LyricLine>>>? LyricsLoaderOverride { get; set; }
+
     public async Task LoadLyricsForCurrentTrackAsync()
     {
-        if (string.IsNullOrEmpty(_player.CurrentFilePath))
+        if (LyricsLoaderOverride == null && string.IsNullOrEmpty(_player.CurrentFilePath))
         {
             LyricsStatusText = LocalizationService.Instance.Get("PlayerLyricsEmpty", "Letras no cargadas");
             return;
@@ -635,17 +637,23 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
 
         try
         {
-            var filePath = _player.CurrentFilePath;
+            var filePath = _player.CurrentFilePath ?? string.Empty;
             var title = TrackTitle;
             var artist = TrackArtist;
             var duration = (int)DurationSeconds;
 
-            var result = await MetadataService.LoadLyricsAsync(
-                filePath,
-                title,
-                string.IsNullOrWhiteSpace(artist) ? null : artist,
-                duration > 0 ? duration : null,
-                ct);
+            var result = LyricsLoaderOverride != null
+                ? await LyricsLoaderOverride(
+                    filePath,
+                    string.IsNullOrWhiteSpace(artist) ? null : artist,
+                    duration > 0 ? duration : null,
+                    ct)
+                : await MetadataService.LoadLyricsAsync(
+                    filePath,
+                    title,
+                    string.IsNullOrWhiteSpace(artist) ? null : artist,
+                    duration > 0 ? duration : null,
+                    ct);
 
             if (ct.IsCancellationRequested) return;
 
