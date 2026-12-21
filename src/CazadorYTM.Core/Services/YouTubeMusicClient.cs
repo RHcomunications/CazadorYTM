@@ -517,31 +517,43 @@ public sealed class YouTubeMusicClient
 
     private async Task<JsonElement> PostAsync(string endpoint, Dictionary<string, object?> payload, CancellationToken cancellationToken)
     {
-        var clientVersion = await GetClientVersionAsync(cancellationToken).ConfigureAwait(false);
-        using var request = CreatePostRequest(endpoint, payload, clientVersion);
-
-        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-
-        if (!response.IsSuccessStatusCode)
+        for (var attempt = 0; attempt < 2; attempt++)
         {
-            throw new YouTubeMusicException($"YouTube Music respondió {(int)response.StatusCode}.");
+            var clientVersion = await GetClientVersionAsync(cancellationToken).ConfigureAwait(false);
+            using var request = CreatePostRequest(endpoint, payload, clientVersion);
+
+            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                if (attempt == 0 && ((int)response.StatusCode == 400 || (int)response.StatusCode >= 500))
+                {
+                    _cachedClientVersion = null;
+                    _versionRetryAfterUtc = DateTime.MinValue;
+                    continue;
+                }
+
+                throw new YouTubeMusicException($"YouTube Music respondió {(int)response.StatusCode}.");
+            }
+
+            if (LoggedOutRegex.IsMatch(body))
+            {
+                throw new YouTubeMusicSessionExpiredException("La sesión de YouTube Music no está autenticada (cookies vencidas o incompletas).");
+            }
+
+            try
+            {
+                using var document = JsonDocument.Parse(body);
+                return document.RootElement.Clone();
+            }
+            catch (JsonException ex)
+            {
+                throw new YouTubeMusicException("Respuesta inválida de YouTube Music.", ex);
+            }
         }
 
-        if (LoggedOutRegex.IsMatch(body))
-        {
-            throw new YouTubeMusicSessionExpiredException("La sesión de YouTube Music no está autenticada (cookies vencidas o incompletas).");
-        }
-
-        try
-        {
-            using var document = JsonDocument.Parse(body);
-            return document.RootElement.Clone();
-        }
-        catch (JsonException ex)
-        {
-            throw new YouTubeMusicException("Respuesta inválida de YouTube Music.", ex);
-        }
+        throw new YouTubeMusicException("No se pudo completar la consulta a YouTube Music.");
     }
 
     private static void EnsureWriteSucceeded(JsonElement root)
