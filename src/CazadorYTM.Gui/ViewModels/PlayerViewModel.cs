@@ -624,10 +624,11 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
             return;
         }
 
-        _lyricsCts?.Cancel();
-        _lyricsCts?.Dispose();
-        _lyricsCts = new CancellationTokenSource();
-        var ct = _lyricsCts.Token;
+        var myCts = new CancellationTokenSource();
+        var previousCts = _lyricsCts;
+        _lyricsCts = myCts;
+        try { previousCts?.Cancel(); } catch (ObjectDisposedException) { }
+        var ct = myCts.Token;
 
         IsLyricsLoading = true;
         LyricsStatusText = LocalizationService.Instance.Get("PlayerLyricsLoading", "Buscando letras...");
@@ -677,10 +678,12 @@ public partial class PlayerViewModel : ObservableObject, IDisposable
         }
         finally
         {
-            if (!ct.IsCancellationRequested)
+            if (ReferenceEquals(_lyricsCts, myCts))
             {
+                _lyricsCts = null;
                 IsLyricsLoading = false;
             }
+            myCts.Dispose();
         }
     }
 
