@@ -457,12 +457,12 @@ public static class CookieService
                 var exe = BinaryManager.GetYtDlpPath();
                 if (!File.Exists(exe))
                 {
-                    return (false, "No se encontró el ejecutable yt-dlp en el sistema.");
+                    return (false, LocalizationService.Instance["CookiesMsgYtDlpNotFound"]);
                 }
 
                 if (!IsAllowedBrowser(browser))
                 {
-                    return (false, "Debes seleccionar un navegador válido.");
+                    return (false, LocalizationService.Instance["CookiesMsgInvalidBrowser"]);
                 }
 
                 var dir = Path.GetDirectoryName(targetPath);
@@ -501,14 +501,12 @@ public static class CookieService
                         combinedErr.Contains("Failed to decrypt", StringComparison.OrdinalIgnoreCase))
                     {
                         logger?.Invoke("[COOKIES] El navegador tiene protección de cifrado DPAPI activa.");
-                        return (false, $"El navegador '{browser}' bloquea el acceso directo por protección de cifrado DPAPI de Windows.\n\n" +
-                                       "Te recomendamos usar la Vía 2 (Asistente con la extensión 'Get cookies.txt LOCALLY' en youtube.com/robots.txt) " +
-                                       "para obtener tus cookies en un clic sin este bloqueo.");
+                        return (false, string.Format(LocalizationService.Instance["CookiesMsgExtractDpapi"], browser));
                     }
 
                     if (!File.Exists(tempCookiesTxt) || new FileInfo(tempCookiesTxt).Length == 0)
                     {
-                        return (false, $"No se pudieron extraer cookies desde {browser}. Asegúrate de cerrar el navegador o de que hayas iniciado sesión en YouTube.");
+                        return (false, string.Format(LocalizationService.Instance["CookiesMsgExtractNoCookies"], browser));
                     }
 
                     var rawNetscape = File.ReadAllText(tempCookiesTxt, Encoding.UTF8);
@@ -516,7 +514,7 @@ public static class CookieService
 
                     if (CountNetscapeEntries(filteredNetscape) == 0)
                     {
-                        return (false, $"No se encontraron cookies válidas de YouTube/Google en {browser}. Asegúrate de haber iniciado sesión en YouTube.");
+                        return (false, string.Format(LocalizationService.Instance["CookiesMsgExtractNoYouTube"], browser));
                     }
 
                     if (asJson)
@@ -534,11 +532,11 @@ public static class CookieService
 
                     var status = GetCookiesStatus(targetPath);
                     var authNote = status.HasYouTubeAuthCookies
-                        ? " (Sesión de YouTube verificada correctamente)"
-                        : " (Advertencia: No se detectaron tokens de sesión; asegúrate de haber iniciado sesión en YouTube en dicho navegador)";
+                        ? LocalizationService.Instance["CookiesMsgExtractAuthVerified"]
+                        : LocalizationService.Instance["CookiesMsgExtractAuthMissing"];
 
                     logger?.Invoke($"[COOKIES] Cookies extraídas con éxito: {status.EstimatedCookieCount} cookies guardadas.");
-                    return (true, $"¡Cookies extraídas y guardadas exitosamente desde {browser}! {status.EstimatedCookieCount} cookies registradas{authNote}.");
+                    return (true, string.Format(LocalizationService.Instance["CookiesMsgExtractOk"], browser, status.EstimatedCookieCount, authNote));
                 }
                 finally
                 {
@@ -548,7 +546,7 @@ public static class CookieService
             catch (Exception ex)
             {
                 logger?.Invoke($"[COOKIES] Error al extraer: {ex.Message}");
-                return (false, $"Error al extraer cookies: {ex.Message}");
+                return (false, string.Format(LocalizationService.Instance["CookiesMsgExtractError"], Helpers.SanitizeLogMessage(ex.Message)));
             }
         });
     }
@@ -564,7 +562,7 @@ public static class CookieService
             {
                 if (string.IsNullOrWhiteSpace(rawText))
                 {
-                    return (false, "El texto de cookies está vacío.", 0);
+                    return (false, LocalizationService.Instance["CookiesMsgEmptyText"], 0);
                 }
 
                 var trimmed = rawText.TrimStart('\uFEFF').Trim();
@@ -585,7 +583,7 @@ public static class CookieService
                 var entryCount = CountNetscapeEntries(netscapeContent);
                 if (entryCount == 0)
                 {
-                    return (false, "El contenido proporcionado no contiene entradas de cookies válidas en formato Netscape o JSON. No se modificó el archivo existente.", 0);
+                    return (false, LocalizationService.Instance["CookiesMsgNoValidEntries"], 0);
                 }
 
                 WriteAllTextAtomic(targetPath, netscapeContent);
@@ -604,14 +602,14 @@ public static class CookieService
                 var status = GetCookiesStatus(targetPath);
 
                 var authNote = status.HasYouTubeAuthCookies
-                    ? " (Tokens de sesión de YouTube detectados: " + string.Join(", ", status.DetectedAuthKeys) + ")"
-                    : " (Aviso: No se encontraron tokens de autenticación explícitos como SID o LOGIN_INFO)";
+                    ? string.Format(LocalizationService.Instance["CookiesMsgSavedAuthTokens"], string.Join(", ", status.DetectedAuthKeys))
+                    : LocalizationService.Instance["CookiesMsgSavedAuthMissing"];
 
-                return (true, $"Cookies guardadas correctamente. Se identificaron {status.EstimatedCookieCount} cookies{authNote}.", status.EstimatedCookieCount);
+                return (true, string.Format(LocalizationService.Instance["CookiesMsgSavedOk"], status.EstimatedCookieCount, authNote), status.EstimatedCookieCount);
             }
             catch (Exception ex)
             {
-                return (false, $"Error al procesar y guardar cookies: {ex.Message}", 0);
+                return (false, string.Format(LocalizationService.Instance["CookiesMsgSaveError"], Helpers.SanitizeLogMessage(ex.Message)), 0);
             }
         });
     }
@@ -627,12 +625,12 @@ public static class CookieService
             {
                 if (!File.Exists(sourcePath))
                 {
-                    return (false, "No existe el archivo de cookies de origen para exportar.");
+                    return (false, LocalizationService.Instance["CookiesMsgExportMissing"]);
                 }
 
                 if (new FileInfo(sourcePath).Length > MaxCookieFileBytes)
                 {
-                    return (false, "El archivo de cookies supera el tamaño máximo permitido (20 MB).");
+                    return (false, LocalizationService.Instance["CookiesMsgFileTooLarge"]);
                 }
 
                 var content = File.ReadAllText(sourcePath, Encoding.UTF8);
@@ -652,11 +650,11 @@ public static class CookieService
                     WriteAllTextAtomic(destinationPath, content);
                 }
 
-                return (true, $"Archivo de cookies exportado con éxito a:\n{destinationPath}");
+                return (true, string.Format(LocalizationService.Instance["CookiesMsgExportOk"], destinationPath));
             }
             catch (Exception ex)
             {
-                return (false, $"Error al exportar cookies: {ex.Message}");
+                return (false, string.Format(LocalizationService.Instance["CookiesMsgExportError"], Helpers.SanitizeLogMessage(ex.Message)));
             }
         });
     }
@@ -671,12 +669,12 @@ public static class CookieService
             {
                 if (!File.Exists(sourcePath))
                 {
-                    return (false, "El archivo seleccionado no existe.");
+                    return (false, LocalizationService.Instance["CookiesMsgImportMissing"]);
                 }
 
                 if (new FileInfo(sourcePath).Length > MaxCookieFileBytes)
                 {
-                    return (false, "El archivo de cookies supera el tamaño máximo permitido (20 MB).");
+                    return (false, LocalizationService.Instance["CookiesMsgFileTooLarge"]);
                 }
 
                 var content = File.ReadAllText(sourcePath, Encoding.UTF8);
@@ -696,7 +694,7 @@ public static class CookieService
                 var entryCount = CountNetscapeEntries(netscapeContent);
                 if (entryCount == 0)
                 {
-                    return (false, "El archivo importado no contiene cookies válidas en formato Netscape o JSON. No se modificó el archivo existente.");
+                    return (false, LocalizationService.Instance["CookiesMsgImportInvalid"]);
                 }
 
                 WriteAllTextAtomic(destinationPath, netscapeContent);
@@ -707,11 +705,11 @@ public static class CookieService
                 }
 
                 var status = GetCookiesStatus(destinationPath);
-                return (true, $"Cookies importadas correctamente: {status.EstimatedCookieCount} entradas registradas.");
+                return (true, string.Format(LocalizationService.Instance["CookiesMsgImportOk"], status.EstimatedCookieCount));
             }
             catch (Exception ex)
             {
-                return (false, $"Error al importar cookies: {Helpers.SanitizeLogMessage(ex.Message)}");
+                return (false, string.Format(LocalizationService.Instance["CookiesMsgImportError"], Helpers.SanitizeLogMessage(ex.Message)));
             }
         });
     }
