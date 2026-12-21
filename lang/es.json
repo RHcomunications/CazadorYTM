@@ -657,5 +657,6 @@
   "RadarStatusStreamError": "Error al obtener stream: {0}",
   "A11ySpace": "espacio",
   "BitrateNotApplicableReason": "No disponible para este formato (sin pérdida o video).",
-  "DownloadFormatUseDefaultNoBitrate": "Usar formato predeterminado ({0})"
+  "DownloadFormatUseDefaultNoBitrate": "Usar formato predeterminado ({0})",
+  "DownloadProgressDetail": "{0}% | Velocidad: {1} | ETA: {2}"
 }

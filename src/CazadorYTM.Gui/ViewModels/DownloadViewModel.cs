@@ -554,7 +554,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                                 ? DownloadTaskPhase.PostProcessing
                                 : DownloadTaskPhase.Downloading;
                         }
-                        if (hasEtaSpd) ProgressDetail = $"{pctText}% | Velocidad: {spd} | ETA: {eta}";
+                        if (hasEtaSpd) ProgressDetail = string.Format(LocalizationService.Instance["DownloadProgressDetail"], pctText, spd, eta);
                     }
 
                     var dispatcher = Application.Current?.Dispatcher;
