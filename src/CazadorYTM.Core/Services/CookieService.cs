@@ -485,7 +485,7 @@ public static class CookieService
                     {
                         "--ignore-config",
                         "--cookies-from-browser",
-                        browser.ToLower(),
+                        browser.ToLowerInvariant(),
                         "--cookies",
                         tempCookiesTxt,
                         "--skip-download",

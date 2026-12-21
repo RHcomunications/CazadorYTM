@@ -199,7 +199,7 @@ public static class DownloadEngine
 
         var tempFilepath = filepath + ".tmp_silence" + Path.GetExtension(filepath);
 
-        var ext = Path.GetExtension(filepath).ToLower();
+        var ext = Path.GetExtension(filepath).ToLowerInvariant();
         var qualityArgs = new List<string>();
         if (ext == ".mp3")
             qualityArgs.AddRange(new[] { "-codec:a", "libmp3lame", "-b:a", bitrate ?? "320k" });
@@ -580,7 +580,7 @@ public static class DownloadEngine
             }
             catch (Exception e)
             {
-                var errLower = e.Message.ToLower();
+                var errLower = e.Message.ToLowerInvariant();
                 if (NonRetryablePatterns.Any(p => errLower.Contains(p)))
                 {
                     loggerCallback?.Invoke($"[ERROR] Error crítico no reintentable: {e.Message}");

@@ -278,7 +278,7 @@ public class AppConfig
 
         var fmt = (_state.Data.TryGetValue("format", out var fObj1) ? fObj1 as string : null) ??
                   (_state.Data.TryGetValue("formato", out var fObj2) ? fObj2 as string : null) ?? "mp3";
-        if (!Constants.FormatsRaw.Contains(fmt.ToLower()))
+        if (!Constants.FormatsRaw.Contains(fmt.ToLowerInvariant()))
             fmt = "mp3";
 
         _state.Data["format"] = fmt;
