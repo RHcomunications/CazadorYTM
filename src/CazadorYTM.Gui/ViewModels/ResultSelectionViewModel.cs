@@ -114,11 +114,22 @@ public partial class ResultSelectionViewModel : ObservableObject, IDisposable
 
         if (!string.IsNullOrWhiteSpace(url))
         {
-            Clipboard.SetText(url);
-            DialogService.Instance.ShowMessage(
-                LocalizationService.Instance["HistoryMsgLinkCopied"],
-                LocalizationService.Instance["TitleInfo"],
-                MessageBoxImage.Information);
+            try
+            {
+                Clipboard.SetText(url);
+                DialogService.Instance.ShowMessage(
+                    LocalizationService.Instance["HistoryMsgLinkCopied"],
+                    LocalizationService.Instance["TitleInfo"],
+                    MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                LogService.Instance.Warn($"No se pudo copiar al portapapeles: {ex.Message}");
+                DialogService.Instance.ShowMessage(
+                    string.Format(LocalizationService.Instance["CookiesClipboardError"], ex.Message),
+                    LocalizationService.Instance["TitleError"],
+                    MessageBoxImage.Error);
+            }
         }
     }
 

@@ -493,8 +493,16 @@ public partial class HistoryViewModel : ObservableObject, IDisposable
         var target = entry ?? SelectedEntry ?? FilteredEntries.FirstOrDefault();
         if (target != null && !string.IsNullOrEmpty(target.Url))
         {
-            Clipboard.SetText(target.Url);
-            DialogService.Instance.ShowMessage(LocalizationService.Instance["HistoryMsgLinkCopied"], LocalizationService.Instance["TitleInfo"], MessageBoxImage.Information);
+            try
+            {
+                Clipboard.SetText(target.Url);
+                DialogService.Instance.ShowMessage(LocalizationService.Instance["HistoryMsgLinkCopied"], LocalizationService.Instance["TitleInfo"], MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                LogService.Instance.Warn($"No se pudo copiar al portapapeles: {ex.Message}");
+                DialogService.Instance.ShowMessage(string.Format(LocalizationService.Instance["CookiesClipboardError"], ex.Message), LocalizationService.Instance["TitleError"], MessageBoxImage.Error);
+            }
         }
     }
 
