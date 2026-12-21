@@ -51,4 +51,34 @@ public class Audit2PhaseARegressionTests
             try { Directory.Delete(tempDir, true); } catch { }
         }
     }
+
+    [Fact]
+    public void DownloadEngine_CleanupTempFiles_ConcurrentDownloads_PreservesActiveSiblingPart()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"cazador_clean_conc_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var failedPart = Path.Combine(tempDir, "FailedTrack.webm.part");
+            var failedVtt = Path.Combine(tempDir, "FailedTrack.es.vtt");
+            var failedMeta = Path.Combine(tempDir, "FailedTrack.meta");
+            var activeSiblingPart = Path.Combine(tempDir, "ActiveTrack.m4a.part");
+
+            File.WriteAllText(failedPart, "failed");
+            File.WriteAllText(failedVtt, "WEBVTT");
+            File.WriteAllText(failedMeta, "meta");
+            File.WriteAllText(activeSiblingPart, "still-downloading");
+
+            DownloadEngine.CleanupTempFiles(tempDir, prefix: "FailedTrack");
+
+            Assert.False(File.Exists(failedPart));
+            Assert.False(File.Exists(failedVtt));
+            Assert.False(File.Exists(failedMeta));
+            Assert.True(File.Exists(activeSiblingPart));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
 }

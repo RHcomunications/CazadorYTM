@@ -605,6 +605,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                 LogService.Instance.Error(HasErrorDetails
                     ? $"Fallo de descarga: {friendlyMsg} | {LastErrorTechnicalDetail}"
                     : $"Fallo de descarga: {friendlyMsg}");
+                CleanupFailedDownloadArtifacts(DestinationFolder, entry.Title);
                 NotificationService.Instance.NotifyError(loc["TitleDownloadError"], friendlyMsg);
             }
         }
@@ -613,6 +614,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
             CurrentPhase = DownloadTaskPhase.Idle;
             StatusText = loc["DownloadStatusCanceled"];
             LogService.Instance.Warn("Descarga cancelada por el usuario.");
+            CleanupFailedDownloadArtifacts(DestinationFolder, entry.Title);
         }
         catch (Exception ex)
         {
@@ -622,6 +624,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
             LastErrorTechnicalDetail = classified.TechnicalDetail;
             HasErrorDetails = !string.IsNullOrWhiteSpace(LastErrorTechnicalDetail);
             LogService.Instance.Error($"Error en proceso de descarga: {classified.FriendlyMessage} | {classified.TechnicalDetail}");
+            CleanupFailedDownloadArtifacts(DestinationFolder, entry.Title);
             NotificationService.Instance.NotifyError(LocalizationService.Instance["TitleDownloadError"], classified.FriendlyMessage);
         }
         finally
@@ -793,14 +796,18 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                             Timestamp = DateTime.Now
                         });
                     }
-                    else if (!string.IsNullOrWhiteSpace(res.TechnicalDetail))
+                    else
                     {
-                        var detail = res.TechnicalDetail;
-                        _ = Application.Current?.Dispatcher.InvokeAsync(() =>
+                        CleanupFailedDownloadArtifacts(batchTargetFolder, entry.Title, requirePrefix: true);
+                        if (!string.IsNullOrWhiteSpace(res.TechnicalDetail))
                         {
-                            LastErrorTechnicalDetail = detail;
-                            HasErrorDetails = true;
-                        });
+                            var detail = res.TechnicalDetail;
+                            _ = Application.Current?.Dispatcher.InvokeAsync(() =>
+                            {
+                                LastErrorTechnicalDetail = detail;
+                                HasErrorDetails = true;
+                            });
+                        }
                     }
 
                     var overallPct = Math.Round((double)done / total * 100, 1);
@@ -847,6 +854,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
 
             if (cts.IsCancellationRequested)
             {
+                CleanupFailedDownloadArtifacts(batchTargetFolder, title: null);
                 CurrentPhase = DownloadTaskPhase.Idle;
                 StatusText = string.Format(loc["DownloadBatchCanceledSummary"], successCount, total);
                 ProgressDetail = string.Format(loc["DownloadBatchCanceledDetail"], successCount, total - successCount);
@@ -882,6 +890,32 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                 HasActiveBatchSlots = false;
                 ActiveSlots.Clear();
             });
+        }
+    }
+
+    private static void CleanupFailedDownloadArtifacts(string folder, string? title, bool requirePrefix = false)
+    {
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+        {
+            return;
+        }
+
+        string? prefix = !string.IsNullOrWhiteSpace(title)
+            ? Helpers.SanitizeFilename(title)
+            : null;
+
+        if (requirePrefix && string.IsNullOrWhiteSpace(prefix))
+        {
+            return;
+        }
+
+        try
+        {
+            DownloadEngine.CleanupTempFiles(folder, prefix);
+        }
+        catch (Exception ex)
+        {
+            LogService.Instance.Warn($"No se pudieron limpiar archivos temporales: {ex.Message}");
         }
     }
 
