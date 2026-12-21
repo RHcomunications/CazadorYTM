@@ -83,6 +83,27 @@ public class AppConfigTests : IDisposable
         Assert.Equal("beta", first.Get("custom_b", ""));
         Assert.Equal("alpha", first.Get("custom_a", ""));
     }
+
+    [Fact]
+    public void AppConfig_CorruptJson_CreatesBakFileAndLoadsDefaults()
+    {
+        const string corruptJson = "{ not valid json !!!";
+        var bakPath = _tempConfigPath + ".bak";
+        try
+        {
+            File.WriteAllText(_tempConfigPath, corruptJson);
+
+            var config = new AppConfig(_tempConfigPath);
+
+            Assert.True(File.Exists(bakPath));
+            Assert.Equal(corruptJson, File.ReadAllText(bakPath));
+            Assert.Equal("mp3", config.Get("format", "wav"));
+        }
+        finally
+        {
+            try { if (File.Exists(bakPath)) File.Delete(bakPath); } catch { }
+        }
+    }
 }
 
 public class RadarItemTests

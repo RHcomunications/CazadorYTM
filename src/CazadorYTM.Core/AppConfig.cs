@@ -218,34 +218,42 @@ public class AppConfig
         {
             if (new FileInfo(_path).Length > 10 * 1024 * 1024) return;
             var json = File.ReadAllText(_path);
-            var saved = JsonHelper.Deserialize<Dictionary<string, JsonElement>>(json);
-            if (saved != null)
+            if (!JsonHelper.TryDeserialize<Dictionary<string, JsonElement>>(json, out var saved, out _) || saved == null)
             {
-                foreach (var (key, val) in saved)
+                if (!string.IsNullOrWhiteSpace(json))
                 {
-                    if (val.ValueKind == JsonValueKind.String)
-                        _state.Data[key] = val.GetString() ?? "";
-                    else if (val.ValueKind == JsonValueKind.Number && val.TryGetInt32(out var intVal))
-                        _state.Data[key] = intVal;
-                    else if (val.ValueKind == JsonValueKind.Number && val.TryGetInt64(out var longVal))
-                        _state.Data[key] = (int)longVal;
-                    else if (val.ValueKind == JsonValueKind.True || val.ValueKind == JsonValueKind.False)
-                        _state.Data[key] = val.GetBoolean();
-                    else
-                    {
-                        var obj = val.Deserialize<object>();
-                        if (obj != null) _state.Data[key] = obj;
-                    }
-
-                    if (Synonyms.TryGetValue(key, out var syn) && !_state.Data.ContainsKey(syn))
-                    {
-                        _state.Data[syn] = _state.Data[key];
-                    }
+                    try { File.Copy(_path, _path + ".bak", true); }
+                    catch { }
                 }
+                _state.Data = CreateInitialData();
                 Validate();
+                return;
             }
+
+            foreach (var (key, val) in saved)
+            {
+                if (val.ValueKind == JsonValueKind.String)
+                    _state.Data[key] = val.GetString() ?? "";
+                else if (val.ValueKind == JsonValueKind.Number && val.TryGetInt32(out var intVal))
+                    _state.Data[key] = intVal;
+                else if (val.ValueKind == JsonValueKind.Number && val.TryGetInt64(out var longVal))
+                    _state.Data[key] = (int)longVal;
+                else if (val.ValueKind == JsonValueKind.True || val.ValueKind == JsonValueKind.False)
+                    _state.Data[key] = val.GetBoolean();
+                else
+                {
+                    var obj = val.Deserialize<object>();
+                    if (obj != null) _state.Data[key] = obj;
+                }
+
+                if (Synonyms.TryGetValue(key, out var syn) && !_state.Data.ContainsKey(syn))
+                {
+                    _state.Data[syn] = _state.Data[key];
+                }
+            }
+            Validate();
         }
-        catch (JsonException)
+        catch (Exception)
         {
             if (File.Exists(_path))
             {
@@ -253,6 +261,7 @@ public class AppConfig
                 catch { }
             }
             _state.Data = CreateInitialData();
+            Validate();
         }
     }
 

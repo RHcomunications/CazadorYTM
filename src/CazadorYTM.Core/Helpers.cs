@@ -211,4 +211,20 @@ public static class JsonHelper
         try { return JsonSerializer.Deserialize<T>(json, _options); }
         catch { return null; }
     }
+
+    public static bool TryDeserialize<T>(string json, out T? result, out Exception? error) where T : class
+    {
+        try
+        {
+            result = JsonSerializer.Deserialize<T>(json, _options);
+            error = null;
+            return result != null;
+        }
+        catch (Exception ex)
+        {
+            result = null;
+            error = ex;
+            return false;
+        }
+    }
 }
