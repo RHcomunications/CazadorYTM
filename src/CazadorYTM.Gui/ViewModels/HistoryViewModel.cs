@@ -34,9 +34,13 @@ public partial class HistoryViewModel : ObservableObject, IDisposable
     public ObservableCollection<DownloadEntry> HistoryEntries { get; } = new();
     public ObservableCollection<DownloadEntry> FilteredEntries { get; } = new();
 
-    public HistoryViewModel()
+    public HistoryViewModel() : this(null)
     {
-        _historyManager = new HistoryManager();
+    }
+
+    public HistoryViewModel(string? historyPath)
+    {
+        _historyManager = new HistoryManager(historyPath);
         RefreshHistory();
 
         HistoryManager.GlobalHistoryChanged += OnGlobalHistoryChanged;
@@ -107,13 +111,14 @@ public partial class HistoryViewModel : ObservableObject, IDisposable
     public void RefreshHistory()
     {
         _searchDebounceTimer?.Stop();
+        var previousSelection = SelectedEntry;
         HistoryEntries.Clear();
         var entries = _historyManager.GetEntries();
         foreach (var entry in entries)
         {
             HistoryEntries.Add(entry);
         }
-        ApplyFilter();
+        ApplyFilter(previousSelection);
     }
 
     private static readonly EnumerationOptions SafeSearchOptions = new()
@@ -122,8 +127,15 @@ public partial class HistoryViewModel : ObservableObject, IDisposable
         RecurseSubdirectories = true
     };
 
-    private void ApplyFilter()
+    private static bool IsSameHistoryIdentity(DownloadEntry a, DownloadEntry b) =>
+        string.Equals(a.Title, b.Title, StringComparison.Ordinal) &&
+        string.Equals(a.Url, b.Url, StringComparison.Ordinal) &&
+        string.Equals(a.FilePath, b.FilePath, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(a.Format, b.Format, StringComparison.OrdinalIgnoreCase);
+
+    private void ApplyFilter(DownloadEntry? preferredSelection = null)
     {
+        var previousSelection = preferredSelection ?? SelectedEntry;
         FilteredEntries.Clear();
         var query = SearchFilter.Trim();
         var items = string.IsNullOrEmpty(query)
@@ -134,6 +146,17 @@ public partial class HistoryViewModel : ObservableObject, IDisposable
         foreach (var item in items)
         {
             FilteredEntries.Add(item);
+        }
+
+        if (previousSelection != null)
+        {
+            var matched = FilteredEntries.FirstOrDefault(e => ReferenceEquals(e, previousSelection))
+                          ?? FilteredEntries.FirstOrDefault(e => IsSameHistoryIdentity(e, previousSelection));
+            if (matched != null)
+            {
+                SelectedEntry = matched;
+                return;
+            }
         }
 
         if (SelectedEntry == null || !FilteredEntries.Contains(SelectedEntry))

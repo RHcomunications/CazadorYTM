@@ -109,4 +109,53 @@ public class ViewModelLifecycleTests
             vm.Dispose();
         });
     }
+
+    [Fact]
+    public void HistoryViewModel_RefreshHistory_PreservesSelectedEntryByIdentityWhenNewEntryAdded()
+    {
+        var tempHistory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"cazador_hist_sel_{Guid.NewGuid():N}.json");
+        try
+        {
+            var manager = new CazadorYTM.Core.HistoryManager(tempHistory, debounceMilliseconds: 0);
+            manager.AddEntry(new CazadorYTM.Core.Models.DownloadEntry
+            {
+                Title = "First Song",
+                Url = "https://music.youtube.com/watch?v=first",
+                FilePath = "C:/Music/First Song.mp3",
+                Format = "mp3"
+            });
+            manager.AddEntry(new CazadorYTM.Core.Models.DownloadEntry
+            {
+                Title = "Second Song",
+                Url = "https://music.youtube.com/watch?v=second",
+                FilePath = "C:/Music/Second Song.mp3",
+                Format = "mp3"
+            });
+
+            WpfTestHost.Run(() =>
+            {
+                using var vm = new HistoryViewModel(tempHistory);
+                var chosen = Assert.Single(vm.FilteredEntries, e => e.Title == "First Song");
+                vm.SelectedEntry = chosen;
+
+                manager.AddEntry(new CazadorYTM.Core.Models.DownloadEntry
+                {
+                    Title = "Third Song",
+                    Url = "https://music.youtube.com/watch?v=third",
+                    FilePath = "C:/Music/Third Song.mp3",
+                    Format = "mp3"
+                });
+
+                vm.RefreshHistory();
+
+                Assert.Equal(3, vm.FilteredEntries.Count);
+                Assert.NotNull(vm.SelectedEntry);
+                Assert.Equal("First Song", vm.SelectedEntry!.Title);
+            });
+        }
+        finally
+        {
+            try { if (System.IO.File.Exists(tempHistory)) System.IO.File.Delete(tempHistory); } catch { }
+        }
+    }
 }
