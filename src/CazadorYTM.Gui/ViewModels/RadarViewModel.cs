@@ -342,7 +342,7 @@ public partial class RadarViewModel : ObservableObject, IDisposable
             ApplyFilter();
             IsSessionExpired = false;
             HasError = false;
-            StatusText = string.Format(LocalizationService.Instance.Get("RadarStatusItemsLoaded", "{0} elementos cargados en {1}."), AllItems.Count, section);
+            StatusText = string.Format(LocalizationService.Instance.Get("RadarStatusItemsLoaded", "{0} elementos cargados en {1}."), AllItems.Count, GetSectionDisplayName(section));
             RequestFocusItem?.Invoke(SelectedItem);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -422,10 +422,24 @@ public partial class RadarViewModel : ObservableObject, IDisposable
         }
 
         ApplyFilter();
-        StatusText = string.Format(LocalizationService.Instance.Get("RadarStatusItemsLoadedCache", "{0} elementos cargados en {1} (caché)."), AllItems.Count, section);
+        StatusText = string.Format(LocalizationService.Instance.Get("RadarStatusItemsLoadedCache", "{0} elementos cargados en {1} (caché)."), AllItems.Count, GetSectionDisplayName(section));
         HasError = false;
         RequestFocusItem?.Invoke(SelectedItem);
         return true;
+    }
+
+    private static string GetSectionDisplayName(RadarSection section)
+    {
+        var loc = LocalizationService.Instance;
+        return section switch
+        {
+            RadarSection.History => loc["RadarCatHistory"],
+            RadarSection.LikedSongs => loc["RadarCatLiked"],
+            RadarSection.Playlists => loc["RadarCatPlaylists"],
+            RadarSection.Albums => loc["RadarCatAlbums"],
+            RadarSection.Artists => loc["RadarCatArtists"],
+            _ => section.ToString()
+        };
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenPlaylist))]

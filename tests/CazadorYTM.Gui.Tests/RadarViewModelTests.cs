@@ -252,4 +252,26 @@ public class RadarViewModelTests
         Assert.False(vm.HasSessionConnected);
         Assert.True(vm.HasError);
     }
+
+    [Fact]
+    public async Task LoadSectionAsync_UsesLocalizedSectionNameInStatusText_ForLiveAndCachedLoads()
+    {
+        using var vm = new RadarViewModel(
+            config: null,
+            fetchSectionAsync: (section, _) => Task.FromResult(new List<RadarItem>
+            {
+                new() { Id = "LIKED1", Title = "Song", Artist = "Artist", Section = section }
+            }),
+            checkSessionConnected: () => true);
+
+        var expectedName = LocalizationService.Instance["RadarCatLiked"];
+
+        await vm.LoadSectionAsync(RadarSection.LikedSongs, force: true);
+        Assert.Contains(expectedName, vm.StatusText);
+        Assert.DoesNotContain(nameof(RadarSection.LikedSongs), vm.StatusText);
+
+        await vm.LoadSectionAsync(RadarSection.LikedSongs, force: false);
+        Assert.Contains(expectedName, vm.StatusText);
+        Assert.DoesNotContain(nameof(RadarSection.LikedSongs), vm.StatusText);
+    }
 }
