@@ -309,28 +309,80 @@ public class AppConfig
                 _state.Data["max_concurrent"] = 3;
         }
 
+        var migrated = false;
         _state.Data["cookies_path"] = NormalizeCookiesPath(
             _state.Data.TryGetValue("cookies_path", out var cpObj) ? cpObj as string : null,
-            Helpers.GetDefaultCookiesPath());
+            Helpers.GetDefaultCookiesPath(),
+            out migrated);
+        _state.Data["cookies_path_migrated"] = migrated;
     }
 
-    internal static string NormalizeCookiesPath(string? stored, string defaultPath)
+    internal static string NormalizeCookiesPath(string? stored, string defaultPath) =>
+        NormalizeCookiesPath(stored, defaultPath, out _);
+
+    internal static string NormalizeCookiesPath(string? stored, string defaultPath, out bool migrated)
     {
-        if (!string.IsNullOrWhiteSpace(stored))
+        migrated = false;
+        if (string.IsNullOrWhiteSpace(stored))
         {
-            try
-            {
-                if (!string.Equals(Path.GetFullPath(stored), Path.GetFullPath(defaultPath), StringComparison.OrdinalIgnoreCase) &&
-                    File.Exists(stored) && !File.Exists(defaultPath))
-                {
-                    var dir = Path.GetDirectoryName(defaultPath);
-                    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                    File.Copy(stored, defaultPath, overwrite: false);
-                }
-            }
-            catch { }
+            return defaultPath;
         }
+
+        try
+        {
+            if (string.Equals(Path.GetFullPath(stored), Path.GetFullPath(defaultPath), StringComparison.OrdinalIgnoreCase))
+            {
+                return defaultPath;
+            }
+
+            if (!File.Exists(stored) || !IsUsableCookieFile(stored))
+            {
+                return defaultPath;
+            }
+
+            if (IsUsableCookieFile(defaultPath))
+            {
+                return defaultPath;
+            }
+
+            if (File.Exists(defaultPath))
+            {
+                try { File.Copy(defaultPath, defaultPath + ".bak", true); } catch { }
+            }
+
+            var dir = Path.GetDirectoryName(defaultPath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.Copy(stored, defaultPath, overwrite: true);
+            migrated = true;
+        }
+        catch { }
+
         return defaultPath;
+    }
+
+    /// <summary>Un archivo de cookies sirve si tiene contenido y al menos un token de sesión.</summary>
+    internal static bool IsUsableCookieFile(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || !File.Exists(path))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (new FileInfo(path).Length == 0)
+            {
+                return false;
+            }
+
+            var text = File.ReadAllText(path, System.Text.Encoding.UTF8);
+            return text.Contains("LOGIN_INFO", StringComparison.OrdinalIgnoreCase) ||
+                   text.Contains("SAPISID", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public void Save()

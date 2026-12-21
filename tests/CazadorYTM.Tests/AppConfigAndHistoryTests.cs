@@ -151,7 +151,7 @@ public class AppConfigTests : IDisposable
     }
 
     [Fact]
-    public void NormalizeCookiesPath_MigratesOnlyWhenSourceExistsAndDestinationMissing()
+    public void NormalizeCookiesPath_MigratesUsableSourceWhenDestinationMissing()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"cazador_norm_cookies_{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
@@ -159,25 +159,138 @@ public class AppConfigTests : IDisposable
         {
             var src = Path.Combine(tempDir, "old_cookies.txt");
             var dst = Path.Combine(tempDir, "app_cookies.txt");
-            File.WriteAllText(src, "source-content");
+            const string validContent = ".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tabc123";
+            File.WriteAllText(src, validContent);
 
-            // a) source exists, destination missing -> copies and returns destination
-            Assert.Equal(dst, AppConfig.NormalizeCookiesPath(src, dst));
+            var result = AppConfig.NormalizeCookiesPath(src, dst, out var migrated);
+
+            Assert.Equal(dst, result);
+            Assert.True(migrated);
             Assert.True(File.Exists(dst));
-            Assert.Equal("source-content", File.ReadAllText(dst));
+            Assert.Equal(validContent, File.ReadAllText(dst));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
 
-            // b) source exists, destination already exists -> does NOT overwrite
-            File.WriteAllText(src, "new-source-content");
-            File.WriteAllText(dst, "keep-existing");
-            Assert.Equal(dst, AppConfig.NormalizeCookiesPath(src, dst));
-            Assert.Equal("keep-existing", File.ReadAllText(dst));
+    [Fact]
+    public void NormalizeCookiesPath_EmptyDestination_MigratesAndBacksUpExisting()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"cazador_norm_cookies_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var src = Path.Combine(tempDir, "old_cookies.txt");
+            var dst = Path.Combine(tempDir, "app_cookies.txt");
+            const string validContent = ".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tabc123";
+            File.WriteAllText(src, validContent);
+            File.WriteAllText(dst, string.Empty);
 
-            // c) invalid path -> returns destination without throwing
-            Assert.Equal(dst, AppConfig.NormalizeCookiesPath(@"C:\no<>existe\x.txt", dst));
+            var result = AppConfig.NormalizeCookiesPath(src, dst, out var migrated);
 
-            // d) empty or null -> returns destination without throwing
-            Assert.Equal(dst, AppConfig.NormalizeCookiesPath("", dst));
-            Assert.Equal(dst, AppConfig.NormalizeCookiesPath(null, dst));
+            Assert.Equal(dst, result);
+            Assert.True(migrated);
+            Assert.Equal(validContent, File.ReadAllText(dst));
+            Assert.True(File.Exists(dst + ".bak"));
+            Assert.Equal(string.Empty, File.ReadAllText(dst + ".bak"));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void NormalizeCookiesPath_BothUsable_DoesNotOverwriteDestination()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"cazador_norm_cookies_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var src = Path.Combine(tempDir, "old_cookies.txt");
+            var dst = Path.Combine(tempDir, "app_cookies.txt");
+            File.WriteAllText(src, ".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tnew-value");
+            File.WriteAllText(dst, ".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tkeep-existing");
+
+            var result = AppConfig.NormalizeCookiesPath(src, dst, out var migrated);
+
+            Assert.Equal(dst, result);
+            Assert.False(migrated);
+            Assert.Equal(".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tkeep-existing", File.ReadAllText(dst));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void NormalizeCookiesPath_BothGarbage_DoesNotMigrateOrCreateBak()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"cazador_norm_cookies_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var src = Path.Combine(tempDir, "old_cookies.txt");
+            var dst = Path.Combine(tempDir, "app_cookies.txt");
+            File.WriteAllText(src, "garbage source");
+            File.WriteAllText(dst, "garbage destination");
+
+            var result = AppConfig.NormalizeCookiesPath(src, dst, out var migrated);
+
+            Assert.Equal(dst, result);
+            Assert.False(migrated);
+            Assert.False(File.Exists(dst + ".bak"));
+            Assert.Equal("garbage destination", File.ReadAllText(dst));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void NormalizeCookiesPath_UnusableSourceAndMissingDestination_DoesNotCopy()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"cazador_norm_cookies_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var src = Path.Combine(tempDir, "old_cookies.txt");
+            var dst = Path.Combine(tempDir, "app_cookies.txt");
+            File.WriteAllText(src, "no session tokens here");
+
+            var result = AppConfig.NormalizeCookiesPath(src, dst, out var migrated);
+
+            Assert.Equal(dst, result);
+            Assert.False(migrated);
+            Assert.False(File.Exists(dst));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void NormalizeCookiesPath_InvalidOrEmptySource_ReturnsDestinationWithoutThrowing()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"cazador_norm_cookies_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var dst = Path.Combine(tempDir, "app_cookies.txt");
+
+            Assert.Equal(dst, AppConfig.NormalizeCookiesPath(@"C:\no<>existe\x.txt", dst, out var m1));
+            Assert.False(m1);
+
+            Assert.Equal(dst, AppConfig.NormalizeCookiesPath("", dst, out var m2));
+            Assert.False(m2);
+
+            Assert.Equal(dst, AppConfig.NormalizeCookiesPath(null, dst, out var m3));
+            Assert.False(m3);
         }
         finally
         {
@@ -194,6 +307,7 @@ public class AppConfigTests : IDisposable
         var config = new AppConfig(_tempConfigPath);
 
         Assert.Equal(Helpers.GetDefaultCookiesPath(), config.Get("cookies_path", string.Empty));
+        Assert.False(config.Get("cookies_path_migrated", true));
     }
 }
 
