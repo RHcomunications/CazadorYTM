@@ -133,7 +133,8 @@ public static class YtDlpArgumentBuilder
         "--postprocessor-args", "--ppa", "--ffmpeg-location", "--js-runtimes",
         "--print-traffic", "--verbose", "-v", "--write-pages", "--dump-pages",
         "--update", "--update-to", "--plugin-dirs", "--alias", "--add-header", "--add-headers",
-        "--dump-json", "-j", "-O", "--print"
+        "--dump-json", "-j", "-O", "--print",
+        "--parse-metadata", "--replace-in-metadata", "--write-info-json", "--extractor-args"
     };
 
     private static readonly string[] BlockedLongOptionPrefixes =
@@ -143,7 +144,8 @@ public static class YtDlpArgumentBuilder
         "--netrc", "--client-cert", "--ca-cert", "--no-check-cert", "--proxy",
         "--downloader", "--external-downloader", "--postprocessor-args", "--ppa",
         "--ffmpeg-loc", "--js-runtime", "--verbose", "--write-page", "--dump-",
-        "--update", "--plugin", "--alias", "--add-header"
+        "--update", "--plugin", "--alias", "--add-header",
+        "--parse-metadata", "--replace-in-metadata", "--write-info-json", "--extractor-arg"
     };
 
     private static List<string> SplitRawArgs(string rawArgs)

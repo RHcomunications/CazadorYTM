@@ -18,6 +18,10 @@ public class DownloadEngineAndMetadataTests
     [InlineData("--netrc-c whoami")]
     [InlineData("--add-header Cookie:SID=1")]
     [InlineData("-j")]
+    [InlineData("--parse-metadata title:foo")]
+    [InlineData("--replace-in-metadata title a b")]
+    [InlineData("--write-info-json")]
+    [InlineData("--extractor-args youtube:player_client=web")]
     public void Build_RejectsDangerousRawArguments(string rawArgs)
         => Assert.Throws<ArgumentException>(() => YtDlpArgumentBuilder.Build(rawArgs: rawArgs));
 
