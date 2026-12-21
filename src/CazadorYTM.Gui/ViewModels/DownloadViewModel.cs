@@ -676,17 +676,22 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         LogService.Instance.Info($"Carpeta de destino para la lista: {batchTargetFolder}");
 
         var slotPool = new System.Collections.Concurrent.ConcurrentQueue<int>(Enumerable.Range(0, batchConcurrent));
+        var slotsSnapshot = new ActiveDownloadSlot[batchConcurrent];
+        for (int i = 0; i < batchConcurrent; i++)
+        {
+            slotsSnapshot[i] = new ActiveDownloadSlot
+            {
+                SlotNumber = i + 1,
+                Title = LocalizationService.Instance.Get("BatchSlotWaiting", "En espera..."),
+                IsActive = false
+            };
+        }
         Application.Current?.Dispatcher.Invoke(() =>
         {
             ActiveSlots.Clear();
-            for (int i = 0; i < batchConcurrent; i++)
+            foreach (var s in slotsSnapshot)
             {
-                ActiveSlots.Add(new ActiveDownloadSlot
-                {
-                    SlotNumber = i + 1,
-                    Title = LocalizationService.Instance.Get("BatchSlotWaiting", "En espera..."),
-                    IsActive = false
-                });
+                ActiveSlots.Add(s);
             }
             HasActiveBatchSlots = true;
         });
@@ -700,7 +705,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
             {
                 await throttler.WaitAsync(cts.Token);
                 var hasSlot = slotPool.TryDequeue(out var slotIdx);
-                var slot = hasSlot && slotIdx < ActiveSlots.Count ? ActiveSlots[slotIdx] : null;
+                var slot = hasSlot && slotIdx >= 0 && slotIdx < slotsSnapshot.Length ? slotsSnapshot[slotIdx] : null;
                 var itemIndex = idx + 1;
                 var itemTitle = entry.Title ?? "Canción";
                 long lastProgressTick = 0;
