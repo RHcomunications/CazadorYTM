@@ -638,6 +638,25 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         }
     }
 
+    internal static ActiveDownloadSlot[] BuildSlotSnapshot(int count)
+    {
+        var waitingText = LocalizationService.Instance.Get("BatchSlotWaiting", "En espera...");
+        var snapshot = new ActiveDownloadSlot[Math.Max(0, count)];
+        for (int i = 0; i < snapshot.Length; i++)
+        {
+            snapshot[i] = new ActiveDownloadSlot
+            {
+                SlotNumber = i + 1,
+                Title = waitingText,
+                IsActive = false
+            };
+        }
+        return snapshot;
+    }
+
+    internal static ActiveDownloadSlot? ResolveSlot(ActiveDownloadSlot[] snapshot, int index) =>
+        index >= 0 && index < snapshot.Length ? snapshot[index] : null;
+
     private async Task StartBatchDownloadAsync(List<DownloadEntry> entries, string? playlistTitle = null,
         string? format = null, string? bitrate = null)
     {
@@ -677,16 +696,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         LogService.Instance.Info($"Carpeta de destino para la lista: {batchTargetFolder}");
 
         var slotPool = new System.Collections.Concurrent.ConcurrentQueue<int>(Enumerable.Range(0, batchConcurrent));
-        var slotsSnapshot = new ActiveDownloadSlot[batchConcurrent];
-        for (int i = 0; i < batchConcurrent; i++)
-        {
-            slotsSnapshot[i] = new ActiveDownloadSlot
-            {
-                SlotNumber = i + 1,
-                Title = LocalizationService.Instance.Get("BatchSlotWaiting", "En espera..."),
-                IsActive = false
-            };
-        }
+        var slotsSnapshot = BuildSlotSnapshot(batchConcurrent);
         Application.Current?.Dispatcher.Invoke(() =>
         {
             ActiveSlots.Clear();
@@ -706,7 +716,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
             {
                 await throttler.WaitAsync(cts.Token);
                 var hasSlot = slotPool.TryDequeue(out var slotIdx);
-                var slot = hasSlot && slotIdx >= 0 && slotIdx < slotsSnapshot.Length ? slotsSnapshot[slotIdx] : null;
+                var slot = hasSlot ? ResolveSlot(slotsSnapshot, slotIdx) : null;
                 var itemIndex = idx + 1;
                 var itemTitle = entry.Title ?? "Canción";
                 long lastProgressTick = 0;

@@ -158,4 +158,21 @@ public class ViewModelLifecycleTests
             try { if (System.IO.File.Exists(tempHistory)) System.IO.File.Delete(tempHistory); } catch { }
         }
     }
+
+    [Fact]
+    public void DownloadViewModel_BuildSlotSnapshot_And_ResolveSlot_BehaveSafely()
+    {
+        var snapshot = DownloadViewModel.BuildSlotSnapshot(3);
+
+        Assert.Equal(3, snapshot.Length);
+        Assert.Equal(1, snapshot[0].SlotNumber);
+        Assert.Equal(2, snapshot[1].SlotNumber);
+        Assert.Equal(3, snapshot[2].SlotNumber);
+        Assert.NotSame(snapshot[0], snapshot[1]);
+        Assert.NotSame(snapshot[1], snapshot[2]);
+
+        Assert.Null(DownloadViewModel.ResolveSlot(snapshot, -1));
+        Assert.Null(DownloadViewModel.ResolveSlot(snapshot, 3));
+        Assert.Same(snapshot[1], DownloadViewModel.ResolveSlot(snapshot, 1));
+    }
 }
