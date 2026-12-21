@@ -927,10 +927,19 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void CancelDownload()
     {
-        if (_downloadCts != null && !_downloadCts.IsCancellationRequested)
+        var cts = _downloadCts;
+        if (cts == null) return;
+
+        try
         {
-            _downloadCts.Cancel();
-            StatusText = LocalizationService.Instance["DownloadStatusCanceling"];
+            if (!cts.IsCancellationRequested)
+            {
+                cts.Cancel();
+                StatusText = LocalizationService.Instance["DownloadStatusCanceling"];
+            }
+        }
+        catch (ObjectDisposedException)
+        {
         }
     }
 
