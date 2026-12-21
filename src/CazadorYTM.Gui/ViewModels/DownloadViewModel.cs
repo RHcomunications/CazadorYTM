@@ -951,22 +951,31 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand]
-    private void CancelDownload()
+    internal static bool SafeCancel(CancellationTokenSource? cts)
     {
-        var cts = _downloadCts;
-        if (cts == null) return;
+        if (cts == null) return false;
 
         try
         {
             if (!cts.IsCancellationRequested)
             {
                 cts.Cancel();
-                StatusText = LocalizationService.Instance["DownloadStatusCanceling"];
+                return true;
             }
         }
         catch (ObjectDisposedException)
         {
+        }
+
+        return false;
+    }
+
+    [RelayCommand]
+    private void CancelDownload()
+    {
+        if (SafeCancel(_downloadCts))
+        {
+            StatusText = LocalizationService.Instance["DownloadStatusCanceling"];
         }
     }
 

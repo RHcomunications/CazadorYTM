@@ -175,4 +175,21 @@ public class ViewModelLifecycleTests
         Assert.Null(DownloadViewModel.ResolveSlot(snapshot, 3));
         Assert.Same(snapshot[1], DownloadViewModel.ResolveSlot(snapshot, 1));
     }
+
+    [Fact]
+    public void DownloadViewModel_SafeCancel_HandlesNullLiveAndDisposedCts()
+    {
+        // 1. null CTS does not throw
+        Assert.False(DownloadViewModel.SafeCancel(null));
+
+        // 2. live CTS gets canceled
+        using var liveCts = new System.Threading.CancellationTokenSource();
+        Assert.True(DownloadViewModel.SafeCancel(liveCts));
+        Assert.True(liveCts.IsCancellationRequested);
+
+        // 3. disposed CTS does not throw
+        var disposedCts = new System.Threading.CancellationTokenSource();
+        disposedCts.Dispose();
+        Assert.False(DownloadViewModel.SafeCancel(disposedCts));
+    }
 }
