@@ -210,6 +210,10 @@ public static class MetadataService
             {
                 var entries = new List<DownloadEntry>();
 
+                var watchHost = string.Equals(searchSource, "YouTube Music", StringComparison.OrdinalIgnoreCase)
+                    ? "music.youtube.com"
+                    : "www.youtube.com";
+
                 await foreach (var video in _youtubeClient.Search.GetVideosAsync(userInput, cancellationToken))
                 {
                     if (entries.Count >= limit) break;
@@ -219,7 +223,7 @@ public static class MetadataService
                     {
                         Id = video.Id.Value,
                         Title = video.Title,
-                        Url = $"https://music.youtube.com/watch?v={video.Id.Value}",
+                        Url = $"https://{watchHost}/watch?v={video.Id.Value}",
                         Duration = durSec,
                         Uploader = video.Author.ChannelTitle
                     });
