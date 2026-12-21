@@ -5,6 +5,11 @@ using System.Windows.Data;
 using System.Windows.Markup;
 using CazadorYTM.Core.Services;
 
+/// <summary>
+/// Enlaza textos XAML con <see cref="LocalizationService.Instance"/>.
+/// Nota: <see cref="LocalizationService"/> no implementa <c>INotifyPropertyChanged</c> para <c>Item[]</c>,
+/// por lo que el cambio de idioma requiere reiniciar la aplicación (como hace <c>PreferencesViewModel.Save()</c>).
+/// </summary>
 [MarkupExtensionReturnType(typeof(string))]
 public class LocExtension : MarkupExtension
 {
