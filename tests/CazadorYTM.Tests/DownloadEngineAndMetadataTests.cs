@@ -201,7 +201,7 @@ public class DownloadEngineAndMetadataTests
             Assert.Equal(1, corrupt.EffectiveExitCode);
             Assert.False(corrupt.RecoveredFromNonFatalExit);
 
-            // Exit 1 when nonRetryableFound -> never recovers
+            // H1: Exit 1 when nonRetryableFound BUT valid file exists -> RECOVERS!
             var nonRetryable = DownloadEngine.ResolveDownloadOutcome(
                 exitCode: 1,
                 finalFilepath: mp3Path,
@@ -210,22 +210,113 @@ public class DownloadEngineAndMetadataTests
                 nonRetryableFound: true,
                 mediaIntegrityValidator: _ => true);
 
-            Assert.Equal(1, nonRetryable.EffectiveExitCode);
-            Assert.False(nonRetryable.RecoveredFromNonFatalExit);
+            Assert.Equal(0, nonRetryable.EffectiveExitCode);
+            Assert.Equal(mp3Path, nonRetryable.ResolvedFilePath);
+            Assert.True(nonRetryable.RecoveredFromNonFatalExit);
 
-            // Exit 1 when .part sibling still exists -> stays failed
+            // H2: Active .part sibling written during this download -> rejected
+            var startedUtc = System.DateTime.UtcNow.AddSeconds(-5);
             var partPath = mp3Path + ".part";
             System.IO.File.WriteAllBytes(partPath, new byte[64]);
-            var incomplete = DownloadEngine.ResolveDownloadOutcome(
+            System.IO.File.SetLastWriteTimeUtc(partPath, System.DateTime.UtcNow);
+            var incompleteActive = DownloadEngine.ResolveDownloadOutcome(
                 exitCode: 1,
                 finalFilepath: mp3Path,
                 outputTemplate: mp3Path,
                 formatType: "mp3",
                 nonRetryableFound: false,
-                mediaIntegrityValidator: _ => true);
+                mediaIntegrityValidator: _ => true,
+                downloadStartedUtc: startedUtc);
 
-            Assert.Equal(1, incomplete.EffectiveExitCode);
-            Assert.False(incomplete.RecoveredFromNonFatalExit);
+            Assert.Equal(1, incompleteActive.EffectiveExitCode);
+            Assert.False(incompleteActive.RecoveredFromNonFatalExit);
+
+            // H2: Stale/orphaned .part sibling older than this download -> valid file RECOVERS
+            System.IO.File.SetLastWriteTimeUtc(partPath, startedUtc.AddMinutes(-10));
+            var recoveredStalePart = DownloadEngine.ResolveDownloadOutcome(
+                exitCode: 1,
+                finalFilepath: mp3Path,
+                outputTemplate: mp3Path,
+                formatType: "mp3",
+                nonRetryableFound: false,
+                mediaIntegrityValidator: _ => true,
+                downloadStartedUtc: startedUtc);
+
+            Assert.Equal(0, recoveredStalePart.EffectiveExitCode);
+            Assert.Equal(mp3Path, recoveredStalePart.ResolvedFilePath);
+            Assert.True(recoveredStalePart.RecoveredFromNonFatalExit);
+
+            // H3: Missing regex path resolved via extraCandidatePaths (--print-to-file / snapshot)
+            var extraRecovered = DownloadEngine.ResolveDownloadOutcome(
+                exitCode: 1,
+                finalFilepath: string.Empty,
+                outputTemplate: System.IO.Path.Combine(tempDir, "%(title)s.%(ext)s"),
+                formatType: "mp3",
+                nonRetryableFound: false,
+                mediaIntegrityValidator: _ => true,
+                downloadStartedUtc: startedUtc,
+                extraCandidatePaths: new[] { mp3Path });
+
+            Assert.Equal(0, extraRecovered.EffectiveExitCode);
+            Assert.Equal(mp3Path, extraRecovered.ResolvedFilePath);
+            Assert.True(extraRecovered.RecoveredFromNonFatalExit);
+
+            // H4: Timeout exit code (-999) with valid file on disk -> RECOVERS
+            var timeoutRecovered = DownloadEngine.ResolveDownloadOutcome(
+                exitCode: -999,
+                finalFilepath: mp3Path,
+                outputTemplate: mp3Path,
+                formatType: "mp3",
+                nonRetryableFound: false,
+                mediaIntegrityValidator: _ => true,
+                downloadStartedUtc: startedUtc);
+
+            Assert.Equal(0, timeoutRecovered.EffectiveExitCode);
+            Assert.Equal(mp3Path, timeoutRecovered.ResolvedFilePath);
+            Assert.True(timeoutRecovered.RecoveredFromNonFatalExit);
+        }
+        finally
+        {
+            try { System.IO.Directory.Delete(tempDir, true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void YtDlpArgumentBuilder_PrintToFile_AddedByBuilderAndStillBlockedInRawArgs()
+    {
+        var args = YtDlpArgumentBuilder.Build(formatType: "mp3", printFilePath: @"C:\temp\out.txt");
+        var idx = args.IndexOf("--print-to-file");
+        Assert.True(idx >= 0);
+        Assert.Equal("after_move:filepath", args[idx + 1]);
+        Assert.Equal(@"C:\temp\out.txt", args[idx + 2]);
+
+        Assert.Throws<System.ArgumentException>(() =>
+            YtDlpArgumentBuilder.Build(formatType: "mp3", rawArgs: "--print-to-file after_move:filepath x.txt"));
+        Assert.Throws<System.ArgumentException>(() =>
+            YtDlpArgumentBuilder.Build(formatType: "mp3", rawArgs: "--print after_move:filepath"));
+    }
+
+    [Fact]
+    public void FindCandidateFilesInFolder_ReturnsOnlyNewOrUpdatedMatchingFiles()
+    {
+        var tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"cazador_snap_{System.Guid.NewGuid():N}");
+        System.IO.Directory.CreateDirectory(tempDir);
+        try
+        {
+            var oldFile = System.IO.Path.Combine(tempDir, "old.mp3");
+            System.IO.File.WriteAllBytes(oldFile, new byte[2048]);
+            var snapshot = DownloadEngine.SnapshotFolder(tempDir);
+            var startedUtc = System.DateTime.UtcNow;
+
+            var newFile = System.IO.Path.Combine(tempDir, "new.mp3");
+            System.IO.File.WriteAllBytes(newFile, new byte[2048]);
+            var partFile = System.IO.Path.Combine(tempDir, "new.mp3.part");
+            System.IO.File.WriteAllBytes(partFile, new byte[64]);
+
+            var candidates = DownloadEngine.FindCandidateFilesInFolder(tempDir, "mp3", startedUtc, snapshot);
+
+            Assert.Single(candidates);
+            Assert.Equal(newFile, candidates[0]);
         }
         finally
         {

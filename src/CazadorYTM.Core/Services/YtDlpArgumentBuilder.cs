@@ -25,7 +25,7 @@ public static class YtDlpArgumentBuilder
         string? cookiesBrowser = null, string? playlistItems = null, string? rawArgs = null,
         string? ffmpegLocation = null, string? proxy = null, bool normalize = false,
         bool embedLyrics = false, string? cookiesPath = null, string? playerClient = null,
-        bool diagnosticVerbose = false)
+        bool diagnosticVerbose = false, string? printFilePath = null)
     {
         var isWav = formatType.Equals("wav", StringComparison.OrdinalIgnoreCase);
         var args = new List<string>
@@ -37,6 +37,11 @@ public static class YtDlpArgumentBuilder
             diagnosticVerbose ? "--verbose" : "--no-warnings",
             "--newline"
         };
+
+        if (!string.IsNullOrWhiteSpace(printFilePath))
+        {
+            args.AddRange(new[] { "--print-to-file", "after_move:filepath", printFilePath });
+        }
 
         if (!isWav)
         {
