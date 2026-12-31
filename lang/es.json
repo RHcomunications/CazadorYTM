@@ -686,5 +686,7 @@
   "CookiesExportDialogTitle": "Exportar archivo de cookies de Cazador YTM",
   "CookiesImportDialogTitle": "Importar archivo de cookies existente",
   "CookiesNetscapeFilter": "Archivo Netscape (*.txt)|*.txt|Archivo JSON (*.json)|*.json|Todos los archivos (*.*)|*.*",
-  "CookiesFilesFilter": "Archivos de Cookies (*.txt;*.json)|*.txt;*.json|Todos los archivos (*.*)|*.*"
+  "CookiesFilesFilter": "Archivos de Cookies (*.txt;*.json)|*.txt;*.json|Todos los archivos (*.*)|*.*",
+  "LogFallbackWarningTitle": "Aviso de registro",
+  "LogFallbackWarningMessage": "No se pudo escribir el archivo de registro en la carpeta principal ({0}). Se usará una ubicación alternativa o solo en memoria."
 }

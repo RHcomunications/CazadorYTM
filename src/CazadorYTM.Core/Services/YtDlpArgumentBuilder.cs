@@ -24,7 +24,8 @@ public static class YtDlpArgumentBuilder
     public static List<string> Build(string formatType = "mp3", string bitrate = "320k", bool sponsorblock = false,
         string? cookiesBrowser = null, string? playlistItems = null, string? rawArgs = null,
         string? ffmpegLocation = null, string? proxy = null, bool normalize = false,
-        bool embedLyrics = false, string? cookiesPath = null, string? playerClient = null)
+        bool embedLyrics = false, string? cookiesPath = null, string? playerClient = null,
+        bool diagnosticVerbose = false)
     {
         var isWav = formatType.Equals("wav", StringComparison.OrdinalIgnoreCase);
         var args = new List<string>
@@ -33,7 +34,7 @@ public static class YtDlpArgumentBuilder
             "--concurrent-fragments", "5",
             "--embed-metadata",
             "--no-mtime",
-            "--no-warnings",
+            diagnosticVerbose ? "--verbose" : "--no-warnings",
             "--newline"
         };
 
@@ -113,6 +114,41 @@ public static class YtDlpArgumentBuilder
         }
 
         return args;
+    }
+
+    /// <summary>
+    /// Formatea los argumentos para log o diagnóstico ocultando la ruta/valor de cookies y credenciales de proxy.
+    /// </summary>
+    public static string FormatArgsForLog(IEnumerable<string> args)
+    {
+        var sanitized = new List<string>();
+        var list = args.ToList();
+        for (var i = 0; i < list.Count; i++)
+        {
+            var current = list[i];
+            if (current.Equals("--cookies", StringComparison.OrdinalIgnoreCase) && i + 1 < list.Count)
+            {
+                sanitized.Add("--cookies");
+                sanitized.Add("<redacted>");
+                i++;
+                continue;
+            }
+            if (current.StartsWith("--cookies=", StringComparison.OrdinalIgnoreCase))
+            {
+                sanitized.Add("--cookies=<redacted>");
+                continue;
+            }
+            if (current.Equals("--proxy", StringComparison.OrdinalIgnoreCase) && i + 1 < list.Count)
+            {
+                sanitized.Add("--proxy");
+                sanitized.Add(DiagnosticReportService.SanitizeText(list[i + 1]));
+                i++;
+                continue;
+            }
+            sanitized.Add(Helpers.SanitizeLogMessage(DiagnosticReportService.SanitizeText(current)));
+        }
+
+        return string.Join(" ", sanitized);
     }
 
     public static bool SupportsEmbeddedSubtitles(string? formatType) =>

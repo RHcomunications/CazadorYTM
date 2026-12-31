@@ -106,6 +106,142 @@ public static partial class DiagnosticReportService
         return sb.ToString();
     }
 
+    public const string DownloadDiagnosticFilename = "_DIAGNOSTICO_DESCARGA.txt";
+
+    public static string GetDefaultFallbackLogDirectory()
+    {
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrWhiteSpace(localAppData))
+        {
+            localAppData = Path.GetTempPath();
+        }
+        return Path.Combine(localAppData, "CazadorYTM");
+    }
+
+    public static string BuildDownloadDiagnosticReport(
+        string? commandLine,
+        int exitCode,
+        bool timedOut,
+        bool canceled,
+        TimeSpan duration,
+        string? capturedStdout,
+        string? capturedStderr,
+        string? extractedFilePath,
+        System.Collections.Generic.IEnumerable<string>? candidatePaths,
+        System.Collections.Generic.IEnumerable<string>? diskChecks,
+        string? baseDir = null,
+        string? summaryLine = null)
+    {
+        baseDir = string.IsNullOrWhiteSpace(baseDir) ? Helpers.GetBaseDir() : baseDir;
+        var sb = new StringBuilder(4096);
+        sb.AppendLine("============================================================");
+        sb.AppendLine($"  {Constants.AppTitle} — Download Diagnostic Report");
+        sb.AppendLine("============================================================");
+        sb.AppendLine($"Generated (UTC):   {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}Z");
+        sb.AppendLine($"App Version:       {Constants.AppVersion}");
+        sb.AppendLine($"yt-dlp Version:    {(BinaryUpdater.IsYtdlpInstalled(baseDir) ? BinaryUpdater.GetLocalYtdlpVersion(baseDir) ?? "Installed" : "Not installed")}");
+        sb.AppendLine($"FFmpeg Version:    {(BinaryUpdater.IsFfmpegInstalled(baseDir) ? BinaryUpdater.GetLocalFfmpegVersion(baseDir) ?? "Installed" : "Not installed")}");
+        if (!string.IsNullOrWhiteSpace(summaryLine))
+        {
+            sb.AppendLine($"Summary:           {SanitizeDiagnosticLine(summaryLine)}");
+        }
+        sb.AppendLine($"Exit Code:         {exitCode}");
+        sb.AppendLine($"Timed Out:         {timedOut}");
+        sb.AppendLine($"Canceled:          {canceled}");
+        sb.AppendLine($"Duration (ms):     {(long)duration.TotalMilliseconds}");
+        sb.AppendLine($"Command:           {SanitizeDiagnosticLine(commandLine ?? "(unavailable)")}");
+        sb.AppendLine($"Captured Path:     {SanitizeDiagnosticLine(string.IsNullOrWhiteSpace(extractedFilePath) ? "(none)" : extractedFilePath)}");
+        sb.AppendLine();
+
+        sb.AppendLine("[Candidate Paths]");
+        if (candidatePaths != null)
+        {
+            var any = false;
+            foreach (var p in candidatePaths)
+            {
+                any = true;
+                sb.AppendLine($"  - {SanitizeDiagnosticLine(p)}");
+            }
+            if (!any) sb.AppendLine("  (none)");
+        }
+        else
+        {
+            sb.AppendLine("  (none)");
+        }
+        sb.AppendLine();
+
+        sb.AppendLine("[Disk Checks]");
+        if (diskChecks != null)
+        {
+            var any = false;
+            foreach (var check in diskChecks)
+            {
+                any = true;
+                sb.AppendLine($"  - {SanitizeDiagnosticLine(check)}");
+            }
+            if (!any) sb.AppendLine("  (none)");
+        }
+        else
+        {
+            sb.AppendLine("  (none)");
+        }
+        sb.AppendLine();
+
+        sb.AppendLine("[Captured Standard Output (sanitized)]");
+        sb.AppendLine(string.IsNullOrWhiteSpace(capturedStdout) ? "  (empty)" : SanitizeDiagnosticLine(capturedStdout));
+        sb.AppendLine();
+
+        sb.AppendLine("[Captured Standard Error (sanitized)]");
+        sb.AppendLine(string.IsNullOrWhiteSpace(capturedStderr) ? "  (empty)" : SanitizeDiagnosticLine(capturedStderr));
+
+        return sb.ToString();
+    }
+
+    public static string? WriteDownloadDiagnosticFile(
+        string? targetFolder,
+        string content,
+        string? fallbackDir = null)
+    {
+        var safeContent = SanitizeDiagnosticLine(content ?? string.Empty);
+        if (!string.IsNullOrWhiteSpace(targetFolder))
+        {
+            try
+            {
+                Directory.CreateDirectory(targetFolder);
+                var primaryPath = Path.Combine(targetFolder, DownloadDiagnosticFilename);
+                File.WriteAllText(primaryPath, safeContent, Encoding.UTF8);
+                return primaryPath;
+            }
+            catch
+            {
+                // Fall back to user-local directory below.
+            }
+        }
+
+        try
+        {
+            var fb = string.IsNullOrWhiteSpace(fallbackDir) ? GetDefaultFallbackLogDirectory() : fallbackDir;
+            Directory.CreateDirectory(fb);
+            var fallbackPath = Path.Combine(fb, DownloadDiagnosticFilename);
+            File.WriteAllText(fallbackPath, safeContent, Encoding.UTF8);
+            return fallbackPath;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string SanitizeDiagnosticLine(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return string.Empty;
+        }
+
+        return Helpers.SanitizeLogMessage(SanitizeText(text));
+    }
+
     public static string SanitizeText(string text)
     {
         if (string.IsNullOrEmpty(text))

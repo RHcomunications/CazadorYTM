@@ -686,5 +686,7 @@
   "CookiesExportDialogTitle": "Export Cazador YTM cookies file",
   "CookiesImportDialogTitle": "Import existing cookies file",
   "CookiesNetscapeFilter": "Netscape file (*.txt)|*.txt|JSON file (*.json)|*.json|All files (*.*)|*.*",
-  "CookiesFilesFilter": "Cookies files (*.txt;*.json)|*.txt;*.json|All files (*.*)|*.*"
+  "CookiesFilesFilter": "Cookies files (*.txt;*.json)|*.txt;*.json|All files (*.*)|*.*",
+  "LogFallbackWarningTitle": "Logging notice",
+  "LogFallbackWarningMessage": "Could not write the log file in the primary folder ({0}). A fallback location or in-memory logging will be used."
 }
