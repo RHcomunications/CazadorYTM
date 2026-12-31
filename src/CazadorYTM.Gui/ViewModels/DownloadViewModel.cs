@@ -111,6 +111,12 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _hasErrorDetails = false;
 
+    [ObservableProperty]
+    private string _lastDiagnosticFilePath = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasDiagnosticFile = false;
+
     [RelayCommand]
     private void ShowErrorDetails()
     {
@@ -124,6 +130,28 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
             LastErrorTechnicalDetail,
             loc["DownloadErrorDetailsTitle"],
             MessageBoxImage.Information);
+    }
+
+    [RelayCommand]
+    private void OpenDiagnosticFile()
+    {
+        if (string.IsNullOrWhiteSpace(LastDiagnosticFilePath) || !File.Exists(LastDiagnosticFilePath))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = LastDiagnosticFilePath,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            LogService.Instance.Warn($"No se pudo abrir el archivo de diagnóstico: {ex.Message}");
+        }
     }
 
     public ObservableCollection<string> Formats { get; } = new(Constants.FormatsDisplay);
@@ -510,12 +538,15 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         ProgressDetail = loc["DownloadDetailStarting"];
         LastErrorTechnicalDetail = string.Empty;
         HasErrorDetails = false;
+        LastDiagnosticFilePath = string.Empty;
+        HasDiagnosticFile = false;
 
         try
         {
             var proxy = ResolveProxy();
             var trimSilence = _config.Get("trim_silence", false);
             var lyricsFallback = _config.Get("lyrics_api_fallback", true);
+            var diagnosticVerbose = _config.Get("download_diagnostic_verbose", false);
 
             var result = await Task.Run(() => DownloadEngine.DownloadItem(
                 query,
@@ -536,6 +567,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                 isEnumerate: IsEnumerate,
                 itemIndex: 0,
                 searchSource: SelectedSearchSource,
+                diagnosticVerbose: diagnosticVerbose,
                 progressCallback: dict =>
                 {
                     double pct = 0;
@@ -603,6 +635,8 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                 StatusText = string.Format(loc["DownloadErrorStatus"], friendlyMsg);
                 LastErrorTechnicalDetail = result.TechnicalDetail ?? string.Empty;
                 HasErrorDetails = !string.IsNullOrWhiteSpace(LastErrorTechnicalDetail);
+                LastDiagnosticFilePath = result.DiagnosticFilePath ?? string.Empty;
+                HasDiagnosticFile = !string.IsNullOrWhiteSpace(LastDiagnosticFilePath) && File.Exists(LastDiagnosticFilePath);
                 LogService.Instance.Error(HasErrorDetails
                     ? $"Fallo de descarga: {friendlyMsg} | {LastErrorTechnicalDetail}"
                     : $"Fallo de descarga: {friendlyMsg}");

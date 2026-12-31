@@ -688,5 +688,8 @@
   "CookiesNetscapeFilter": "Archivo Netscape (*.txt)|*.txt|Archivo JSON (*.json)|*.json|Todos los archivos (*.*)|*.*",
   "CookiesFilesFilter": "Archivos de Cookies (*.txt;*.json)|*.txt;*.json|Todos los archivos (*.*)|*.*",
   "LogFallbackWarningTitle": "Aviso de registro",
-  "LogFallbackWarningMessage": "No se pudo escribir el archivo de registro en la carpeta principal ({0}). Se usará una ubicación alternativa o solo en memoria."
+  "LogFallbackWarningMessage": "No se pudo escribir el archivo de registro en la carpeta principal ({0}). Se usará una ubicación alternativa o solo en memoria.",
+  "DownloadErrTimeout": "La descarga superó el tiempo máximo permitido y no se encontró un archivo válido en disco. Revisa el diagnóstico e inténtalo de nuevo.",
+  "BtnOpenDiagnosticFile": "Abrir diagnóstico",
+  "BtnOpenDiagnosticFileHelp": "Abre el archivo _DIAGNOSTICO_DESCARGA.txt con la salida sanitizada del motor y las comprobaciones en disco."
 }

@@ -14,7 +14,7 @@ public class DownloadErrorClassifierTests
     [InlineData("ERROR: Failed to decrypt with DPAPI", 1, DownloadErrorCategory.CookiesExpiredOrInvalid)]
     [InlineData("ERROR: HTTP Error 401: Unauthorized - cookies have expired", 1, DownloadErrorCategory.CookiesExpiredOrInvalid)]
     [InlineData("ERROR: Unable to download webpage: <urlopen error [Errno 11001] getaddrinfo failed>", 1, DownloadErrorCategory.NetworkError)]
-    [InlineData("", -999, DownloadErrorCategory.NetworkError)]
+    [InlineData("", -999, DownloadErrorCategory.Timeout)]
     [InlineData("ERROR: ffprobe and ffmpeg not found. Please install or provide the path", 1, DownloadErrorCategory.FfmpegMissingOrError)]
     [InlineData("ERROR: Postprocessing: Error converting audio with ffmpeg exited with code 1", 1, DownloadErrorCategory.FfmpegMissingOrError)]
     [InlineData("ERROR: unable to open for writing: [Errno 28] No space left on device", 1, DownloadErrorCategory.DiskFullOrInvalidPath)]

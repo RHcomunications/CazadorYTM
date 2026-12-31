@@ -18,7 +18,8 @@ public enum DownloadErrorCategory
     FfmpegMissingOrError,
     DiskFullOrInvalidPath,
     YtDlpOutdated,
-    GeoBlocked
+    GeoBlocked,
+    Timeout
 }
 
 /// <summary>
@@ -179,7 +180,7 @@ public static class DownloadErrorClassifier
     {
         if (exitCode == -999)
         {
-            return DownloadErrorCategory.NetworkError;
+            return DownloadErrorCategory.Timeout;
         }
 
         if (string.IsNullOrWhiteSpace(stderr))
@@ -198,7 +199,16 @@ public static class DownloadErrorClassifier
         if (MatchesAny(lower, AgeOrLoginPatterns))
             return DownloadErrorCategory.AgeOrLoginRequired;
 
-        if (MatchesAny(lower, VideoUnavailablePatterns))
+        var isSecondaryPostProcess404 =
+            lower.Contains("http error 404", StringComparison.Ordinal) &&
+            !lower.Contains("video unavailable", StringComparison.Ordinal) &&
+            !lower.Contains("private video", StringComparison.Ordinal) &&
+            (lower.Contains("thumbnail", StringComparison.Ordinal) ||
+             lower.Contains("subtitle", StringComparison.Ordinal) ||
+             lower.Contains("subtitles", StringComparison.Ordinal) ||
+             lower.Contains("metadata", StringComparison.Ordinal));
+
+        if (!isSecondaryPostProcess404 && MatchesAny(lower, VideoUnavailablePatterns))
             return DownloadErrorCategory.VideoUnavailableOrPrivate;
 
         if (MatchesAny(lower, FfmpegPatterns))
@@ -248,6 +258,9 @@ public static class DownloadErrorClassifier
             DownloadErrorCategory.GeoBlocked => loc.Get(
                 "DownloadErrGeoBlocked",
                 "Esta pista tiene bloqueo regional y no está disponible en tu país."),
+            DownloadErrorCategory.Timeout => loc.Get(
+                "DownloadErrTimeout",
+                "La descarga superó el tiempo máximo permitido y no se encontró un archivo válido en disco. Revisa el diagnóstico e inténtalo de nuevo."),
             _ => string.Format(
                 loc.Get("DownloadErrUnknown", "No se pudo completar la descarga. Detalle técnico: {0}"),
                 technicalDetail)
@@ -322,7 +335,7 @@ public static class DownloadErrorClassifier
                 l.Contains("ERROR:", StringComparison.OrdinalIgnoreCase) ||
                 l.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
                 l.Contains("error", StringComparison.OrdinalIgnoreCase))
-            .TakeLast(2)
+            .TakeLast(4)
             .ToList();
 
         if (errorLines.Count > 0)
@@ -330,7 +343,7 @@ public static class DownloadErrorClassifier
             return string.Join(" | ", errorLines);
         }
 
-        return string.Join(" | ", lines.TakeLast(2));
+        return string.Join(" | ", lines.TakeLast(4));
     }
 
     private static bool MatchesAny(string textLower, IEnumerable<string> patterns)

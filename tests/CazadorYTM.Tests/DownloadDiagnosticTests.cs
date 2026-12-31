@@ -105,4 +105,21 @@ public class DownloadDiagnosticTests
         Assert.Contains("--cookies <redacted>", formatted);
         Assert.Contains("--newline", formatted);
     }
+
+    [Fact]
+    public void DownloadErrorClassifier_ExitMinus999_IsTimeoutNotNetworkError()
+    {
+        var classified = DownloadErrorClassifier.Classify(null, -999);
+        Assert.Equal(DownloadErrorCategory.Timeout, classified.Category);
+    }
+
+    [Fact]
+    public void DownloadErrorClassifier_SecondaryThumbnail404_NotMisclassifiedAsVideoUnavailable()
+    {
+        var classified = DownloadErrorClassifier.Classify(
+            "ERROR: Unable to download video thumbnail: HTTP Error 404: Not Found",
+            exitCode: 1);
+
+        Assert.NotEqual(DownloadErrorCategory.VideoUnavailableOrPrivate, classified.Category);
+    }
 }

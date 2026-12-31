@@ -688,5 +688,8 @@
   "CookiesNetscapeFilter": "Netscape file (*.txt)|*.txt|JSON file (*.json)|*.json|All files (*.*)|*.*",
   "CookiesFilesFilter": "Cookies files (*.txt;*.json)|*.txt;*.json|All files (*.*)|*.*",
   "LogFallbackWarningTitle": "Logging notice",
-  "LogFallbackWarningMessage": "Could not write the log file in the primary folder ({0}). A fallback location or in-memory logging will be used."
+  "LogFallbackWarningMessage": "Could not write the log file in the primary folder ({0}). A fallback location or in-memory logging will be used.",
+  "DownloadErrTimeout": "The download exceeded the maximum allowed time and no valid file was found on disk. Check the diagnostic report and try again.",
+  "BtnOpenDiagnosticFile": "Open diagnostic",
+  "BtnOpenDiagnosticFileHelp": "Opens _DIAGNOSTICO_DESCARGA.txt with sanitized engine output and disk verification checks."
 }
