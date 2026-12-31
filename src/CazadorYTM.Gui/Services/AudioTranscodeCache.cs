@@ -73,7 +73,8 @@ public class AudioTranscodeCache
 
             var runResult = await ProcessRunner.RunAsync(ffmpegExe, args, timeoutMs: 15000, cancellationToken: cancellationToken);
 
-            if (runResult.Success && File.Exists(tempWav) && new FileInfo(tempWav).Length > 0)
+            // Accept a usable transcoded WAV (larger than the 44-byte RIFF header) even if ffmpeg exited non-zero on a warning.
+            if (IsUsableTranscodedWav(tempWav, runResult.TimedOut, runResult.Canceled))
             {
                 lock (_cacheLock)
                 {
@@ -123,6 +124,23 @@ public class AudioTranscodeCache
             LogService.Instance.Error($"Fallo al decodificar audio con FFmpeg: {ex.Message}");
         }
         return null;
+    }
+
+    internal static bool IsUsableTranscodedWav(string? wavPath, bool timedOut, bool canceled)
+    {
+        if (timedOut || canceled || string.IsNullOrWhiteSpace(wavPath) || !File.Exists(wavPath))
+        {
+            return false;
+        }
+
+        try
+        {
+            return new FileInfo(wavPath).Length > 44;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public void CleanupAllTempCache()

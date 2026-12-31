@@ -415,16 +415,13 @@ public static class RadarService
 
             var runResult = await ProcessRunner.RunAsync(exe, args, timeoutMs: 15000, cancellationToken: cancellationToken);
 
-            if (runResult.Success && !string.IsNullOrWhiteSpace(runResult.StandardOutput))
+            // Accept a valid stream URL printed by yt-dlp even if it exited non-zero (mirrors MetadataService.GetMetadataFromYtdlp).
+            if (!runResult.Canceled && !runResult.TimedOut)
             {
-                var lines = runResult.StandardOutput.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                foreach (var line in lines)
+                var extractedUrl = ExtractFirstValidStreamUrl(runResult.StandardOutput);
+                if (extractedUrl != null)
                 {
-                    var trimmed = line.Trim();
-                    if (Helpers.IsUrl(trimmed))
-                    {
-                        return trimmed;
-                    }
+                    return extractedUrl;
                 }
             }
         }
@@ -433,6 +430,26 @@ public static class RadarService
             throw;
         }
         catch { }
+        return null;
+    }
+
+    internal static string? ExtractFirstValidStreamUrl(string? stdout)
+    {
+        if (string.IsNullOrWhiteSpace(stdout))
+        {
+            return null;
+        }
+
+        var lines = stdout.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        foreach (var line in lines)
+        {
+            var trimmed = line.Trim();
+            if (Helpers.IsUrl(trimmed))
+            {
+                return trimmed;
+            }
+        }
+
         return null;
     }
 
