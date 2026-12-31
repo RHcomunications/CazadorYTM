@@ -88,7 +88,7 @@ public static class DownloadEngine
         public bool RecoveredFromNonFatalExit { get; set; }
     }
 
-    internal static bool IsActivePartFile(string partPath, DateTime? downloadStartedUtc)
+    public static bool IsActivePartFile(string partPath, DateTime? downloadStartedUtc)
     {
         if (string.IsNullOrWhiteSpace(partPath) || !File.Exists(partPath))
         {
@@ -395,9 +395,7 @@ public static class DownloadEngine
 
     private static bool MatchesPrefix(string cleanName, string prefix) =>
         cleanName.Equals(prefix, StringComparison.OrdinalIgnoreCase) ||
-        (cleanName.Length > prefix.Length &&
-         cleanName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
-         !char.IsLetterOrDigit(cleanName[prefix.Length]));
+        cleanName.StartsWith(prefix + ".", StringComparison.OrdinalIgnoreCase);
 
     public static bool TrimSilenceFfmpeg(string filepath, string? ffmpegLoc = null,
         CancellationToken? cancelEvent = null, string? bitrate = null)

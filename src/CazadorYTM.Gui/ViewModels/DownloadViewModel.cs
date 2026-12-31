@@ -691,6 +691,108 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
     internal static ActiveDownloadSlot? ResolveSlot(ActiveDownloadSlot[] snapshot, int index) =>
         index >= 0 && index < snapshot.Length ? snapshot[index] : null;
 
+    internal static (int ReconciledSuccessCount, List<(DownloadEntry Entry, string FilePath)> RecoveredEntries) ReconcileBatchResults(
+        string folder,
+        string formatType,
+        IReadOnlyList<(DownloadEntry Entry, DownloadResult Result)> itemResults,
+        DateTime batchStartedUtc)
+    {
+        var successCount = 0;
+        var recovered = new List<(DownloadEntry Entry, string FilePath)>();
+        var claimedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (entry, result) in itemResults)
+        {
+            if (result.Success)
+            {
+                successCount++;
+                if (!string.IsNullOrWhiteSpace(result.FilePath))
+                {
+                    claimedPaths.Add(result.FilePath);
+                }
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+        {
+            return (successCount, recovered);
+        }
+
+        var expectedExt = "." + (string.IsNullOrWhiteSpace(formatType) ? "mp3" : formatType.Trim().TrimStart('.').ToLowerInvariant());
+        var folderFiles = new List<string>();
+        try
+        {
+            folderFiles = Directory.EnumerateFiles(folder)
+                .Where(f => Path.GetExtension(f).Equals(expectedExt, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+        catch
+        {
+            return (successCount, recovered);
+        }
+
+        foreach (var (entry, result) in itemResults)
+        {
+            if (result.Success) continue;
+
+            var title = entry.Title;
+            if (string.IsNullOrWhiteSpace(title)) continue;
+
+            var candidates = BuildTitleCandidates(title);
+            foreach (var file in folderFiles)
+            {
+                if (claimedPaths.Contains(file)) continue;
+                var stem = Path.GetFileNameWithoutExtension(file);
+                if (!candidates.Any(c => stem.Equals(c, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                if (DownloadEngine.IsActivePartFile(file + ".part", batchStartedUtc))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (new FileInfo(file).Length <= 0) continue;
+                }
+                catch
+                {
+                    continue;
+                }
+
+                claimedPaths.Add(file);
+                recovered.Add((entry, file));
+                successCount++;
+                break;
+            }
+        }
+
+        return (successCount, recovered);
+    }
+
+    private static List<string> BuildTitleCandidates(string title)
+    {
+        var candidates = new List<string>();
+        var sanitized = Helpers.SanitizeFilename(title);
+        if (!string.IsNullOrWhiteSpace(sanitized))
+        {
+            candidates.Add(sanitized);
+        }
+
+        foreach (var pattern in Constants.TitleCleaningPatterns)
+        {
+            var cleaned = Helpers.SanitizeFilename(Regex.Replace(title, pattern, string.Empty, RegexOptions.IgnoreCase).Trim());
+            if (!string.IsNullOrWhiteSpace(cleaned) && !candidates.Contains(cleaned, StringComparer.OrdinalIgnoreCase))
+            {
+                candidates.Add(cleaned);
+            }
+        }
+
+        return candidates;
+    }
+
     private async Task StartBatchDownloadAsync(List<DownloadEntry> entries, string? playlistTitle = null,
         string? format = null, string? bitrate = null)
     {
@@ -711,6 +813,9 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         var batchCookiesPath = ResolveCookiesPath();
         var batchTrimSilence = _config.Get("trim_silence", false);
         var batchLyricsFallback = _config.Get("lyrics_api_fallback", true);
+        var batchDiagnosticVerbose = _config.Get("download_diagnostic_verbose", false);
+        var batchStartedUtc = DateTime.UtcNow;
+        var batchResults = new System.Collections.Concurrent.ConcurrentBag<(DownloadEntry Entry, DownloadResult Result)>();
 
         var batchTargetFolder = !string.IsNullOrWhiteSpace(playlistTitle)
             ? Path.Combine(DestinationFolder, Helpers.SanitizeFolderName(playlistTitle))
@@ -727,6 +832,8 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         ProgressDetail = string.Format(loc["DownloadBatchProgressInit"], total);
         LastErrorTechnicalDetail = string.Empty;
         HasErrorDetails = false;
+        LastDiagnosticFilePath = string.Empty;
+        HasDiagnosticFile = false;
         LogService.Instance.Info($"Carpeta de destino para la lista: {batchTargetFolder}");
 
         var slotPool = new System.Collections.Concurrent.ConcurrentQueue<int>(Enumerable.Range(0, batchConcurrent));
@@ -799,6 +906,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                             isEnumerate: batchEnumerate,
                             itemIndex: itemIndex,
                             searchSource: batchSearchSource,
+                            diagnosticVerbose: batchDiagnosticVerbose,
                             progressCallback: dict =>
                             {
                                 if (slot == null) return;
@@ -830,6 +938,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                         res = new DownloadResult { Success = false, ErrorMessage = itemEx.Message };
                     }
 
+                    batchResults.Add((entry, res));
                     var done = Interlocked.Increment(ref completed);
                     if (res.Success)
                     {
@@ -848,7 +957,6 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                     }
                     else
                     {
-                        CleanupFailedDownloadArtifacts(batchTargetFolder, entry.Title, requirePrefix: true);
                         if (!string.IsNullOrWhiteSpace(res.TechnicalDetail))
                         {
                             var detail = res.TechnicalDetail;
@@ -856,6 +964,15 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                             {
                                 LastErrorTechnicalDetail = detail;
                                 HasErrorDetails = true;
+                            });
+                        }
+                        if (!string.IsNullOrWhiteSpace(res.DiagnosticFilePath))
+                        {
+                            var diagPath = res.DiagnosticFilePath;
+                            _ = Application.Current?.Dispatcher.InvokeAsync(() =>
+                            {
+                                LastDiagnosticFilePath = diagPath;
+                                HasDiagnosticFile = File.Exists(diagPath);
                             });
                         }
                     }
@@ -911,6 +1028,36 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
                 return;
             }
 
+            var allBatchResults = batchResults.ToList();
+            var (reconciledSuccessCount, recoveredEntries) = ReconcileBatchResults(
+                batchTargetFolder, useFormat, allBatchResults, batchStartedUtc);
+
+            foreach (var (recEntry, recFilePath) in recoveredEntries)
+            {
+                LogService.Instance.Warn($"Reconciliación de lote: archivo válido recuperado para '{recEntry.Title}' en {recFilePath}");
+                _historyManager.AddEntry(new DownloadEntry
+                {
+                    Title = recEntry.Title ?? Path.GetFileNameWithoutExtension(recFilePath),
+                    Url = recEntry.Url ?? recEntry.Title ?? string.Empty,
+                    Uploader = recEntry.Uploader,
+                    Duration = recEntry.Duration,
+                    FilePath = recFilePath,
+                    Format = useFormat,
+                    Status = "OK",
+                    Timestamp = DateTime.Now
+                });
+            }
+
+            var recoveredSet = new HashSet<DownloadEntry>(recoveredEntries.Select(r => r.Entry));
+            foreach (var (entry, result) in allBatchResults)
+            {
+                if (!result.Success && !recoveredSet.Contains(entry))
+                {
+                    CleanupFailedDownloadArtifacts(batchTargetFolder, entry.Title, requirePrefix: true);
+                }
+            }
+
+            successCount = reconciledSuccessCount;
             CurrentPhase = successCount == 0 && total > 0 ? DownloadTaskPhase.Error : DownloadTaskPhase.Completed;
             StatusText = string.Format(loc["DownloadBatchCompletedSummary"], successCount, total);
             ProgressPercentage = 100;
@@ -953,21 +1100,7 @@ public partial class DownloadViewModel : ObservableObject, IDisposable
         List<string>? candidates = null;
         if (!string.IsNullOrWhiteSpace(title))
         {
-            candidates = new List<string>();
-            var sanitized = Helpers.SanitizeFilename(title);
-            if (!string.IsNullOrWhiteSpace(sanitized))
-            {
-                candidates.Add(sanitized);
-            }
-
-            foreach (var pattern in Constants.TitleCleaningPatterns)
-            {
-                var cleaned = Helpers.SanitizeFilename(Regex.Replace(title, pattern, string.Empty, RegexOptions.IgnoreCase).Trim());
-                if (!string.IsNullOrWhiteSpace(cleaned) && !candidates.Contains(cleaned, StringComparer.OrdinalIgnoreCase))
-                {
-                    candidates.Add(cleaned);
-                }
-            }
+            candidates = BuildTitleCandidates(title);
         }
 
         if (requirePrefix && (candidates == null || candidates.Count == 0))
