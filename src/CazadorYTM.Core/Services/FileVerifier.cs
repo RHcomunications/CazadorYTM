@@ -115,6 +115,79 @@ public static class FileVerifier
         }
     }
 
+    internal static void EvaluateProbeMetadata(JsonElement formatInfo, JsonElement streams, ResultadoArchivo r)
+    {
+        static string? ReadStr(JsonElement element) =>
+            element.ValueKind == JsonValueKind.String ? element.GetString() : null;
+
+        var audioStream = streams.ValueKind == JsonValueKind.Array
+            ? streams.EnumerateArray().FirstOrDefault(s =>
+                s.TryGetProperty("codec_type", out var ct) && ReadStr(ct) == "audio")
+            : default;
+
+        var videoStream = streams.ValueKind == JsonValueKind.Array
+            ? streams.EnumerateArray().FirstOrDefault(s =>
+                s.TryGetProperty("codec_type", out var ct) && ReadStr(ct) == "video")
+            : default;
+
+        EvaluateStreamPresenceAndDuration(formatInfo, streams, audioStream, videoStream, r);
+    }
+
+    private static string? TryReadDurationString(JsonElement formatInfo, JsonElement streams)
+    {
+        static bool IsPresentLocal(JsonElement element) =>
+            element.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined);
+
+        static string? ReadStr(JsonElement element) =>
+            element.ValueKind == JsonValueKind.String ? element.GetString() : null;
+
+        var durStr = IsPresentLocal(formatInfo) && formatInfo.TryGetProperty("duration", out var dur)
+            ? ReadStr(dur)
+            : null;
+        if (string.IsNullOrEmpty(durStr) && streams.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var s in streams.EnumerateArray())
+            {
+                if (s.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.String)
+                {
+                    durStr = d.GetString();
+                    if (!string.IsNullOrEmpty(durStr)) break;
+                }
+            }
+        }
+        return durStr;
+    }
+
+    private static void EvaluateStreamPresenceAndDuration(
+        JsonElement formatInfo,
+        JsonElement streams,
+        JsonElement audioStream,
+        JsonElement videoStream,
+        ResultadoArchivo r)
+    {
+        var hasAudio = audioStream.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined);
+        var hasVideo = videoStream.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined);
+
+        if (!hasAudio && !hasVideo)
+        {
+            r.Errores.Add("No se encontró ningún stream de audio ni de video en el archivo");
+            return;
+        }
+
+        if (!hasAudio && hasVideo)
+        {
+            r.Advertencias.Add("El archivo contiene stream de video sin audio");
+        }
+
+        var durStr = TryReadDurationString(formatInfo, streams);
+        if (!string.IsNullOrEmpty(durStr) &&
+            double.TryParse(durStr, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var durSecs) &&
+            durSecs <= 0)
+        {
+            r.Errores.Add("La duración del archivo es cero o inválida");
+        }
+    }
+
     /// <summary>
     /// Verifica la integridad de un archivo multimedia mediante <c>ffprobe</c> (y <c>ffmpeg</c> en modo profundo).
     /// No llamar desde el hilo de UI; usar <c>Task.Run</c> porque ejecuta subprocesos de forma síncrona.
@@ -175,18 +248,24 @@ public static class FileVerifier
                 s.TryGetProperty("codec_type", out var ct) && ReadString(ct) == "audio")
             : default;
 
-        if (!IsPresent(audioStream))
+        var videoStream = streams.ValueKind == JsonValueKind.Array
+            ? streams.EnumerateArray().FirstOrDefault(s =>
+                s.TryGetProperty("codec_type", out var ct) && ReadString(ct) == "video")
+            : default;
+
+        EvaluateStreamPresenceAndDuration(formatInfo, streams, audioStream, videoStream, r);
+        if (r.Errores.Count > 0)
         {
-            r.Errores.Add("No se encontró ningún stream de audio en el archivo");
             return r;
         }
 
-        var codecName = audioStream.TryGetProperty("codec_name", out var cn)
+        var primaryStream = IsPresent(audioStream) ? audioStream : videoStream;
+        var codecName = primaryStream.TryGetProperty("codec_name", out var cn)
             ? ReadString(cn)?.ToUpperInvariant()
             : null;
         r.Info["Códec"] = codecName ?? "DESCONOCIDO";
 
-        if (audioStream.TryGetProperty("sample_rate", out var sr))
+        if (IsPresent(audioStream) && audioStream.TryGetProperty("sample_rate", out var sr))
         {
             try
             {
@@ -199,38 +278,28 @@ public static class FileVerifier
             }
             catch { }
         }
-        else
+        else if (IsPresent(audioStream))
         {
             r.Advertencias.Add("No se pudo leer la frecuencia de muestreo");
         }
 
-        var channels = audioStream.TryGetProperty("channels", out var ch) && ch.ValueKind == JsonValueKind.Number
+        var channels = IsPresent(audioStream) && audioStream.TryGetProperty("channels", out var ch) && ch.ValueKind == JsonValueKind.Number
             ? ch.GetInt32()
             : 0;
-        var channelLayout = audioStream.TryGetProperty("channel_layout", out var cl) ? ReadString(cl) : null;
-        if (channels == 1)
-            r.Info["Canales"] = "1 (Mono)";
-        else if (channels == 2)
-            r.Info["Canales"] = "2 (Estéreo)";
-        else if (channels > 2)
-            r.Info["Canales"] = $"{channels} ({channelLayout ?? "Multicanal"})";
-        else
-            r.Info["Canales"] = "Desconocido";
-
-        var durStr = IsPresent(formatInfo) && formatInfo.TryGetProperty("duration", out var dur)
-            ? ReadString(dur)
-            : null;
-        if (string.IsNullOrEmpty(durStr) && streams.ValueKind == JsonValueKind.Array)
+        var channelLayout = IsPresent(audioStream) && audioStream.TryGetProperty("channel_layout", out var cl) ? ReadString(cl) : null;
+        if (IsPresent(audioStream))
         {
-            foreach (var s in streams.EnumerateArray())
-            {
-                if (s.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.String)
-                {
-                    durStr = d.GetString();
-                    if (!string.IsNullOrEmpty(durStr)) break;
-                }
-            }
+            if (channels == 1)
+                r.Info["Canales"] = "1 (Mono)";
+            else if (channels == 2)
+                r.Info["Canales"] = "2 (Estéreo)";
+            else if (channels > 2)
+                r.Info["Canales"] = $"{channels} ({channelLayout ?? "Multicanal"})";
+            else
+                r.Info["Canales"] = "Desconocido";
         }
+
+        var durStr = TryReadDurationString(formatInfo, streams);
 
         if (!string.IsNullOrEmpty(durStr))
         {
@@ -240,7 +309,7 @@ public static class FileVerifier
                 var mins = (int)(durSecs / 60);
                 var secs = (int)(durSecs % 60);
                 r.Info["Duración"] = $"{mins}:{secs:D2} ({durSecs:F1}s)";
-                if (durSecs < MinDurationSecs)
+                if (durSecs > 0 && durSecs < MinDurationSecs)
                     r.Advertencias.Add($"Duración muy corta ({durSecs:F1}s, mínimo {MinDurationSecs}s)");
             }
             catch { }
